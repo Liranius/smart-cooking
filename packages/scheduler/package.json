@@ -1,0 +1,14 @@
+{
+  "name": "@smart-cooking/scheduler",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "scripts": {
+    "typecheck": "echo skip",
+    "test": "echo skip",
+    "lint": "echo skip",
+    "clean": "echo skip"
+  }
+}

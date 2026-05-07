@@ -1,0 +1,14 @@
+{
+  "name": "@smart-cooking/web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "echo skip",
+    "build": "echo skip",
+    "typecheck": "echo skip",
+    "lint": "echo skip",
+    "test": "echo skip",
+    "clean": "echo skip"
+  }
+}
