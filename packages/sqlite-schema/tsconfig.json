@@ -8,6 +8,7 @@
     "skipLibCheck": true,
     "declaration": true,
     "declarationMap": true,
+    "resolveJsonModule": true,
     "outDir": "dist",
     "rootDir": "src"
   },
