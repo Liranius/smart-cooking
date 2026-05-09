@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { HealthModule } from "./modules/health/health.module";
 import { AuthModule } from "./modules/auth/auth.module";
+import { RecipeModule } from "./modules/recipe/recipe.module";
 import { envSchema } from "./config/env.schema";
 
 @Module({
@@ -14,6 +15,7 @@ import { envSchema } from "./config/env.schema";
     }),
     HealthModule,
     AuthModule,
+    RecipeModule,
   ],
 })
 export class AppModule {}
