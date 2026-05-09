@@ -6,9 +6,18 @@
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "scripts": {
-    "typecheck": "echo skip",
-    "test": "echo skip",
-    "lint": "echo skip",
-    "clean": "echo skip"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "lint": "eslint .",
+    "clean": "rm -rf dist coverage"
+  },
+  "dependencies": {
+    "@smart-cooking/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "@smart-cooking/eslint-config": "workspace:*",
+    "eslint": "^9.17.0",
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.0"
   }
 }

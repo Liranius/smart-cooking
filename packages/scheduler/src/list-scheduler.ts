@@ -1,0 +1,165 @@
+import type { StepId, RecipeId, ScheduledStep, SessionId } from "@smart-cooking/shared-types";
+import type { ScheduleInput, ScheduleOutput } from "./types";
+import { SchedulerError } from "./errors";
+import { buildDepGraph, detectCycle, computeCriticalPath } from "./graph";
+import { ResourcePool } from "./resource-pool";
+import { validateResources } from "./validators";
+
+interface RunningStep {
+  stepId: StepId;
+  recipeId: RecipeId;
+  startSec: number;
+  endSec: number;
+}
+
+/**
+ * Main scheduling function implementing List Scheduling + Critical Path Priority.
+ *
+ * 5 phases:
+ * 1. Preprocessing: build DAG from all steps across all recipes
+ * 2. Cycle detection: DFS three-color
+ * 3. Resource validation: check single-step resource feasibility
+ * 4. Critical path: compute priority for each step
+ * 5. List Scheduling: greedy event-driven loop
+ */
+export function schedule(input: ScheduleInput): ScheduleOutput {
+  const startSec = input.startSec ?? 0;
+
+  // ── Phase 1: Preprocessing ──
+  const stepList: { recipeId: RecipeId; step: typeof input.recipes[0]["steps"][0] }[] = [];
+  for (const r of input.recipes) {
+    for (const s of r.steps) {
+      stepList.push({ recipeId: r.recipe.id, step: s });
+    }
+  }
+
+  const graph = buildDepGraph(stepList);
+
+  // ── Phase 2: Cycle detection ──
+  const cycle = detectCycle(graph);
+  if (cycle) {
+    throw new SchedulerError(
+      "CYCLE_DETECTED",
+      `Dependency cycle detected involving steps: ${cycle.join(" → ")}`,
+      { cycle },
+    );
+  }
+
+  // ── Phase 3: Resource validation ──
+  const pool = new ResourcePool(input.resources, input.devices);
+  const validation = validateResources(stepList, pool);
+
+  // ── Phase 4: Critical path ──
+  const priority = computeCriticalPath(graph);
+
+  // ── Phase 5: List Scheduling ──
+  const timeline: ScheduledStep[] = [];
+  const completedSteps = new Set<StepId>();
+  const inDegree = new Map<StepId, number>();
+  const PLACEHOLDER_SESSION = "placeholder" as SessionId;
+
+  for (const [id, preds] of graph.predecessors) {
+    inDegree.set(id, preds.length);
+  }
+
+  // Initialize ready queue
+  const readyQueue: StepId[] = [];
+  for (const [id, deg] of inDegree) {
+    if (deg === 0) readyQueue.push(id);
+  }
+  // Sort by priority descending
+  readyQueue.sort((a, b) => (priority.get(b) ?? 0) - (priority.get(a) ?? 0));
+
+  const running: RunningStep[] = [];
+  let clock = startSec;
+
+  function scheduleReadySteps(): void {
+    const stillReady: StepId[] = [];
+
+    for (const stepId of readyQueue) {
+      const node = graph.nodes.get(stepId)!;
+      const stepData = stepList.find(s => s.step.id === stepId)!;
+
+      if (pool.canAllocate(stepId, stepData.step.resources)) {
+        pool.allocate(stepId, stepData.step.resources);
+        const endSec = clock + node.durationSec;
+        running.push({
+          stepId,
+          recipeId: node.recipeId as RecipeId,
+          startSec: clock,
+          endSec,
+        });
+
+        timeline.push({
+          id: crypto.randomUUID(),
+          sessionId: PLACEHOLDER_SESSION,
+          stepId: stepId as import("@smart-cooking/shared-types").StepId,
+          recipeId: node.recipeId as RecipeId,
+          startSec: clock,
+          endSec,
+        });
+
+        // Sort running by endSec ascending
+        running.sort((a, b) => a.endSec - b.endSec);
+      } else {
+        stillReady.push(stepId);
+      }
+    }
+
+    readyQueue.length = 0;
+    readyQueue.push(...stillReady);
+  }
+
+  scheduleReadySteps();
+
+  while (readyQueue.length > 0 || running.length > 0) {
+    // Deadlock check
+    if (readyQueue.length > 0 && running.length === 0) {
+      throw new SchedulerError(
+        "DEADLOCK",
+        `Cannot schedule remaining steps due to resource constraints: ${readyQueue.join(", ")}`,
+        { stuckSteps: [...readyQueue] },
+      );
+    }
+
+    if (running.length === 0) break;
+
+    // Advance clock to the earliest completion time
+    clock = running[0].endSec;
+
+    // Release completed steps
+    const completed: RunningStep[] = [];
+    while (running.length > 0 && running[0].endSec <= clock) {
+      const done = running.shift()!;
+      pool.release(done.stepId);
+      completedSteps.add(done.stepId);
+      completed.push(done);
+    }
+
+    // Add newly ready successors
+    for (const done of completed) {
+      for (const succId of graph.successors.get(done.stepId) ?? []) {
+        const preds = graph.predecessors.get(succId) ?? [];
+        if (preds.every(p => completedSteps.has(p))) {
+          readyQueue.push(succId);
+        }
+      }
+    }
+
+    // Sort ready queue by priority descending
+    readyQueue.sort((a, b) => (priority.get(b) ?? 0) - (priority.get(a) ?? 0));
+
+    // Schedule as many ready steps as possible
+    scheduleReadySteps();
+  }
+
+  const totalDurationSec = timeline.length > 0
+    ? Math.max(...timeline.map(s => s.endSec)) - startSec
+    : 0;
+
+  return {
+    totalDurationSec,
+    timeline,
+    warnings: validation.warnings,
+  };
+}
