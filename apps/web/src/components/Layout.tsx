@@ -1,0 +1,120 @@
+import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { useAuthStore } from "@/stores/auth";
+import { useThemeStore } from "@/stores/theme";
+import {
+  ChefHat,
+  BookOpen,
+  ShoppingBasket,
+  History,
+  Wrench,
+  Settings,
+  LogOut,
+  Sun,
+  Moon,
+  Monitor,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+
+const navItems = [
+  { to: "/today", icon: ChefHat, label: "今日烹饪" },
+  { to: "/recipes", icon: BookOpen, label: "菜谱库" },
+  { to: "/ingredients", icon: ShoppingBasket, label: "食材库" },
+  { to: "/history", icon: History, label: "历史" },
+  { to: "/resources", icon: Wrench, label: "资源" },
+  { to: "/settings", icon: Settings, label: "设置" },
+];
+
+export function Layout() {
+  const { user, logout } = useAuthStore();
+  const { theme, setTheme } = useThemeStore();
+  const navigate = useNavigate();
+
+  const handleLogout = async () => {
+    await logout();
+    navigate("/login");
+  };
+
+  const themeCycle = () => {
+    const next = theme === "light" ? "dark" : theme === "dark" ? "system" : "light";
+    setTheme(next);
+  };
+
+  const ThemeIcon = theme === "light" ? Sun : theme === "dark" ? Moon : Monitor;
+
+  return (
+    <div className="flex h-screen flex-col md:flex-row">
+      {/* Desktop sidebar */}
+      <aside className="hidden md:flex md:w-56 md:flex-col md:border-r md:bg-card">
+        <div className="flex h-14 items-center gap-2 border-b px-4">
+          <ChefHat className="h-5 w-5 text-primary" />
+          <span className="font-semibold">Smart Cooking</span>
+        </div>
+        <nav className="flex-1 space-y-1 p-2">
+          {navItems.map(({ to, icon: Icon, label }) => (
+            <NavLink
+              key={to}
+              to={to}
+              className={({ isActive }) =>
+                cn(
+                  "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-primary/10 text-primary"
+                    : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+                )
+              }
+            >
+              <Icon className="h-4 w-4" />
+              {label}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="border-t p-2 space-y-1">
+          <button
+            onClick={themeCycle}
+            className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <ThemeIcon className="h-4 w-4" />
+            主题
+          </button>
+          {user && (
+            <button
+              onClick={handleLogout}
+              className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+            >
+              <LogOut className="h-4 w-4" />
+              登出 ({user.username})
+            </button>
+          )}
+        </div>
+      </aside>
+
+      {/* Main content */}
+      <main className="flex-1 overflow-auto">
+        <div className="mx-auto max-w-4xl p-4 md:p-6 lg:p-8 pb-20 md:pb-8">
+          <Outlet />
+        </div>
+      </main>
+
+      {/* Mobile bottom tab bar */}
+      <nav className="fixed bottom-0 left-0 right-0 z-50 flex items-center justify-around border-t bg-card md:hidden">
+        {navItems.slice(0, 5).map(({ to, icon: Icon, label }) => (
+          <NavLink
+            key={to}
+            to={to}
+            className={({ isActive }) =>
+              cn(
+                "flex flex-col items-center gap-0.5 py-1.5 px-2 text-[10px]",
+                isActive
+                  ? "text-primary"
+                  : "text-muted-foreground",
+              )
+            }
+          >
+            <Icon className="h-5 w-5" />
+            {label}
+          </NavLink>
+        ))}
+      </nav>
+    </div>
+  );
+}

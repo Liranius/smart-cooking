@@ -1,0 +1,92 @@
+const API_BASE = "/smart-cooking/api";
+
+interface ApiError {
+  code: string;
+  message: string;
+  details?: unknown;
+}
+
+export class ApiRequestError extends Error {
+  constructor(
+    public readonly code: string,
+    message: string,
+    public readonly status: number,
+    public readonly details?: unknown,
+  ) {
+    super(message);
+    this.name = "ApiRequestError";
+  }
+}
+
+async function request<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const url = `${API_BASE}${path}`;
+  const res = await fetch(url, {
+    ...options,
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      ...options.headers,
+    },
+  });
+
+  if (res.status === 204) return undefined as T;
+
+  const body = await res.json();
+
+  if (!res.ok) {
+    const err = body as ApiError;
+    throw new ApiRequestError(
+      err.code ?? "UNKNOWN",
+      err.message ?? res.statusText,
+      res.status,
+      err.details,
+    );
+  }
+
+  return body as T;
+}
+
+export const api = {
+  get<T>(path: string): Promise<T> {
+    return request<T>(path);
+  },
+  post<T>(path: string, data?: unknown): Promise<T> {
+    return request<T>(path, {
+      method: "POST",
+      body: data ? JSON.stringify(data) : undefined,
+    });
+  },
+};
+
+// Auth endpoints
+export interface UserInfo {
+  username: string;
+}
+
+export interface LoginRequest {
+  username: string;
+  password: string;
+}
+
+export interface LlmConfig {
+  provider: "deepseek" | "openai" | "claude";
+  model?: string;
+  apiKey?: string;
+  baseUrl?: string;
+}
+
+export const authApi = {
+  login: (data: LoginRequest) => api.post<UserInfo>("/auth/login", data),
+  logout: () => api.post<void>("/auth/logout"),
+  me: () => api.get<UserInfo>("/auth/me"),
+};
+
+export const recipeApi = {
+  parse: (llmConfig: LlmConfig, input: unknown) =>
+    api.post<unknown>("/recipes/parse", { llmConfig, input }),
+  refine: (llmConfig: LlmConfig, input: unknown) =>
+    api.post<unknown>("/recipes/refine", { llmConfig, input }),
+};
