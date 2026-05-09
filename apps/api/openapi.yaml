@@ -1,0 +1,326 @@
+openapi: 3.1.0
+info:
+  title: Smart Cooking API
+  version: 0.1.0
+  description: |
+    LLM Gateway + Auth for Smart Cooking PWA.
+    All business data lives in client-side SQLite Wasm.
+servers:
+  - url: https://www.liranius.com/smart-cooking/api
+    description: Production
+  - url: http://localhost:3001
+    description: Local dev
+
+security:
+  - cookieAuth: []
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sc_token
+
+  schemas:
+    ErrorResponse:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - VALIDATION_ERROR
+            - AUTH_INVALID_CREDENTIALS
+            - AUTH_TOKEN_INVALID
+            - AUTH_TOKEN_EXPIRED
+            - LLM_VALIDATION_FAILED
+            - LLM_PROVIDER_ERROR
+            - LLM_TIMEOUT
+            - LLM_RATE_LIMITED
+            - LLM_KEY_MISSING
+            - INTERNAL_ERROR
+        message: { type: string }
+        details:
+          oneOf:
+            - { type: array }
+            - { type: object }
+
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, minLength: 1, maxLength: 50 }
+        password: { type: string, minLength: 1, maxLength: 200 }
+
+    UserInfo:
+      type: object
+      required: [username]
+      properties:
+        username: { type: string }
+
+    LlmProviderName:
+      type: string
+      enum: [deepseek, openai, claude]
+
+    LlmConfig:
+      type: object
+      required: [provider]
+      properties:
+        provider: { $ref: "#/components/schemas/LlmProviderName" }
+        model: { type: string }
+        apiKey: { type: string }
+        baseUrl: { type: string }
+
+    ResourceForLlm:
+      type: object
+      required: [resourceId, name, type]
+      properties:
+        resourceId: { type: string }
+        name: { type: string }
+        type: { type: string }
+
+    IngredientDraft:
+      type: object
+      required: [name, amount, unit, optional, category]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 50 }
+        amount: { type: number, minimum: 0 }
+        unit: { type: string, maxLength: 20 }
+        optional: { type: boolean }
+        category:
+          type: string
+          enum: [vegetable, meat, seafood, grain, seasoning, dairy, fruit, other]
+
+    StepResourceDraft:
+      type: object
+      required: [resourceId, count]
+      properties:
+        resourceId: { type: string }
+        count: { type: integer, minimum: 1, maximum: 10 }
+
+    StepDraft:
+      type: object
+      required: [tempId, description, durationSec, needsAttention, resources, dependsOn]
+      properties:
+        tempId: { type: string, pattern: "^s\\d+$" }
+        description: { type: string, minLength: 1, maxLength: 500 }
+        durationSec: { type: integer, minimum: 1, maximum: 7200 }
+        needsAttention: { type: boolean }
+        resources:
+          type: array
+          minItems: 1
+          maxItems: 8
+          items: { $ref: "#/components/schemas/StepResourceDraft" }
+        dependsOn:
+          type: array
+          items: { type: string, pattern: "^s\\d+$" }
+
+    ParseRecipeInput:
+      type: object
+      required: [dishName, availableResources]
+      properties:
+        dishName: { type: string, minLength: 1, maxLength: 50 }
+        preferences: { type: string, maxLength: 200 }
+        servings: { type: integer, minimum: 1, maximum: 20, default: 2 }
+        availableResources:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/ResourceForLlm" }
+        availableIngredients:
+          type: array
+          items: { type: string }
+
+    ParseRecipeOutput:
+      type: object
+      required: [recipeName, dishName, servings, ingredients, steps]
+      properties:
+        recipeName: { type: string, minLength: 1, maxLength: 60 }
+        dishName: { type: string, minLength: 1, maxLength: 50 }
+        description: { type: string, maxLength: 500 }
+        servings: { type: integer, minimum: 1, maximum: 20 }
+        ingredients:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: { $ref: "#/components/schemas/IngredientDraft" }
+        steps:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { $ref: "#/components/schemas/StepDraft" }
+
+    RefineRecipeInput:
+      type: object
+      required: [originalRecipe, adjustedIngredients, availableResources]
+      properties:
+        originalRecipe: { $ref: "#/components/schemas/ParseRecipeOutput" }
+        adjustedIngredients:
+          type: array
+          items: { $ref: "#/components/schemas/IngredientDraft" }
+        preferences: { type: string, maxLength: 200 }
+        availableResources:
+          type: array
+          minItems: 1
+          items: { $ref: "#/components/schemas/ResourceForLlm" }
+
+    RefineRecipeOutput:
+      $ref: "#/components/schemas/ParseRecipeOutput"
+
+paths:
+  /health:
+    get:
+      summary: 健康检查
+      security: []
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, version, uptimeSec]
+                properties:
+                  status: { type: string, enum: [ok] }
+                  version: { type: string }
+                  uptimeSec: { type: number }
+
+  /auth/login:
+    post:
+      summary: 登录
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/LoginRequest" }
+      responses:
+        "200":
+          description: 登录成功，Set-Cookie sc_token
+          headers:
+            Set-Cookie: { schema: { type: string } }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserInfo" }
+        "401":
+          description: 用户名或密码错误
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /auth/logout:
+    post:
+      summary: 登出
+      responses:
+        "204":
+          description: 已清除 cookie
+          headers:
+            Set-Cookie: { schema: { type: string } }
+
+  /auth/me:
+    get:
+      summary: 获取当前用户
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserInfo" }
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /recipes/parse:
+    post:
+      summary: 从菜名生成菜谱
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [llmConfig, input]
+              properties:
+                llmConfig: { $ref: "#/components/schemas/LlmConfig" }
+                input: { $ref: "#/components/schemas/ParseRecipeInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ParseRecipeOutput" }
+        "400":
+          description: VALIDATION_ERROR / LLM_KEY_MISSING
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "401":
+          description: 未登录
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          description: LLM_VALIDATION_FAILED
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          description: LLM_RATE_LIMITED
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "502":
+          description: LLM_PROVIDER_ERROR
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "504":
+          description: LLM_TIMEOUT
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+
+  /recipes/refine:
+    post:
+      summary: 调整食材后重生成菜谱
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [llmConfig, input]
+              properties:
+                llmConfig: { $ref: "#/components/schemas/LlmConfig" }
+                input: { $ref: "#/components/schemas/RefineRecipeInput" }
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RefineRecipeOutput" }
+        "400":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "401":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "422":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "429":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "502":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
+        "504":
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ErrorResponse" }
