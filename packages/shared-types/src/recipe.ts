@@ -1,6 +1,6 @@
-import type { RecipeId, Timestamp } from "./common";
-import type { RecipeIngredient, Ingredient } from "./ingredient";
-import type { Step } from "./step";
+import type { RecipeId, Timestamp } from "./common.js";
+import type { RecipeIngredient, Ingredient } from "./ingredient.js";
+import type { Step } from "./step.js";
 
 export interface Recipe {
   id: RecipeId;

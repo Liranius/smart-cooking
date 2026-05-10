@@ -1,5 +1,5 @@
-import type { DateString, Id, RecipeId, SessionId, StepId, Timestamp } from "./common";
-import type { Resource, Device } from "./resource";
+import type { DateString, Id, RecipeId, SessionId, StepId, Timestamp } from "./common.js";
+import type { Resource, Device } from "./resource.js";
 
 export type SessionStatus = "planning" | "cooking" | "done";
 

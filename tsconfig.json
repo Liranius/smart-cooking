@@ -1,0 +1,11 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/shared-types" },
+    { "path": "packages/recipe-schema" },
+    { "path": "packages/scheduler" },
+    { "path": "packages/sqlite-schema" },
+    { "path": "apps/api" },
+    { "path": "apps/web" }
+  ]
+}

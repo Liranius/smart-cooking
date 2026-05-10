@@ -1,4 +1,4 @@
-import type { RecipeId, ResourceId, StepId } from "./common";
+import type { RecipeId, ResourceId, StepId } from "./common.js";
 
 export interface StepResourceRef {
   resourceId: ResourceId;

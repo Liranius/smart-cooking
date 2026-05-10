@@ -1,6 +1,6 @@
-import type { StepWithRecipe, ScheduleWarning } from "./types";
-import { SchedulerError } from "./errors";
-import { ResourcePool } from "./resource-pool";
+import type { StepWithRecipe, ScheduleWarning } from "./types.js";
+import { SchedulerError } from "./errors.js";
+import { ResourcePool } from "./resource-pool.js";
 
 export interface ResourceValidationResult {
   warnings: ScheduleWarning[];

@@ -1,6 +1,6 @@
 import v1Init from "./migrations/v1__init.sql?raw";
 
-export * from "./types";
+export * from "./types.js";
 
 export interface Migration {
   version: number;

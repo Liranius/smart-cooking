@@ -1,4 +1,4 @@
-import type { DeviceId, ResourceId, Timestamp } from "./common";
+import type { DeviceId, ResourceId, Timestamp } from "./common.js";
 
 export type ResourceType =
   | 'stove'         // 灶头

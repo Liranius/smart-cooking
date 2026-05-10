@@ -1,9 +1,9 @@
 import type { StepId, RecipeId, ScheduledStep, SessionId } from "@smart-cooking/shared-types";
-import type { ScheduleInput, ScheduleOutput } from "./types";
-import { SchedulerError } from "./errors";
-import { buildDepGraph, detectCycle, computeCriticalPath } from "./graph";
-import { ResourcePool } from "./resource-pool";
-import { validateResources } from "./validators";
+import type { ScheduleInput, ScheduleOutput } from "./types.js";
+import { SchedulerError } from "./errors.js";
+import { buildDepGraph, detectCycle, computeCriticalPath } from "./graph.js";
+import { ResourcePool } from "./resource-pool.js";
+import { validateResources } from "./validators.js";
 
 interface RunningStep {
   stepId: StepId;

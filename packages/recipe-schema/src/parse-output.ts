@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { IngredientDraft, StepDraft } from "./shared";
+import { IngredientDraft, StepDraft } from "./shared.js";
 
 export const ParseRecipeOutput = z
   .object({

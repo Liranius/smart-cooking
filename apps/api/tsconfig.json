@@ -9,20 +9,18 @@
     "target": "ES2022",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": ".",
+    "rootDir": "./src",
     "incremental": true,
     "skipLibCheck": true,
     "strict": true,
     "esModuleInterop": true,
     "moduleResolution": "node",
-    "resolveJsonModule": true,
-    "paths": {
-      "@smart-cooking/shared-types": ["../../packages/shared-types/src"],
-      "@smart-cooking/shared-types/*": ["../../packages/shared-types/src/*"],
-      "@smart-cooking/recipe-schema": ["../../packages/recipe-schema/src"],
-      "@smart-cooking/recipe-schema/*": ["../../packages/recipe-schema/src/*"]
-    }
+    "resolveJsonModule": true
   },
   "include": ["src"],
-  "exclude": ["node_modules", "dist"]
+  "exclude": ["node_modules", "dist"],
+  "references": [
+    { "path": "../../packages/shared-types" },
+    { "path": "../../packages/recipe-schema" }
+  ]
 }

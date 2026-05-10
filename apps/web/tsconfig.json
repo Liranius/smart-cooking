@@ -17,6 +17,12 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src"],
+  "references": [
+    { "path": "../../packages/recipe-schema" },
+    { "path": "../../packages/scheduler" },
+    { "path": "../../packages/shared-types" },
+    { "path": "../../packages/sqlite-schema" }
+  ]
 }
 

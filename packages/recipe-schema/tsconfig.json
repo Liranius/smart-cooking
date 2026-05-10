@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "composite": true,
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
@@ -11,5 +12,6 @@
     "outDir": "dist",
     "rootDir": "src"
   },
+  "references": [{ "path": "../shared-types" }],
   "include": ["src"]
 }

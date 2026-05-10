@@ -7,34 +7,37 @@ export {
   StepResourceDraft,
   StepDraft,
   IngredientDraft,
-} from "./shared";
+} from "./shared.js";
 export type {
   ResourceForLlm as ResourceForLlmType,
   StepResourceDraft as StepResourceDraftType,
   StepDraft as StepDraftType,
   IngredientDraft as IngredientDraftType,
-} from "./shared";
+} from "./shared.js";
 
 // Parse: 从菜名生成菜谱 (Zod schema re-exports — value 导出已含 type)
-export { ParseRecipeInput } from "./parse-input";
-export type { ParseRecipeInput as ParseRecipeInputType } from "./parse-input";
-export { ParseRecipeOutput } from "./parse-output";
-export type { ParseRecipeOutput as ParseRecipeOutputType } from "./parse-output";
+export { ParseRecipeInput } from "./parse-input.js";
+export type { ParseRecipeInput as ParseRecipeInputType } from "./parse-input.js";
+export { ParseRecipeOutput } from "./parse-output.js";
+export type { ParseRecipeOutput as ParseRecipeOutputType } from "./parse-output.js";
 
 // Refine: 食材调整后重生成
-export { RefineRecipeInput } from "./refine-input";
-export type { RefineRecipeInput as RefineRecipeInputType } from "./refine-input";
-export { RefineRecipeOutput } from "./refine-output";
-export type { RefineRecipeOutput as RefineRecipeOutputType } from "./refine-output";
+export { RefineRecipeInput } from "./refine-input.js";
+export type { RefineRecipeInput as RefineRecipeInputType } from "./refine-input.js";
+export { RefineRecipeOutput } from "./refine-output.js";
+export type { RefineRecipeOutput as RefineRecipeOutputType } from "./refine-output.js";
 
 /** LLM 校验失败时抛出的错误，zodErrors 可直接拼回 prompt 让 LLM 修正 */
 export class LlmValidationError extends Error {
+  readonly zodErrors: z.ZodIssue[];
+
   constructor(
     message: string,
-    public readonly zodErrors: z.ZodIssue[],
+    zodErrors: z.ZodIssue[],
   ) {
     super(message);
     this.name = "LlmValidationError";
+    this.zodErrors = zodErrors;
   }
 }
 
@@ -62,7 +65,7 @@ export interface LlmService {
   ): Promise<RefineRecipeOutputType>;
 }
 
-import type { ParseRecipeInput as ParseRecipeInputType } from "./parse-input";
-import type { ParseRecipeOutput as ParseRecipeOutputType } from "./parse-output";
-import type { RefineRecipeInput as RefineRecipeInputType } from "./refine-input";
-import type { RefineRecipeOutput as RefineRecipeOutputType } from "./refine-output";
+import type { ParseRecipeInput as ParseRecipeInputType } from "./parse-input.js";
+import type { ParseRecipeOutput as ParseRecipeOutputType } from "./parse-output.js";
+import type { RefineRecipeInput as RefineRecipeInputType } from "./refine-input.js";
+import type { RefineRecipeOutput as RefineRecipeOutputType } from "./refine-output.js";

@@ -1,6 +1,6 @@
 import type { StepId } from "@smart-cooking/shared-types";
-import type { StepWithRecipe } from "./types";
-import { SchedulerError } from "./errors";
+import type { StepWithRecipe } from "./types.js";
+import { SchedulerError } from "./errors.js";
 
 export interface StepNode {
   stepId: StepId;

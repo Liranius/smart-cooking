@@ -1,4 +1,4 @@
-import type { IngredientId, RecipeId, Timestamp } from "./common";
+import type { IngredientId, RecipeId, Timestamp } from "./common.js";
 
 export type IngredientCategory =
   | "vegetable" | "meat" | "seafood" | "grain"

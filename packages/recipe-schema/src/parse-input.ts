@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ResourceForLlm } from "./shared";
+import { ResourceForLlm } from "./shared.js";
 
 export const ParseRecipeInput = z.object({
   dishName: z.string().min(1).max(50),

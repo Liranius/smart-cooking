@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { ResourceForLlm, IngredientDraft } from "./shared";
-import { ParseRecipeOutput } from "./parse-output";
+import { ResourceForLlm, IngredientDraft } from "./shared.js";
+import { ParseRecipeOutput } from "./parse-output.js";
 
 export const RefineRecipeInput = z.object({
   originalRecipe: ParseRecipeOutput, // 原菜谱
