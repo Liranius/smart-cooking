@@ -21,6 +21,7 @@ import { CookGanttChart } from "@/components/GanttChart";
 import { useToast } from "@/components/Toast";
 import {
   insertRecipe, insertRecipeIngredients, insertSteps,
+  getRecipeWithDetails,
 } from "@/db/repositories/recipe.repo";
 import { upsertIngredient } from "@/db/repositories/ingredient.repo";
 import { newRecipeId, newStepId } from "@/db/mappers";
@@ -97,11 +98,12 @@ export function TodayPage() {
       return;
     }
 
-    // Skip dish names that already have a generated recipe
-    const existingNames = new Set(generatedRecipes.map(r => r.dishName));
-    const newNames = names.filter(n => !existingNames.has(n.trim()));
+    // Skip dish names and saved recipes already in generatedRecipes
+    const existingDishNames = new Set(generatedRecipes.map(r => r.dishName));
+    const newNames = names.filter(n => !existingDishNames.has(n.trim()));
+    const newSelected = selected.filter(r => !existingDishNames.has(r.dishName));
 
-    if (newNames.length === 0) {
+    if (newNames.length === 0 && newSelected.length === 0) {
       toast("所有菜名已生成过菜谱，无需重复生成", "destructive");
       return;
     }
@@ -115,6 +117,56 @@ export function TodayPage() {
       baseUrl: llmSettings?.baseUrl,
     };
 
+    // Load saved recipes and convert to ParseRecipeOutput
+    for (const recipe of newSelected) {
+      try {
+        const details = await getRecipeWithDetails(recipe.id);
+        if (!details) continue;
+
+        // Map real step IDs to tempIds (s1, s2, ...)
+        const stepIdToTempId = new Map<string, string>();
+        const steps = details.steps.map((step, idx) => {
+          const tempId = `s${idx + 1}`;
+          stepIdToTempId.set(step.id, tempId);
+          return {
+            tempId,
+            description: step.description,
+            durationSec: step.durationSec,
+            needsAttention: step.needsAttention,
+            resources: step.resources,
+            dependsOn: step.dependsOn,
+          };
+        });
+
+        // Remap dependsOn from real step IDs to tempIds
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        for (const step of steps as any[]) {
+          step.dependsOn = step.dependsOn.map((id: string) =>
+            stepIdToTempId.get(id) ?? id,
+          );
+        }
+
+        results.push({
+          recipeName: recipe.name,
+          dishName: recipe.dishName,
+          description: recipe.description,
+          servings: recipe.servings,
+          ingredients: details.ingredients.map(ri => ({
+            name: ri.ingredient.name,
+            amount: ri.amount,
+            unit: ri.unit,
+            optional: ri.optional,
+            category: ri.ingredient.category,
+          })),
+          steps,
+        } as ParseRecipeOutput);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : "加载已存菜谱失败";
+        toast(`"${recipe.name}": ${msg}`, "destructive");
+      }
+    }
+
+    // Generate new recipes via LLM for typed dish names
     const resForLlm = resources.map(r => ({
       resourceId: r.id,
       name: r.name,
