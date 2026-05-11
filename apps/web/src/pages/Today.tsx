@@ -96,6 +96,15 @@ export function TodayPage() {
       return;
     }
 
+    // Skip dish names that already have a generated recipe
+    const existingNames = new Set(generatedRecipes.map(r => r.dishName));
+    const newNames = names.filter(n => !existingNames.has(n.trim()));
+
+    if (newNames.length === 0) {
+      toast("所有菜名已生成过菜谱，无需重复生成", "destructive");
+      return;
+    }
+
     setGenerating(true);
     const results: ParseRecipeOutput[] = [];
     const llmConfig = {
@@ -111,7 +120,7 @@ export function TodayPage() {
       type: r.type,
     }));
 
-    for (const name of names) {
+    for (const name of newNames) {
       try {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await recipeApi.parse(llmConfig, {
@@ -127,7 +136,8 @@ export function TodayPage() {
       }
     }
 
-    setGeneratedRecipes(results);
+    // Preserve existing generated recipes, append new ones
+    setGeneratedRecipes(prev => [...prev, ...results]);
     setGenerating(false);
     if (results.length > 0) {
       setPhase("recipes");
