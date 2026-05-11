@@ -161,7 +161,7 @@ export function RecipeCard({
                 <span>
                   {step.description}
                   {step.needsAttention && (
-                    <Badge variant="secondary" className="ml-1 text-[10px] px-1 py-0">需看火</Badge>
+                    <Badge variant="secondary" className="ml-1 text-[10px] px-1 py-0">要人在</Badge>
                   )}
                 </span>
                 <span className="ml-auto text-xs text-muted-foreground whitespace-nowrap">

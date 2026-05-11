@@ -649,7 +649,7 @@ export function TodayPage() {
                         </p>
                         <p className="text-xs text-muted-foreground">
                           {info?.recipeName} · {formatDuration(s.endSec - s.startSec)}
-                          {info?.needsAttention && " · 需看火"}
+                          {info?.needsAttention && " · 要人在"}
                         </p>
                       </div>
                       <span className="text-xs text-muted-foreground whitespace-nowrap">
