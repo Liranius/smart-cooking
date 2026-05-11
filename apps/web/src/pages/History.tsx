@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { History, Eye, Copy, Clock } from "lucide-react";
-import { useSessions, useSession, useDeleteSession } from "@/hooks/queries/useSessions";
+import { History, Eye, Copy, Clock, Trash2 } from "lucide-react";
+import { useSessions, useSession, useDeleteSession, useBatchDeleteSessions } from "@/hooks/queries/useSessions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,6 +21,24 @@ export function HistoryPage() {
   const deleteSession = useDeleteSession();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const batchDelete = useBatchDeleteSessions();
+
+  const [selected, setSelected] = useState<Set<SessionId>>(new Set());
+
+  const toggleSelect = (id: SessionId) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  };
+
+  const handleBatchDelete = async () => {
+    if (selected.size === 0) return;
+    await batchDelete.mutateAsync(Array.from(selected));
+    setSelected(new Set());
+    toast(`已删除 ${selected.size} 条记录`);
+  };
 
   const [detailId, setDetailId] = useState<SessionId | null>(null);
 
@@ -30,7 +48,14 @@ export function HistoryPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">烹饪历史</h1>
-        <Badge variant="secondary">{sessions.length} 条记录</Badge>
+        <div className="flex items-center gap-2">
+          {selected.size > 0 && (
+            <Button variant="destructive" size="sm" onClick={handleBatchDelete} disabled={batchDelete.isPending}>
+              <Trash2 className="mr-1 h-4 w-4" />删除 ({selected.size})
+            </Button>
+          )}
+          <Badge variant="secondary">{sessions.length} 条记录</Badge>
+        </div>
       </div>
 
       {sessions.length === 0 ? (
@@ -49,8 +74,18 @@ export function HistoryPage() {
             return (
               <div
                 key={s.id}
-                className="flex items-center gap-3 rounded-lg border px-4 py-3"
+                className={`flex items-center gap-3 rounded-lg border px-4 py-3 cursor-pointer transition-colors ${
+                  selected.has(s.id) ? "border-primary bg-primary/5" : ""
+                }`}
+                onClick={() => toggleSelect(s.id)}
               >
+                <input
+                  type="checkbox"
+                  checked={selected.has(s.id)}
+                  onChange={() => toggleSelect(s.id)}
+                  className="h-4 w-4 shrink-0"
+                  onClick={e => e.stopPropagation()}
+                />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-medium">{formatDate(s.date)}</p>
@@ -69,13 +104,13 @@ export function HistoryPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" onClick={() => setDetailId(s.id)}>
+                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailId(s.id); }}>
                     <Eye className="h-4 w-4" />
                   </Button>
                   {!isToday && (
                     <Button
                       variant="ghost" size="icon"
-                      onClick={() => navigate("/today", { state: { fromSession: s.id } })}
+                      onClick={(e) => { e.stopPropagation(); navigate("/today", { state: { fromSession: s.id } }); }}
                       title="复制为今日计划"
                     >
                       <Copy className="h-4 w-4" />
@@ -93,9 +128,15 @@ export function HistoryPage() {
           id={detailId}
           onClose={() => setDetailId(null)}
           onDelete={() => {
-            deleteSession.mutate(detailId);
-            setDetailId(null);
-            toast("已删除");
+            deleteSession.mutate(detailId, {
+              onSuccess: () => {
+                setDetailId(null);
+                toast("已删除");
+              },
+              onError: () => {
+                toast("删除失败", "destructive");
+              },
+            });
           }}
         />
       )}

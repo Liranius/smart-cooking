@@ -109,6 +109,15 @@ export async function deleteSession(id: SessionId): Promise<void> {
   await db.exec("DELETE FROM cooking_session WHERE id = ?", [id]);
 }
 
+export async function batchDeleteSessions(ids: SessionId[]): Promise<void> {
+  if (ids.length === 0) return;
+  const placeholders = ids.map(() => "?").join(",");
+  await db.exec(
+    `DELETE FROM cooking_session WHERE id IN (${placeholders})`,
+    ids,
+  );
+}
+
 // ── Stale session handling ──
 
 export async function markStaleSessionsImmutable(todayDate: DateString): Promise<void> {
