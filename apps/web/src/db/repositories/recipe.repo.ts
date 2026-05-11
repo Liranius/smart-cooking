@@ -52,9 +52,12 @@ export async function deleteRecipe(id: RecipeId): Promise<void> {
 }
 
 export async function batchDeleteRecipes(ids: RecipeId[]): Promise<void> {
-  for (const id of ids) {
-    await deleteRecipe(id);
-  }
+  if (ids.length === 0) return;
+  const placeholders = ids.map(() => "?").join(",");
+  await db.exec(
+    `DELETE FROM recipe WHERE id IN (${placeholders})`,
+    ids,
+  );
 }
 
 // ── RecipeIngredients ──
