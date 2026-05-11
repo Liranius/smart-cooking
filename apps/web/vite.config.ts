@@ -11,7 +11,7 @@ export default defineConfig({
       registerType: "autoUpdate",
       scope: "/smart-cooking/",
       workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2,wasm}"],
       },
       manifest: {
         name: "Smart Cooking",
@@ -42,7 +42,10 @@ export default defineConfig({
       "@": path.resolve(__dirname, "src"),
     },
   },
-  assetsInclude: ["**/*.sql"],
+  assetsInclude: ["**/*.sql", "**/*.wasm"],
+  optimizeDeps: {
+    exclude: ["@sqlite.org/sqlite-wasm"],
+  },
   server: {
     port: 5173,
     proxy: {

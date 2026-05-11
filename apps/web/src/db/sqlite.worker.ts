@@ -1,5 +1,7 @@
 import * as Comlink from "comlink";
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
+// Explicitly import the WASM URL so Vite can properly resolve it in all build modes
+import sqliteWasmUrl from "@sqlite.org/sqlite-wasm/sqlite3.wasm?url";
 import { migrations } from "@smart-cooking/sqlite-schema";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -11,6 +13,7 @@ async function getDb() {
   const sqlite3 = await sqlite3InitModule({
     print: (...args: unknown[]) => console.log("[sqlite]", ...args),
     printErr: (...args: unknown[]) => console.error("[sqlite]", ...args),
+    locateFile: () => sqliteWasmUrl,
   });
 
   // Open OPFS database with SAHPool VFS
@@ -98,7 +101,9 @@ const workerApi = {
   },
 
   async importDb(data: Uint8Array) {
-    const sqlite3 = await sqlite3InitModule({});
+    const sqlite3 = await sqlite3InitModule({
+      locateFile: () => sqliteWasmUrl,
+    });
     if (db) {
       db.close();
       db = null;
