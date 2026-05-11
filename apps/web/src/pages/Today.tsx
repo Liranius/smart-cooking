@@ -242,7 +242,7 @@ export function TodayPage() {
     setRegeneratingIdx(null);
   };
 
-  // ── Phase 2: Ingredient toggle ──
+  // ── Phase 2: Ingredient CRUD ──
   const handleIngredientToggle = (recipeIdx: number, ingIdx: number) => {
     const updated = [...generatedRecipes];
     const recipe = { ...updated[recipeIdx] };
@@ -251,6 +251,41 @@ export function TodayPage() {
     recipe.ingredients = ingredients;
     updated[recipeIdx] = recipe;
     setGeneratedRecipes(updated);
+  };
+
+  const handleAddIngredient = (recipeIdx: number, ingredient: ParseRecipeOutput["ingredients"][number]) => {
+    const updated = [...generatedRecipes];
+    const recipe = { ...updated[recipeIdx] };
+    recipe.ingredients = [...recipe.ingredients, ingredient];
+    updated[recipeIdx] = recipe;
+    setGeneratedRecipes(updated);
+  };
+
+  const handleRemoveIngredient = (recipeIdx: number, ingIdx: number) => {
+    const updated = [...generatedRecipes];
+    const recipe = { ...updated[recipeIdx] };
+    recipe.ingredients = recipe.ingredients.filter((_, i) => i !== ingIdx);
+    updated[recipeIdx] = recipe;
+    setGeneratedRecipes(updated);
+  };
+
+  const handleUpdateIngredientAmount = (recipeIdx: number, ingIdx: number, amount: number) => {
+    const updated = [...generatedRecipes];
+    const recipe = { ...updated[recipeIdx] };
+    const ingredients = [...recipe.ingredients];
+    ingredients[ingIdx] = { ...ingredients[ingIdx], amount };
+    recipe.ingredients = ingredients;
+    updated[recipeIdx] = recipe;
+    setGeneratedRecipes(updated);
+  };
+
+  const handleSaveToLibrary = async (ingredient: ParseRecipeOutput["ingredients"][number]) => {
+    await upsertIngredient({
+      name: ingredient.name,
+      defaultUnit: ingredient.unit,
+      category: ingredient.category as Parameters<typeof upsertIngredient>[0]["category"],
+      archived: false,
+    });
   };
 
   // ── Phase 3: Generate schedule ──
@@ -567,6 +602,11 @@ export function TodayPage() {
               onRegenerate={() => handleRegenerate(i)}
               onSave={() => handleOpenSave(recipe)}
               isRegenerating={regeneratingIdx === i}
+              onAddIngredient={(ingredient) => handleAddIngredient(i, ingredient)}
+              onRemoveIngredient={(ingIdx) => handleRemoveIngredient(i, ingIdx)}
+              onUpdateIngredientAmount={(ingIdx, amount) => handleUpdateIngredientAmount(i, ingIdx, amount)}
+              ingredients={ingredients}
+              onSaveToLibrary={handleSaveToLibrary}
             />
           ))}
         </div>

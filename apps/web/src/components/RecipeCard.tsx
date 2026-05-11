@@ -1,8 +1,12 @@
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { RefreshCw, Save, Check, X as XIcon } from "lucide-react";
-import type { ParseRecipeOutput } from "@smart-cooking/recipe-schema";
+import { RefreshCw, Save, Check, X as XIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import { AddIngredientDialog } from "@/components/AddIngredientDialog";
+import type { ParseRecipeOutput, IngredientDraft } from "@smart-cooking/recipe-schema";
+import type { Ingredient } from "@smart-cooking/shared-types";
 
 interface RecipeCardProps {
   recipe: ParseRecipeOutput;
@@ -11,6 +15,11 @@ interface RecipeCardProps {
   onRegenerate: () => void;
   onSave: () => void;
   isRegenerating: boolean;
+  onAddIngredient: (ingredient: IngredientDraft) => void;
+  onRemoveIngredient: (ingIndex: number) => void;
+  onUpdateIngredientAmount: (ingIndex: number, amount: number) => void;
+  ingredients: Ingredient[];
+  onSaveToLibrary: (ingredient: IngredientDraft) => Promise<void>;
 }
 
 export function RecipeCard({
@@ -20,7 +29,29 @@ export function RecipeCard({
   onRegenerate,
   onSave,
   isRegenerating,
+  onAddIngredient,
+  onRemoveIngredient,
+  onUpdateIngredientAmount,
+  ingredients,
+  onSaveToLibrary,
 }: RecipeCardProps) {
+  const [openAddDialog, setOpenAddDialog] = useState(false);
+  const [editingIngIdx, setEditingIngIdx] = useState<number | null>(null);
+  const [editAmount, setEditAmount] = useState("");
+
+  const handleStartEditAmount = (ingIdx: number, currentAmount: number) => {
+    setEditingIngIdx(ingIdx);
+    setEditAmount(String(currentAmount));
+  };
+
+  const handleConfirmEditAmount = () => {
+    if (editingIngIdx === null) return;
+    const amount = Number(editAmount);
+    if (isNaN(amount) || amount <= 0 || amount > 10000) return;
+    onUpdateIngredientAmount(editingIngIdx, amount);
+    setEditingIngIdx(null);
+  };
+
   return (
     <Card>
       <CardHeader className="pb-3">
@@ -53,28 +84,67 @@ export function RecipeCard({
           <p className="text-xs font-medium text-muted-foreground mb-2">
             食材 ({recipe.ingredients.length} 种)
           </p>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-1.5 items-center">
             {recipe.ingredients.map((ing, i) => (
-              <button
+              <span
                 key={`${ing.name}-${i}`}
-                onClick={() => onIngredientToggle(i)}
-                className="group"
+                className={`inline-flex items-center gap-0.5 rounded-full text-xs font-semibold px-2.5 py-0.5 group ${
+                  ing.optional
+                    ? "bg-secondary text-secondary-foreground"
+                    : "bg-primary text-primary-foreground"
+                }`}
               >
-                <Badge
-                  variant={ing.optional ? "secondary" : "default"}
-                  className="cursor-pointer transition-colors"
+                <button onClick={() => onIngredientToggle(i)} className="flex items-center gap-0.5">
+                  {ing.optional ? (
+                    <XIcon className="h-3 w-3 opacity-50" />
+                  ) : (
+                    <Check className="h-3 w-3 opacity-50" />
+                  )}
+                  {editingIngIdx === i ? (
+                    <span className="inline-flex items-center gap-0.5">
+                      <Input
+                        type="number"
+                        min={1}
+                        max={10000}
+                        value={editAmount}
+                        onChange={e => setEditAmount(e.target.value)}
+                        onKeyDown={e => { if (e.key === "Enter") handleConfirmEditAmount(); if (e.key === "Escape") setEditingIngIdx(null); }}
+                        onBlur={handleConfirmEditAmount}
+                        className="h-5 w-16 px-1 text-xs text-foreground bg-background"
+                        onClick={e => e.stopPropagation()}
+                        autoFocus
+                      />
+                      <span>{ing.unit}</span>
+                    </span>
+                  ) : (
+                    <span>{ing.name} {ing.amount}{ing.unit}</span>
+                  )}
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); handleStartEditAmount(i, ing.amount); }}
+                  className="opacity-60 hover:opacity-100 transition-opacity rounded-full p-0.5 sm:p-0.5 min-w-[20px] min-h-[20px] flex items-center justify-center"
+                  title="编辑用量"
                 >
-                  {ing.optional && (
-                    <XIcon className="mr-0.5 h-3 w-3 opacity-50 group-hover:opacity-100" />
-                  )}
-                  {!ing.optional && (
-                    <Check className="mr-0.5 h-3 w-3 opacity-50" />
-                  )}
-                  {ing.name} {ing.amount}{ing.unit}
-                </Badge>
-              </button>
+                  <Pencil className="h-3 w-3" />
+                </button>
+                <button
+                  onClick={(e) => { e.stopPropagation(); onRemoveIngredient(i); }}
+                  className="opacity-60 hover:opacity-100 transition-opacity rounded-full p-0.5 sm:p-0.5 min-w-[20px] min-h-[20px] flex items-center justify-center"
+                  title="移除食材"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </span>
             ))}
           </div>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="mt-2"
+            onClick={() => setOpenAddDialog(true)}
+          >
+            <Plus className="mr-1 h-3 w-3" />添加食材
+          </Button>
         </div>
 
         {/* Steps summary */}
@@ -102,6 +172,14 @@ export function RecipeCard({
           </ol>
         </div>
       </CardContent>
+
+      <AddIngredientDialog
+        open={openAddDialog}
+        onOpenChange={setOpenAddDialog}
+        ingredients={ingredients}
+        onAdd={onAddIngredient}
+        onSaveToLibrary={onSaveToLibrary}
+      />
     </Card>
   );
 }
