@@ -70,6 +70,7 @@ export function TodayPage() {
   const [saveDialog, setSaveDialog] = useState(false);
   const [saveRecipe, setSaveRecipe] = useState<ParseRecipeOutput | null>(null);
   const [saveName, setSaveName] = useState("");
+  const [duplicateDetected, setDuplicateDetected] = useState(false);
 
   // ── Effects ──
   // Restore from existing session
@@ -293,6 +294,7 @@ export function TodayPage() {
   const handleOpenSave = (recipe: ParseRecipeOutput) => {
     setSaveRecipe(recipe);
     setSaveName(recipe.recipeName);
+    setDuplicateDetected(false);
     setSaveDialog(true);
   };
 
@@ -301,30 +303,45 @@ export function TodayPage() {
     try {
       const recipeId = newRecipeId();
 
-      // Save ingredients first
+      // Upsert ingredients and capture their real IDs
+      const ingIdByName = new Map<string, IngredientId>();
       for (const ing of saveRecipe.ingredients) {
-        await upsertIngredient({
+        const saved = await upsertIngredient({
           name: ing.name,
           defaultUnit: ing.unit,
           category: ing.category as Parameters<typeof upsertIngredient>[0]["category"],
           archived: false,
         });
+        ingIdByName.set(ing.name, saved.id);
+      }
+
+      // Check for duplicate recipe name
+      const existingNames = new Set(savedRecipes.map(r => r.name));
+      let finalName = saveName.trim();
+      if (!duplicateDetected && existingNames.has(finalName)) {
+        // Warn user and pre-fill with a suffixed alternative
+        let suffix = 2;
+        while (existingNames.has(`${finalName} (${suffix})`)) {
+          suffix++;
+        }
+        setSaveName(`${finalName} (${suffix})`);
+        setDuplicateDetected(true);
+        return;
       }
 
       // Save recipe
       await insertRecipe({
         id: recipeId,
-        name: saveName.trim(),
+        name: finalName,
         dishName: saveRecipe.dishName,
         description: saveRecipe.description,
         servings: saveRecipe.servings,
       });
 
-      // Save ingredients mapping
-      const existingIngs = await ingredients;
+      // Save ingredients mapping using IDs from upserts
       const recipeIngredients = saveRecipe.ingredients.map(i => ({
         recipeId,
-        ingredientId: (existingIngs.find(ei => ei.name === i.name)?.id ?? "unknown") as IngredientId,
+        ingredientId: ingIdByName.get(i.name) ?? "unknown" as IngredientId,
         amount: i.amount,
         unit: i.unit,
         optional: i.optional,
@@ -353,7 +370,7 @@ export function TodayPage() {
       });
       await insertSteps(recipeId, steps);
 
-      toast(`"${saveName}" 已保存到菜谱库`);
+      toast(`"${finalName}" 已保存到菜谱库`);
       setSaveDialog(false);
     } catch {
       toast("保存失败", "destructive");
@@ -588,6 +605,11 @@ export function TodayPage() {
         </DialogHeader>
         <DialogContent>
           <div className="space-y-4 mt-4">
+            {duplicateDetected && (
+              <div className="rounded-md border border-yellow-400 bg-yellow-50 px-3 py-2 text-sm text-yellow-800 dark:border-yellow-600 dark:bg-yellow-950 dark:text-yellow-300">
+                菜谱名称已存在，请修改名称后重新保存。
+              </div>
+            )}
             <div className="space-y-2">
               <Label htmlFor="save-name">菜谱名称</Label>
               <Input
