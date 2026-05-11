@@ -2,7 +2,9 @@ import { useState, useEffect } from "react";
 import { Wrench, Plus, Trash2, Cpu } from "lucide-react";
 import { useResources, useUpsertResource, useDeleteResource } from "@/hooks/queries/useResources";
 import { useDevices, useUpsertDevice, useDeleteDevice } from "@/hooks/queries/useResources";
+import { useQueryClient } from "@tanstack/react-query";
 import { seedDefaultResources } from "@/db/repositories/resource.repo";
+import { useToast } from "@/components/Toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -31,6 +33,8 @@ const RESOURCE_TYPES: ResourceType[] = [
 ];
 
 export function ResourcesPage() {
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
   const { data: resources = [], isLoading } = useResources();
   const { data: devices = [] } = useDevices();
   const upsertResource = useUpsertResource();
@@ -40,6 +44,7 @@ export function ResourcesPage() {
 
   const [tab, setTab] = useState("resources");
   const [seedDialog, setSeedDialog] = useState(false);
+  const [seeding, setSeeding] = useState(false);
 
   // Resource dialog state
   const [resDialog, setResDialog] = useState(false);
@@ -59,8 +64,17 @@ export function ResourcesPage() {
   }, [isLoading, resources.length]);
 
   const handleSeed = async () => {
-    await seedDefaultResources();
-    setSeedDialog(false);
+    setSeeding(true);
+    try {
+      await seedDefaultResources();
+      queryClient.invalidateQueries({ queryKey: ["resources"] });
+      setSeedDialog(false);
+    } catch (err) {
+      console.error("Seed failed:", err);
+      toast("写入默认配置失败，请重试", "destructive");
+    } finally {
+      setSeeding(false);
+    }
   };
 
   const handleSaveResource = async (e: React.FormEvent) => {
@@ -250,7 +264,9 @@ export function ResourcesPage() {
           <Button variant="outline" onClick={() => setSeedDialog(false)}>
             跳过
           </Button>
-          <Button onClick={handleSeed}>使用默认配置</Button>
+          <Button onClick={handleSeed} disabled={seeding}>
+            {seeding ? "写入中..." : "使用默认配置"}
+          </Button>
         </DialogFooter>
       </Dialog>
 
