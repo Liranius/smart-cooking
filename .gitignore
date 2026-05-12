@@ -13,3 +13,4 @@ coverage
 !.vscode/extensions.json
 *.tsbuildinfo
 /.claude/settings.local.json
+/.playwright-mcp/

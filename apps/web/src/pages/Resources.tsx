@@ -16,7 +16,7 @@ import {
   Dialog, DialogHeader, DialogTitle, DialogDescription,
   DialogContent, DialogFooter,
 } from "@/components/ui/dialog";
-import type { Resource, Device, ResourceType } from "@smart-cooking/shared-types";
+import type { Resource, ResourceId, Device, DeviceId, ResourceType } from "@smart-cooking/shared-types";
 
 const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
   stove: "燃气灶", oven: "烤箱", steamer: "蒸锅", microwave: "微波炉",
@@ -45,6 +45,8 @@ export function ResourcesPage() {
   const [tab, setTab] = useState("resources");
   const [seedDialog, setSeedDialog] = useState(false);
   const [seeding, setSeeding] = useState(false);
+  const [deleteResourceId, setDeleteResourceId] = useState<ResourceId | null>(null);
+  const [deleteDeviceId, setDeleteDeviceId] = useState<DeviceId | null>(null);
 
   // Resource dialog state
   const [resDialog, setResDialog] = useState(false);
@@ -190,7 +192,7 @@ export function ResourcesPage() {
                           </Button>
                           <Button
                             size="sm" variant="ghost"
-                            onClick={() => deleteResource.mutate(r.id)}
+                            onClick={() => setDeleteResourceId(r.id)}
                           >
                             <Trash2 className="h-4 w-4 text-destructive" />
                           </Button>
@@ -230,7 +232,7 @@ export function ResourcesPage() {
                     </Button>
                     <Button
                       size="sm" variant="ghost"
-                      onClick={() => deleteDevice.mutate(d.id)}
+                      onClick={() => setDeleteDeviceId(d.id)}
                     >
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
@@ -376,6 +378,50 @@ export function ResourcesPage() {
           </DialogFooter>
         </form>
       </Dialog>
+
+      {/* Delete resource confirmation dialog */}
+      {deleteResourceId && (
+        <Dialog open={true} onOpenChange={() => setDeleteResourceId(null)}>
+          <DialogHeader>
+            <DialogTitle>确认删除</DialogTitle>
+            <DialogDescription>
+              确定要删除该资源吗？此操作不可撤销。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteResourceId(null)}>取消</Button>
+            <Button
+              variant="destructive"
+              onClick={() => { deleteResource.mutate(deleteResourceId); setDeleteResourceId(null); }}
+              disabled={deleteResource.isPending}
+            >
+              {deleteResource.isPending ? "删除中..." : "确认删除"}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+
+      {/* Delete device confirmation dialog */}
+      {deleteDeviceId && (
+        <Dialog open={true} onOpenChange={() => setDeleteDeviceId(null)}>
+          <DialogHeader>
+            <DialogTitle>确认删除</DialogTitle>
+            <DialogDescription>
+              确定要删除该设备吗？此操作不可撤销。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteDeviceId(null)}>取消</Button>
+            <Button
+              variant="destructive"
+              onClick={() => { deleteDevice.mutate(deleteDeviceId); setDeleteDeviceId(null); }}
+              disabled={deleteDevice.isPending}
+            >
+              {deleteDevice.isPending ? "删除中..." : "确认删除"}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
     </div>
   );
 }

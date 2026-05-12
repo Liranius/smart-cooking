@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogHeader, DialogTitle, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { useToast } from "@/components/Toast";
 import type { RecipeId } from "@smart-cooking/shared-types";
 
@@ -18,6 +18,7 @@ export function RecipesPage() {
 
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<Set<RecipeId>>(new Set());
+  const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
   const [detailId, setDetailId] = useState<RecipeId | null>(null);
 
   const filtered = recipes.filter(r =>
@@ -37,6 +38,7 @@ export function RecipesPage() {
     if (selected.size === 0) return;
     await batchDelete.mutateAsync(Array.from(selected));
     setSelected(new Set());
+    setConfirmBatchDelete(false);
     toast(`已删除 ${selected.size} 个菜谱`);
   };
 
@@ -64,7 +66,7 @@ export function RecipesPage() {
           />
         </div>
         {selected.size > 0 && (
-          <Button variant="destructive" size="sm" onClick={handleBatchDelete}>
+          <Button variant="destructive" size="sm" onClick={() => setConfirmBatchDelete(true)}>
             <Trash2 className="mr-1 h-4 w-4" />删除 ({selected.size})
           </Button>
         )}
@@ -112,6 +114,23 @@ export function RecipesPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {confirmBatchDelete && (
+        <Dialog open={true} onOpenChange={() => setConfirmBatchDelete(false)}>
+          <DialogHeader>
+            <DialogTitle>确认删除</DialogTitle>
+            <DialogDescription>
+              确定要删除选中的 {selected.size} 个菜谱吗？此操作不可撤销。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmBatchDelete(false)}>取消</Button>
+            <Button variant="destructive" onClick={handleBatchDelete} disabled={batchDelete.isPending}>
+              {batchDelete.isPending ? "删除中..." : "确认删除"}
+            </Button>
+          </DialogFooter>
+        </Dialog>
       )}
 
       {/* Detail dialog */}

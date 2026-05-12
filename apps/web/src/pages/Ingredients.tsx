@@ -29,6 +29,7 @@ export function IngredientsPage() {
 
   const [category, setCategory] = useState<string>("all");
   const [selected, setSelected] = useState<Set<IngredientId>>(new Set());
+  const [confirmArchive, setConfirmArchive] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [form, setForm] = useState({ name: "", category: "other" as IngredientCategory, defaultUnit: "" });
 
@@ -48,6 +49,7 @@ export function IngredientsPage() {
     if (selected.size === 0) return;
     await batchDelete.mutateAsync(Array.from(selected));
     setSelected(new Set());
+    setConfirmArchive(false);
     toast(`已归档 ${selected.size} 个食材`);
   };
 
@@ -73,7 +75,7 @@ export function IngredientsPage() {
         <h1 className="text-2xl font-bold">食材库</h1>
         <div className="flex gap-2">
           {selected.size > 0 && (
-            <Button variant="destructive" size="sm" onClick={handleBatchDelete}>
+            <Button variant="destructive" size="sm" onClick={() => setConfirmArchive(true)}>
               <Trash2 className="mr-1 h-4 w-4" />归档 ({selected.size})
             </Button>
           )}
@@ -140,6 +142,24 @@ export function IngredientsPage() {
             </div>
           ))}
         </div>
+      )}
+
+      {/* Archive confirmation dialog */}
+      {confirmArchive && (
+        <Dialog open={true} onOpenChange={() => setConfirmArchive(false)}>
+          <DialogHeader>
+            <DialogTitle>确认归档</DialogTitle>
+            <DialogDescription>
+              确定要归档选中的 {selected.size} 个食材吗？归档后可在数据库中恢复。
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmArchive(false)}>取消</Button>
+            <Button variant="destructive" onClick={handleBatchDelete} disabled={batchDelete.isPending}>
+              {batchDelete.isPending ? "归档中..." : "确认归档"}
+            </Button>
+          </DialogFooter>
+        </Dialog>
       )}
 
       {/* Add ingredient dialog */}
