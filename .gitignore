@@ -12,3 +12,4 @@ coverage
 .vscode/*
 !.vscode/extensions.json
 *.tsbuildinfo
+/.claude/settings.local.json
