@@ -10,33 +10,46 @@ export interface StepNode {
 }
 
 export interface DepGraph {
-  nodes: Map<StepId, StepNode>;
-  successors: Map<StepId, StepId[]>;   // stepId → dependent steps
-  predecessors: Map<StepId, StepId[]>; // stepId → dependency steps
+  /** Composite key `${recipeId}::${stepId}` → node */
+  nodes: Map<string, StepNode>;
+  /** Composite key → dependent composite keys */
+  successors: Map<string, string[]>;
+  /** Composite key → dependency composite keys */
+  predecessors: Map<string, string[]>;
+}
+
+function makeKey(recipeId: string, stepId: StepId): string {
+  return `${recipeId}::${stepId}`;
 }
 
 /** Build the global dependency graph from all steps across all recipes. */
 export function buildDepGraph(steps: StepWithRecipe[]): DepGraph {
-  const nodes = new Map<StepId, StepNode>();
-  const successors = new Map<StepId, StepId[]>();
-  const predecessors = new Map<StepId, StepId[]>();
+  const nodes = new Map<string, StepNode>();
+  const successors = new Map<string, string[]>();
+  const predecessors = new Map<string, string[]>();
 
   for (const swr of steps) {
-    const s = swr.step;
-    nodes.set(s.id, {
-      stepId: s.id,
+    const key = makeKey(swr.recipeId, swr.step.id);
+    nodes.set(key, {
+      stepId: swr.step.id,
       recipeId: swr.recipeId,
-      durationSec: s.durationSec,
-      needsAttention: s.needsAttention,
+      durationSec: swr.step.durationSec,
+      needsAttention: swr.step.needsAttention,
     });
-    successors.set(s.id, []);
-    predecessors.set(s.id, []);
+    successors.set(key, []);
+    predecessors.set(key, []);
   }
 
   for (const swr of steps) {
+    const stepKey = makeKey(swr.recipeId, swr.step.id);
     for (const depId of swr.step.dependsOn) {
-      successors.get(depId)!.push(swr.step.id);
-      predecessors.get(swr.step.id)!.push(depId);
+      const depKey = makeKey(swr.recipeId, depId);
+      if (successors.has(depKey)) {
+        successors.get(depKey)!.push(stepKey);
+      }
+      if (predecessors.has(stepKey)) {
+        predecessors.get(stepKey)!.push(depKey);
+      }
     }
   }
 
@@ -44,21 +57,20 @@ export function buildDepGraph(steps: StepWithRecipe[]): DepGraph {
 }
 
 /** DFS three-color cycle detection. Returns the cycle path if found. */
-export function detectCycle(graph: DepGraph): StepId[] | null {
+export function detectCycle(graph: DepGraph): string[] | null {
   const WHITE = 0, GRAY = 1, BLACK = 2;
-  const color = new Map<StepId, number>();
-  const parent = new Map<StepId, StepId>();
+  const color = new Map<string, number>();
+  const parent = new Map<string, string>();
 
   for (const stepId of graph.nodes.keys()) {
     color.set(stepId, WHITE);
   }
 
-  function dfs(u: StepId): StepId[] | null {
+  function dfs(u: string): string[] | null {
     color.set(u, GRAY);
     for (const v of graph.successors.get(u) ?? []) {
       if (color.get(v) === GRAY) {
-        // Found a back edge u→v, reconstruct the cycle
-        const cycle: StepId[] = [v, u];
+        const cycle: string[] = [v, u];
         let cur = u;
         while (cur !== v) {
           cur = parent.get(cur)!;
@@ -87,19 +99,19 @@ export function detectCycle(graph: DepGraph): StepId[] | null {
   return null;
 }
 
-/** Topological sort (Kahn's algorithm). Returns sorted step IDs. */
-export function topologicalSort(graph: DepGraph): StepId[] {
-  const inDegree = new Map<StepId, number>();
+/** Topological sort (Kahn's algorithm). Returns sorted composite keys. */
+export function topologicalSort(graph: DepGraph): string[] {
+  const inDegree = new Map<string, number>();
   for (const stepId of graph.nodes.keys()) {
     inDegree.set(stepId, graph.predecessors.get(stepId)!.length);
   }
 
-  const queue: StepId[] = [];
+  const queue: string[] = [];
   for (const [stepId, deg] of inDegree) {
     if (deg === 0) queue.push(stepId);
   }
 
-  const sorted: StepId[] = [];
+  const sorted: string[] = [];
   while (queue.length > 0) {
     const u = queue.shift()!;
     sorted.push(u);
@@ -116,16 +128,16 @@ export function topologicalSort(graph: DepGraph): StepId[] {
 /**
  * Compute critical path priority (longest path to sink).
  * Higher priority = should schedule earlier.
- * Returns Map<StepId, priority> where priority = longest path from this step to any sink.
+ * Returns Map<compositeKey, priority> where priority = longest duration from this step to any sink.
  */
-export function computeCriticalPath(graph: DepGraph): Map<StepId, number> {
+export function computeCriticalPath(graph: DepGraph): Map<string, number> {
   const sorted = topologicalSort(graph);
 
   if (sorted.length !== graph.nodes.size) {
     throw new SchedulerError("CYCLE_DETECTED", "Cannot compute critical path: graph contains a cycle");
   }
 
-  const longestPath = new Map<StepId, number>();
+  const longestPath = new Map<string, number>();
 
   // Process in reverse topological order
   for (let i = sorted.length - 1; i >= 0; i--) {

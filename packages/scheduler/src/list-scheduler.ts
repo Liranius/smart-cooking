@@ -12,6 +12,10 @@ interface RunningStep {
   endSec: number;
 }
 
+function makeKey(recipeId: string, stepId: StepId): string {
+  return `${recipeId}::${stepId}`;
+}
+
 /**
  * Main scheduling function implementing List Scheduling + Critical Path Priority.
  *
@@ -27,9 +31,11 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
 
   // ── Phase 1: Preprocessing ──
   const stepList: { recipeId: RecipeId; step: typeof input.recipes[0]["steps"][0] }[] = [];
+  const stepByKey = new Map<string, { recipeId: RecipeId; step: typeof input.recipes[0]["steps"][0] }>();
   for (const r of input.recipes) {
     for (const s of r.steps) {
       stepList.push({ recipeId: r.recipe.id, step: s });
+      stepByKey.set(makeKey(r.recipe.id, s.id), { recipeId: r.recipe.id, step: s });
     }
   }
 
@@ -54,8 +60,8 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
 
   // ── Phase 5: List Scheduling ──
   const timeline: ScheduledStep[] = [];
-  const completedSteps = new Set<StepId>();
-  const inDegree = new Map<StepId, number>();
+  const completedSteps = new Set<string>();
+  const inDegree = new Map<string, number>();
   const PLACEHOLDER_SESSION = "placeholder" as SessionId;
 
   for (const [id, preds] of graph.predecessors) {
@@ -63,7 +69,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   }
 
   // Initialize ready queue
-  const readyQueue: StepId[] = [];
+  const readyQueue: string[] = [];
   for (const [id, deg] of inDegree) {
     if (deg === 0) readyQueue.push(id);
   }
@@ -74,17 +80,17 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   let clock = startSec;
 
   function scheduleReadySteps(): void {
-    const stillReady: StepId[] = [];
+    const stillReady: string[] = [];
 
-    for (const stepId of readyQueue) {
-      const node = graph.nodes.get(stepId)!;
-      const stepData = stepList.find(s => s.step.id === stepId)!;
+    for (const stepKey of readyQueue) {
+      const node = graph.nodes.get(stepKey)!;
+      const stepData = stepByKey.get(stepKey)!;
 
-      if (pool.canAllocate(stepId, stepData.step.resources)) {
-        pool.allocate(stepId, stepData.step.resources);
+      if (pool.canAllocate(stepKey as StepId, stepData.step.resources)) {
+        pool.allocate(stepKey as StepId, stepData.step.resources);
         const endSec = clock + node.durationSec;
         running.push({
-          stepId,
+          stepId: stepKey as StepId,
           recipeId: node.recipeId as RecipeId,
           startSec: clock,
           endSec,
@@ -93,7 +99,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
         timeline.push({
           id: crypto.randomUUID(),
           sessionId: PLACEHOLDER_SESSION,
-          stepId: stepId as import("@smart-cooking/shared-types").StepId,
+          stepId: stepKey as StepId,
           recipeId: node.recipeId as RecipeId,
           startSec: clock,
           endSec,
@@ -102,7 +108,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
         // Sort running by endSec ascending
         running.sort((a, b) => a.endSec - b.endSec);
       } else {
-        stillReady.push(stepId);
+        stillReady.push(stepKey);
       }
     }
 
@@ -138,10 +144,10 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
 
     // Add newly ready successors
     for (const done of completed) {
-      for (const succId of graph.successors.get(done.stepId) ?? []) {
-        const preds = graph.predecessors.get(succId) ?? [];
+      for (const succKey of graph.successors.get(done.stepId) ?? []) {
+        const preds = graph.predecessors.get(succKey) ?? [];
         if (preds.every(p => completedSteps.has(p))) {
-          readyQueue.push(succId);
+          readyQueue.push(succKey);
         }
       }
     }

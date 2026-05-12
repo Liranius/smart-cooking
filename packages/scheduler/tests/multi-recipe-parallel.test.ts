@@ -55,7 +55,7 @@ describe("multi-recipe parallel", () => {
     expect(result.totalDurationSec).toBe(200);
     expect(result.timeline).toHaveLength(3);
 
-    const s3Scheduled = result.timeline.find(t => t.stepId === s3.id)!;
+    const s3Scheduled = result.timeline.find(t => t.stepId === `${r3.id}::${s3.id}`)!;
     expect(s3Scheduled.startSec).toBe(100);
     expect(s3Scheduled.endSec).toBe(150);
   });

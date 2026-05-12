@@ -471,11 +471,17 @@ export function TodayPage() {
   generatedRecipes.forEach((r: any) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     r.steps.forEach((s: any) => {
-      stepInfoMap.set(s.tempId, {
+      const info = {
         description: s.description,
         recipeName: r.recipeName,
         needsAttention: s.needsAttention,
-      });
+      };
+      stepInfoMap.set(`${r.dishName}::${s.tempId}`, info);
+      // Fallback: support old-format stepIds from pre-existing sessions
+      // without overwriting composite keys from other recipes
+      if (!stepInfoMap.has(s.tempId)) {
+        stepInfoMap.set(s.tempId, info);
+      }
     });
   });
 
