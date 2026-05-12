@@ -4,7 +4,7 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "start:dev": "nest start --watch",
+    "start:dev": "del .\\tsconfig.build.tsbuildinfo & nest start --watch",
     "start:prod": "node dist/main.js",
     "build": "nest build",
     "typecheck": "tsc --noEmit",
