@@ -1,3 +1,4 @@
+import * as crypto from "crypto";
 import { Injectable, BadRequestException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { ZodError } from "zod";
@@ -42,7 +43,8 @@ export class LlmService {
     const maxRetries = opts?.maxRetries ?? 1;
 
     const sysPrompt = this.promptService.renderParseSystem();
-    let userPrompt = this.promptService.renderParseUser(parsed);
+    const reqId = crypto.randomUUID();
+    let userPrompt = `[req: ${reqId}]\n${this.promptService.renderParseUser(parsed)}`;
 
     const provider = this.selectProvider(cfg);
     const apiKey = this.resolveApiKey(cfg);
@@ -57,6 +59,7 @@ export class LlmService {
             model: cfg.model,
             baseUrl: cfg.baseUrl,
             signal: abort.signal,
+            temperature: opts?.temperature ?? 0.3,
           });
 
           const json = JSON.parse(raw);
@@ -101,7 +104,17 @@ export class LlmService {
     const maxRetries = opts?.maxRetries ?? 1;
 
     const sysPrompt = this.promptService.renderRefineSystem();
-    let userPrompt = this.promptService.renderRefineUser({
+    const reqId = crypto.randomUUID();
+
+    // Detect if adjustedIngredients is effectively the same as the original recipe's
+    // ingredients; if so, ask the model to produce a variation rather than repeating.
+    const origIngredientSet = JSON.stringify(
+      (parsed.originalRecipe as Record<string, unknown>).ingredients ?? [],
+    );
+    const adjIngredientSet = JSON.stringify(parsed.adjustedIngredients);
+    const sameIngredients = origIngredientSet === adjIngredientSet;
+
+    let userPrompt = `[req: ${reqId}]\n${this.promptService.renderRefineUser({
       originalRecipeJson: JSON.stringify(parsed.originalRecipe, null, 2),
       adjustedIngredientsJson: JSON.stringify(
         parsed.adjustedIngredients,
@@ -110,7 +123,13 @@ export class LlmService {
       ),
       preferences: parsed.preferences,
       availableResources: parsed.availableResources,
-    });
+    })}`;
+
+    if (sameIngredients) {
+      userPrompt =
+        "注意：食材与上次相同，请尝试生成不同的步骤安排和烹饪做法，不要重复上次的输出。\n\n" +
+        userPrompt;
+    }
 
     const provider = this.selectProvider(cfg);
     const apiKey = this.resolveApiKey(cfg);
@@ -125,6 +144,7 @@ export class LlmService {
             model: cfg.model,
             baseUrl: cfg.baseUrl,
             signal: abort.signal,
+            temperature: opts?.temperature ?? 0.8,
           });
 
           const json = JSON.parse(raw);

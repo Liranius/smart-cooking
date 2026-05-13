@@ -49,6 +49,7 @@ export class LlmValidationError extends Error {
  */
 export interface LlmCallOptions {
   maxRetries?: number;       // 默认 1
+  temperature?: number;      // 覆盖默认 temperature
 }
 
 /** 后端 LlmModule 的统一接口 */
