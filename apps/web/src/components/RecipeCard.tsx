@@ -14,6 +14,7 @@ interface RecipeCardProps {
   onIngredientToggle: (ingIndex: number) => void;
   onRegenerate: () => void;
   onSave: () => void;
+  onRemove: () => void;
   isRegenerating: boolean;
   onAddIngredient: (ingredient: IngredientDraft) => void;
   onRemoveIngredient: (ingIndex: number) => void;
@@ -28,6 +29,7 @@ export function RecipeCard({
   onIngredientToggle,
   onRegenerate,
   onSave,
+  onRemove,
   isRegenerating,
   onAddIngredient,
   onRemoveIngredient,
@@ -71,6 +73,10 @@ export function RecipeCard({
             <Button size="sm" variant="outline" onClick={onSave}>
               <Save className="mr-1 h-3 w-3" />
               另存
+            </Button>
+            <Button size="sm" variant="outline" onClick={onRemove}>
+              <Trash2 className="mr-1 h-3 w-3" />
+              移除
             </Button>
           </div>
         </div>

@@ -279,6 +279,11 @@ export function TodayPage() {
     setGeneratedRecipes(updated);
   };
 
+  // ── Phase 2: Remove a generated recipe ──
+  const handleRemoveRecipe = (idx: number) => {
+    setGeneratedRecipes(prev => prev.filter((_, i) => i !== idx));
+  };
+
   const handleSaveToLibrary = async (ingredient: ParseRecipeOutput["ingredients"][number]) => {
     await upsertIngredient({
       name: ingredient.name,
@@ -607,6 +612,7 @@ export function TodayPage() {
               onIngredientToggle={(ingIdx) => handleIngredientToggle(i, ingIdx)}
               onRegenerate={() => handleRegenerate(i)}
               onSave={() => handleOpenSave(recipe)}
+              onRemove={() => handleRemoveRecipe(i)}
               isRegenerating={regeneratingIdx === i}
               onAddIngredient={(ingredient) => handleAddIngredient(i, ingredient)}
               onRemoveIngredient={(ingIdx) => handleRemoveIngredient(i, ingIdx)}
