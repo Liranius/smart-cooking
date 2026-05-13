@@ -88,6 +88,27 @@ export function Layout() {
         </div>
       </aside>
 
+      {/* Mobile header */}
+      <header className="flex md:hidden items-center justify-between h-12 px-4 border-b border-border bg-card shrink-0">
+        <div className="flex items-center gap-2">
+          <ChefHat className="h-4 w-4 text-primary" />
+          <span className="font-semibold text-sm">Smart Cooking</span>
+        </div>
+        <NavLink
+          to="/settings"
+          className={({ isActive }) =>
+            cn(
+              "p-1.5 rounded-lg",
+              isActive
+                ? "bg-secondary text-secondary-foreground"
+                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+            )
+          }
+        >
+          <Settings className="h-4 w-4" />
+        </NavLink>
+      </header>
+
       {/* Main content */}
       <main className="main-content flex-1 overflow-auto">
         <div className="mx-auto max-w-4xl p-4 md:p-6 lg:p-8 pb-20 md:pb-8">
