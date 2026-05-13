@@ -59,6 +59,7 @@ export function TodayPage() {
   // Recipe state
   const [generatedRecipes, setGeneratedRecipes] = useState<ParseRecipeOutput[]>([]);
   const [regeneratingIdx, setRegeneratingIdx] = useState<number | null>(null);
+  const [preferencesMap, setPreferencesMap] = useState<Record<number, string>>({});
 
   // Schedule state
   const [timeline, setTimeline] = useState<ReturnType<typeof schedule>["timeline"]>([]);
@@ -224,11 +225,14 @@ export function TodayPage() {
       resourceId: r.id, name: r.name, type: r.type,
     }));
 
+    const prefs = preferencesMap[idx];
+
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await recipeApi.refine(llmConfig, {
         originalRecipe: recipe,
         adjustedIngredients: recipe.ingredients,
+        preferences: prefs || undefined,
         availableResources: resForLlm,
       });
       const updated = [...generatedRecipes];
@@ -279,9 +283,30 @@ export function TodayPage() {
     setGeneratedRecipes(updated);
   };
 
+  // ── Phase 2: Set regeneration preferences ──
+  const handleSetPreferences = (idx: number, prefs: string) => {
+    setPreferencesMap(prev => {
+      if (prefs) return { ...prev, [idx]: prefs };
+      const next = { ...prev };
+      delete next[idx];
+      return next;
+    });
+  };
+
   // ── Phase 2: Remove a generated recipe ──
   const handleRemoveRecipe = (idx: number) => {
     setGeneratedRecipes(prev => prev.filter((_, i) => i !== idx));
+    setPreferencesMap(prev => {
+      const next = { ...prev };
+      delete next[idx];
+      // Shift keys for items after the removed index
+      const result: Record<number, string> = {};
+      for (const [k, v] of Object.entries(next)) {
+        const key = Number(k);
+        result[key > idx ? key - 1 : key] = v;
+      }
+      return result;
+    });
   };
 
   const handleSaveToLibrary = async (ingredient: ParseRecipeOutput["ingredients"][number]) => {
@@ -609,6 +634,8 @@ export function TodayPage() {
               key={i}
               recipe={recipe}
               index={i}
+              preferences={preferencesMap[i] || ""}
+              onSetPreferences={(prefs) => handleSetPreferences(i, prefs)}
               onIngredientToggle={(ingIdx) => handleIngredientToggle(i, ingIdx)}
               onRegenerate={() => handleRegenerate(i)}
               onSave={() => handleOpenSave(recipe)}

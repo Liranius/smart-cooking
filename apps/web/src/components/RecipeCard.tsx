@@ -3,7 +3,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { RefreshCw, Save, Check, X as XIcon, Pencil, Plus, Trash2 } from "lucide-react";
+import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { RefreshCw, Save, Check, X as XIcon, Pencil, Plus, Trash2, MessageSquarePlus } from "lucide-react";
 import { AddIngredientDialog } from "@/components/AddIngredientDialog";
 import type { ParseRecipeOutput, IngredientDraft } from "@smart-cooking/recipe-schema";
 import type { Ingredient } from "@smart-cooking/shared-types";
@@ -11,6 +12,8 @@ import type { Ingredient } from "@smart-cooking/shared-types";
 interface RecipeCardProps {
   recipe: ParseRecipeOutput;
   index: number;
+  preferences: string;
+  onSetPreferences: (prefs: string) => void;
   onIngredientToggle: (ingIndex: number) => void;
   onRegenerate: () => void;
   onSave: () => void;
@@ -26,6 +29,8 @@ interface RecipeCardProps {
 export function RecipeCard({
   recipe,
   index,
+  preferences,
+  onSetPreferences,
   onIngredientToggle,
   onRegenerate,
   onSave,
@@ -40,6 +45,8 @@ export function RecipeCard({
   const [openAddDialog, setOpenAddDialog] = useState(false);
   const [editingIngIdx, setEditingIngIdx] = useState<number | null>(null);
   const [editAmount, setEditAmount] = useState("");
+  const [prefsOpen, setPrefsOpen] = useState(false);
+  const [prefsDraft, setPrefsDraft] = useState("");
 
   const handleStartEditAmount = (ingIdx: number, currentAmount: number) => {
     setEditingIngIdx(ingIdx);
@@ -62,14 +69,29 @@ export function RecipeCard({
             菜谱 {index + 1}: {recipe.recipeName}
           </CardTitle>
           <div className="flex gap-1">
-            <Button
-              size="sm" variant="outline"
-              onClick={onRegenerate}
-              disabled={isRegenerating}
-            >
-              <RefreshCw className={`mr-1 h-3 w-3 ${isRegenerating ? "animate-spin" : ""}`} />
-              重生成
-            </Button>
+            <div className="flex rounded-md border border-input overflow-hidden">
+              <Button
+                size="sm" variant="ghost"
+                className="rounded-none border-0"
+                onClick={onRegenerate}
+                disabled={isRegenerating}
+              >
+                <RefreshCw className={`mr-1 h-3 w-3 ${isRegenerating ? "animate-spin" : ""}`} />
+                重生成
+              </Button>
+              <div className="w-px bg-border" />
+              <Button
+                size="sm" variant="ghost"
+                className="rounded-none border-0 px-2"
+                onClick={() => {
+                  setPrefsDraft(preferences);
+                  setPrefsOpen(true);
+                }}
+                title="添加修改意见"
+              >
+                <MessageSquarePlus className="h-3 w-3" />
+              </Button>
+            </div>
             <Button size="sm" variant="outline" onClick={onSave}>
               <Save className="mr-1 h-3 w-3" />
               另存
@@ -82,6 +104,18 @@ export function RecipeCard({
         </div>
         {recipe.description && (
           <p className="text-sm text-muted-foreground">{recipe.description}</p>
+        )}
+        {preferences && (
+          <div className="mt-2 flex items-center gap-2 rounded-md bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 px-3 py-1.5 text-sm text-amber-800 dark:text-amber-200">
+            <span className="shrink-0 text-xs font-medium">修改意见：</span>
+            <span className="flex-1">{preferences}</span>
+            <button
+              onClick={() => onSetPreferences("")}
+              className="shrink-0 rounded-full p-0.5 hover:bg-amber-200 dark:hover:bg-amber-800 transition-colors"
+            >
+              <XIcon className="h-3 w-3" />
+            </button>
+          </div>
         )}
       </CardHeader>
       <CardContent className="space-y-4">
@@ -186,6 +220,38 @@ export function RecipeCard({
         onAdd={onAddIngredient}
         onSaveToLibrary={onSaveToLibrary}
       />
+
+      {/* Preferences dialog */}
+      <Dialog open={prefsOpen} onOpenChange={setPrefsOpen}>
+        <DialogHeader>
+          <DialogTitle>修改意见</DialogTitle>
+          <DialogDescription>
+            告诉 AI 你希望菜谱做什么改变，如"少放油"、"更辣一点"、"换一种做法"。
+          </DialogDescription>
+        </DialogHeader>
+        <DialogContent>
+          <textarea
+            className="flex min-h-[80px] w-full rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            placeholder="少放油、多放辣椒、不要太咸…"
+            value={prefsDraft}
+            onChange={e => setPrefsDraft(e.target.value)}
+            rows={3}
+          />
+        </DialogContent>
+        <DialogFooter>
+          <Button variant="outline" onClick={() => setPrefsOpen(false)}>
+            取消
+          </Button>
+          <Button
+            onClick={() => {
+              onSetPreferences(prefsDraft.trim());
+              setPrefsOpen(false);
+            }}
+          >
+            确认
+          </Button>
+        </DialogFooter>
+      </Dialog>
     </Card>
   );
 }
