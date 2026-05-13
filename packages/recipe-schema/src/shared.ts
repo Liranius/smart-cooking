@@ -11,7 +11,7 @@ export type ResourceForLlm = z.infer<typeof ResourceForLlm>;
 /** LLM 输出的资源占用 */
 export const StepResourceDraft = z.object({
   resourceId: z.string().min(1),
-  count: z.number().int().min(1).max(10),
+  count: z.coerce.number().int().min(1).max(10),
 });
 export type StepResourceDraft = z.infer<typeof StepResourceDraft>;
 
@@ -19,7 +19,7 @@ export type StepResourceDraft = z.infer<typeof StepResourceDraft>;
 export const StepDraft = z.object({
   tempId: z.string().regex(/^s\d+$/), // s1, s2, ...
   description: z.string().min(1).max(500),
-  durationSec: z.number().int().min(1).max(7200), // 1秒~2小时
+  durationSec: z.coerce.number().int().min(1).max(7200), // 1秒~2小时
   needsAttention: z.boolean(),
   resources: z.array(StepResourceDraft).min(1).max(8),
   dependsOn: z.array(z.string().regex(/^s\d+$/)), // 同响应内的 tempId
@@ -29,7 +29,7 @@ export type StepDraft = z.infer<typeof StepDraft>;
 /** LLM 输出的食材 */
 export const IngredientDraft = z.object({
   name: z.string().min(1).max(50),
-  amount: z.number().min(0),
+  amount: z.coerce.number().min(0),
   unit: z.string().max(20),
   optional: z.boolean(),
   category: z.enum([

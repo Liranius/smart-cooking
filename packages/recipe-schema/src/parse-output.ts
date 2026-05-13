@@ -6,7 +6,7 @@ export const ParseRecipeOutput = z
     recipeName: z.string().min(1).max(60), // "花菜炒肉（减辣）"
     dishName: z.string().min(1).max(50),
     description: z.string().max(500).optional(),
-    servings: z.number().int().min(1).max(20),
+    servings: z.coerce.number().int().min(1).max(20),
     ingredients: z.array(IngredientDraft).min(1).max(30),
     steps: z.array(StepDraft).min(1).max(20),
   })
