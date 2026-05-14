@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useTodayStore } from "@/stores/today";
 import {
   ChefHat, Plus, Trash2, Play, CheckCircle, ArrowRight,
   Clock, Loader2,
@@ -48,25 +49,19 @@ export function TodayPage() {
   const createSession = useCreateSession();
   const updateSession = useUpdateSession();
   const updateStatus = useUpdateSessionStatus();
-  // ── State ──
-  const [phase, setPhase] = useState<Phase>("input");
+  // ── Persistent session state (Zustand) ──
+  const phase = useTodayStore(s => s.phase);
+  const dishNames = useTodayStore(s => s.dishNames);
+  const selectedRecipeIds = useTodayStore(s => s.selectedRecipeIds);
+  const generatedRecipes = useTodayStore(s => s.generatedRecipes);
+  const preferencesMap = useTodayStore(s => s.preferencesMap);
+  const timeline = useTodayStore(s => s.timeline);
+  const totalDuration = useTodayStore(s => s.totalDuration);
+  const completedSteps = useTodayStore(s => s.completedSteps);
 
-  // Input state
-  const [dishNames, setDishNames] = useState<string[]>([""]);
-  const [selectedRecipeIds, setSelectedRecipeIds] = useState<RecipeId[]>([]);
+  // ── Transient UI state (local) ──
   const [generating, setGenerating] = useState(false);
-
-  // Recipe state
-  const [generatedRecipes, setGeneratedRecipes] = useState<ParseRecipeOutput[]>([]);
   const [regeneratingIdx, setRegeneratingIdx] = useState<number | null>(null);
-  const [preferencesMap, setPreferencesMap] = useState<Record<number, string>>({});
-
-  // Schedule state
-  const [timeline, setTimeline] = useState<ReturnType<typeof schedule>["timeline"]>([]);
-  const [totalDuration, setTotalDuration] = useState(0);
-
-  // Execute state
-  const [completedSteps, setCompletedSteps] = useState<Set<string>>(new Set());
 
   // Save recipe dialog
   const [saveDialog, setSaveDialog] = useState(false);
@@ -79,12 +74,12 @@ export function TodayPage() {
   useEffect(() => {
     if (todaySession && generatedRecipes.length === 0) {
       if (todaySession.schedule.length > 0) {
-        setTimeline(todaySession.schedule);
-        setTotalDuration(todaySession.totalDurationSec);
-        setPhase(todaySession.status === "done" ? "schedule" : "execute");
+        useTodayStore.setState({ timeline: todaySession.schedule });
+        useTodayStore.setState({ totalDuration: todaySession.totalDurationSec });
+        useTodayStore.setState({ phase: todaySession.status === "done" ? "schedule" : "execute" });
       }
       if (todaySession.status === "cooking" || todaySession.status === "done") {
-        setPhase("execute");
+        useTodayStore.setState({ phase: "execute" });
       }
     }
   }, [todaySession, generatedRecipes.length]);
@@ -191,10 +186,10 @@ export function TodayPage() {
     }
 
     // Preserve existing generated recipes, append new ones
-    setGeneratedRecipes(prev => [...prev, ...results]);
+    useTodayStore.setState({ generatedRecipes: [...useTodayStore.getState().generatedRecipes, ...results] });
     setGenerating(false);
     if (results.length > 0) {
-      setPhase("recipes");
+      useTodayStore.setState({ phase: "recipes" });
       // Auto-create session
       if (!todaySession) {
         const snapshot = {
@@ -237,7 +232,7 @@ export function TodayPage() {
       });
       const updated = [...generatedRecipes];
       updated[idx] = result as ParseRecipeOutput;
-      setGeneratedRecipes(updated);
+      useTodayStore.setState({ generatedRecipes: updated });
       toast(`${recipe.recipeName} 已重新生成`);
     } catch (err) {
       const msg = err instanceof ApiRequestError ? err.message : "重新生成失败";
@@ -254,7 +249,7 @@ export function TodayPage() {
     ingredients[ingIdx] = { ...ingredients[ingIdx], optional: !ingredients[ingIdx].optional };
     recipe.ingredients = ingredients;
     updated[recipeIdx] = recipe;
-    setGeneratedRecipes(updated);
+    useTodayStore.setState({ generatedRecipes: updated });
   };
 
   const handleAddIngredient = (recipeIdx: number, ingredient: ParseRecipeOutput["ingredients"][number]) => {
@@ -262,7 +257,7 @@ export function TodayPage() {
     const recipe = { ...updated[recipeIdx] };
     recipe.ingredients = [...recipe.ingredients, ingredient];
     updated[recipeIdx] = recipe;
-    setGeneratedRecipes(updated);
+    useTodayStore.setState({ generatedRecipes: updated });
   };
 
   const handleRemoveIngredient = (recipeIdx: number, ingIdx: number) => {
@@ -270,7 +265,7 @@ export function TodayPage() {
     const recipe = { ...updated[recipeIdx] };
     recipe.ingredients = recipe.ingredients.filter((_, i) => i !== ingIdx);
     updated[recipeIdx] = recipe;
-    setGeneratedRecipes(updated);
+    useTodayStore.setState({ generatedRecipes: updated });
   };
 
   const handleUpdateIngredientAmount = (recipeIdx: number, ingIdx: number, amount: number) => {
@@ -280,33 +275,35 @@ export function TodayPage() {
     ingredients[ingIdx] = { ...ingredients[ingIdx], amount };
     recipe.ingredients = ingredients;
     updated[recipeIdx] = recipe;
-    setGeneratedRecipes(updated);
+    useTodayStore.setState({ generatedRecipes: updated });
   };
 
   // ── Phase 2: Set regeneration preferences ──
   const handleSetPreferences = (idx: number, prefs: string) => {
-    setPreferencesMap(prev => {
-      if (prefs) return { ...prev, [idx]: prefs };
+    const prev = useTodayStore.getState().preferencesMap;
+    if (prefs) {
+      useTodayStore.setState({ preferencesMap: { ...prev, [idx]: prefs } });
+    } else {
       const next = { ...prev };
       delete next[idx];
-      return next;
-    });
+      useTodayStore.setState({ preferencesMap: next });
+    }
   };
 
   // ── Phase 2: Remove a generated recipe ──
   const handleRemoveRecipe = (idx: number) => {
-    setGeneratedRecipes(prev => prev.filter((_, i) => i !== idx));
-    setPreferencesMap(prev => {
-      const next = { ...prev };
-      delete next[idx];
-      // Shift keys for items after the removed index
-      const result: Record<number, string> = {};
-      for (const [k, v] of Object.entries(next)) {
-        const key = Number(k);
+    const prevRecipes = useTodayStore.getState().generatedRecipes;
+    const prevPrefs = useTodayStore.getState().preferencesMap;
+    useTodayStore.setState({ generatedRecipes: prevRecipes.filter((_, i) => i !== idx) });
+    // Shift preferences keys for items after the removed index
+    const result: Record<number, string> = {};
+    for (const [k, v] of Object.entries(prevPrefs)) {
+      const key = Number(k);
+      if (key !== idx) {
         result[key > idx ? key - 1 : key] = v;
       }
-      return result;
-    });
+    }
+    useTodayStore.setState({ preferencesMap: result });
   };
 
   const handleSaveToLibrary = async (ingredient: ParseRecipeOutput["ingredients"][number]) => {
@@ -352,14 +349,14 @@ export function TodayPage() {
         devices: [],
       });
 
-      setTimeline(result.timeline);
-      setTotalDuration(result.totalDurationSec);
+      useTodayStore.setState({ timeline: result.timeline });
+      useTodayStore.setState({ totalDuration: result.totalDurationSec });
 
       if (result.warnings.length > 0) {
         result.warnings.forEach(w => toast(w.kind));
       }
 
-      setPhase("schedule");
+      useTodayStore.setState({ phase: "schedule" });
 
       // Update session
       if (todaySession) {
@@ -390,14 +387,14 @@ export function TodayPage() {
 
   // ── Phase 4: Execute ──
   const handleStartCooking = () => {
-    setPhase("execute");
+    useTodayStore.setState({ phase: "execute" });
     if (todaySession) {
       updateStatus.mutate({ id: todaySession.id, status: "cooking" });
     }
   };
 
   const handleCompleteStep = (stepId: string) => {
-    setCompletedSteps(prev => new Set(prev).add(stepId));
+    useTodayStore.setState({ completedSteps: new Set(useTodayStore.getState().completedSteps).add(stepId) });
   };
 
   const handleFinish = () => {
@@ -553,13 +550,13 @@ export function TodayPage() {
                   onChange={e => {
                     const updated = [...dishNames];
                     updated[i] = e.target.value;
-                    setDishNames(updated);
+                    useTodayStore.setState({ dishNames: updated });
                   }}
                 />
                 {dishNames.length > 1 && (
                   <Button
                     variant="ghost" size="icon"
-                    onClick={() => setDishNames(dishNames.filter((_, j) => j !== i))}
+                    onClick={() => useTodayStore.setState({ dishNames: dishNames.filter((_, j) => j !== i) })}
                   >
                     <Trash2 className="h-4 w-4 text-muted-foreground" />
                   </Button>
@@ -569,7 +566,7 @@ export function TodayPage() {
             <div className="flex gap-2">
               <Button
                 variant="outline" size="sm"
-                onClick={() => setDishNames([...dishNames, ""])}
+                onClick={() => useTodayStore.setState({ dishNames: [...dishNames, ""] })}
               >
                 <Plus className="mr-1 h-3 w-3" />添加菜名
               </Button>
@@ -583,11 +580,12 @@ export function TodayPage() {
                     <button
                       key={r.id}
                       onClick={() => {
-                        setSelectedRecipeIds(prev =>
-                          prev.includes(r.id)
+                        const prev = useTodayStore.getState().selectedRecipeIds;
+                        useTodayStore.setState({
+                          selectedRecipeIds: prev.includes(r.id)
                             ? prev.filter(id => id !== r.id)
                             : [...prev, r.id],
-                        );
+                        });
                       }}
                     >
                       <Badge
