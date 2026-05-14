@@ -43,8 +43,16 @@
    - 食材处理：清洗鱼/肉/菜、刮鳞、去内脏、改刀/划刀、抹料/揉搓、上浆/挂糊
    false — 只需等待，人可以离开不管：
    - 长时间炖煮、煲汤、烤制、蒸制、等水开、解冻/浸泡、腌制等待、醒面/发酵
-   注意：同时涉及操作和等待的步骤（如"翻炒后加水炖煮""洗鱼抹料后腌制""切肉腌制"），以有操作部分为准标 true
-7. ingredients 中的 amount 必须为具体数字，严禁使用"适量""少许""若干""按需"等模糊描述。无法精确时可估算一个合理值。
-8. 输出必须是合法 JSON，字段顺序无要求。
-9. 不要输出额外字段。
-10. 不要使用 markdown 代码块包裹。
+7. 操作与等待必须拆分为独立步骤——这是影响调度最优性的关键规则：
+   - 当一步同时包含"人需在场操作"和"人可离开等待"两个阶段时，必须拆成两步，通过 dependsOn 串联。
+   - 拆分后的等待步骤（腌制、炖煮、醒面、浸泡、解冻等）needsAttention=false，resources 仅需设备无需 cook。
+   - 典型示例对照（务必遵循）：
+     "鸡胸肉切丝，加料酒生抽淀粉抓匀腌制10分钟" → 不可合并，拆为：
+       s1"鸡胸肉切丝，加料汁抓匀" needsAttention=true, durationSec=120
+       s2"腌制" needsAttention=false, durationSec=600, dependsOn=[s1], resources=[bowl]
+     "翻炒后加水炖煮20分钟" → 拆为 s1"翻炒" needsAttention=true + s2"加水炖煮" needsAttention=false
+     "揉面后醒面30分钟" → 拆为 s1"揉面" needsAttention=true + s2"醒面" needsAttention=false
+8. ingredients 中的 amount 必须为具体数字，严禁使用"适量""少许""若干""按需"等模糊描述。无法精确时可估算一个合理值。
+9. 输出必须是合法 JSON，字段顺序无要求。
+10. 不要输出额外字段。
+11. 不要使用 markdown 代码块包裹。
