@@ -92,7 +92,8 @@ export function CookGanttChart({ timeline, totalDurationSec, steps }: GanttChart
                   const pct = (step.startSec / maxTime) * 100;
                   const width = ((step.endSec - step.startSec) / maxTime) * 100;
                   const color = recipeColors.get(step.recipeId) ?? "bg-gray-500";
-                  const info = steps.get(step.stepId);
+                  const stepKey = `${step.recipeId}::${step.stepId}`;
+                  const info = steps.get(stepKey);
 
                   return (
                     <div
@@ -116,7 +117,8 @@ export function CookGanttChart({ timeline, totalDurationSec, steps }: GanttChart
         <div className="flex flex-wrap gap-3 mt-3 pt-3 border-t">
           {Array.from(recipeColors).map(([recipeId, color]) => {
             const info = timeline.find(s => s.recipeId === recipeId);
-            const stepInfo = info ? steps.get(info.stepId) : null;
+            const stepKey = info ? `${info.recipeId}::${info.stepId}` : null;
+            const stepInfo = stepKey ? steps.get(stepKey) : null;
             return (
               <div key={recipeId} className="flex items-center gap-1 text-xs">
                 <div className={`w-3 h-3 rounded ${color}`} />

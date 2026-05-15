@@ -113,7 +113,16 @@ components:
           items: { $ref: "#/components/schemas/StepResourceDraft" }
         dependsOn:
           type: array
-          items: { type: string, pattern: "^s\\d+$" }
+          items:
+            type: object
+            required: [stepId]
+            properties:
+              stepId:
+                type: string
+                pattern: "^s\\d+$"
+              tight:
+                type: boolean
+                default: false
 
     ParseRecipeInput:
       type: object

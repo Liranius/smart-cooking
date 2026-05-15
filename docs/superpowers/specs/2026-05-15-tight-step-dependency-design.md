@@ -33,7 +33,7 @@ A 和 B 必须在同一个锅连续执行，中间不能插入其他菜的炒制
 ```ts
 export interface StepDependency {
   stepId: StepId;
-  tight?: boolean; // true = 必须在依赖完成后立即开始
+  tight: boolean; // true = 必须在依赖完成后立即开始
 }
 
 // Step.dependsOn: StepDependency[]  （从 StepId[] 变更）

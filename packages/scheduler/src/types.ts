@@ -30,7 +30,8 @@ export interface ScheduleOutput {
 export type ScheduleWarning =
   | { kind: "resourceTight"; resourceId: ResourceId; peakUsage: number; capacity: number }
   | { kind: "criticalPathLong"; recipeId: RecipeId; durationSec: number }
-  | { kind: "snapshotMissingResource"; resourceId: ResourceId; usedByStepId: StepId };
+  | { kind: "snapshotMissingResource"; resourceId: ResourceId; usedByStepId: StepId }
+  | { kind: "tightConstraintRelaxed"; stepId: StepId; dependsOn: StepId };
 
 export interface StepWithRecipe {
   recipeId: RecipeId;

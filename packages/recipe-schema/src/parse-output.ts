@@ -29,14 +29,14 @@ export const ParseRecipeOutput = z
     const idSet = new Set(ids);
     data.steps.forEach((s, i) => {
       s.dependsOn.forEach((d) => {
-        if (!idSet.has(d)) {
+        if (!idSet.has(d.stepId)) {
           ctx.addIssue({
             code: "custom",
             path: ["steps", i, "dependsOn"],
-            message: `dependsOn "${d}" 不存在`,
+            message: `dependsOn "${d.stepId}" 不存在`,
           });
         }
-        if (d === s.tempId) {
+        if (d.stepId === s.tempId) {
           ctx.addIssue({
             code: "custom",
             path: ["steps", i, "dependsOn"],

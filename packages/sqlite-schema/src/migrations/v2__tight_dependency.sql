@@ -1,0 +1,1 @@
+ALTER TABLE step_dependency ADD COLUMN tight INTEGER NOT NULL DEFAULT 0;

@@ -42,8 +42,8 @@ export function buildDepGraph(steps: StepWithRecipe[]): DepGraph {
 
   for (const swr of steps) {
     const stepKey = makeKey(swr.recipeId, swr.step.id);
-    for (const depId of swr.step.dependsOn) {
-      const depKey = makeKey(swr.recipeId, depId);
+    for (const dep of swr.step.dependsOn) {
+      const depKey = makeKey(swr.recipeId, dep.stepId);
       if (successors.has(depKey)) {
         successors.get(depKey)!.push(stepKey);
       }
@@ -151,4 +151,19 @@ export function computeCriticalPath(graph: DepGraph): Map<string, number> {
   }
 
   return longestPath;
+}
+
+/** Return set of composite keys "predKey→succKey" for tight edges */
+export function getTightEdges(steps: StepWithRecipe[]): Set<string> {
+  const edges = new Set<string>();
+  for (const swr of steps) {
+    const succKey = makeKey(swr.recipeId, swr.step.id);
+    for (const dep of swr.step.dependsOn) {
+      if (dep.tight) {
+        const predKey = makeKey(swr.recipeId, dep.stepId);
+        edges.add(`${predKey}→${succKey}`);
+      }
+    }
+  }
+  return edges;
 }

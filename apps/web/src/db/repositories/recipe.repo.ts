@@ -115,7 +115,10 @@ export async function getRecipeSteps(recipeId: RecipeId): Promise<Step[]> {
 
     // Load dependencies
     const depRows = await db.query<Record<string, unknown>>("SELECT * FROM step_dependency WHERE step_id = ?", [step.id]);
-    step.dependsOn = depRows.map(dr => dr.depends_on as StepId);
+    step.dependsOn = depRows.map(dr => ({
+      stepId: dr.depends_on as StepId,
+      tight: (dr.tight as number) === 1,
+    }));
 
     return step;
   }));
@@ -140,8 +143,8 @@ export async function insertSteps(recipeId: RecipeId, steps: Step[]): Promise<vo
 
     for (const dep of step.dependsOn) {
       await db.exec(
-        "INSERT INTO step_dependency(step_id, depends_on) VALUES(?, ?)",
-        [id, dep],
+        "INSERT INTO step_dependency(step_id, depends_on, tight) VALUES(?, ?, ?)",
+        [id, dep.stepId, dep.tight ? 1 : 0],
       );
     }
   }

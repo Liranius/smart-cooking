@@ -1,7 +1,7 @@
 import type { StepId, RecipeId, ScheduledStep, SessionId } from "@smart-cooking/shared-types";
-import type { ScheduleInput, ScheduleOutput } from "./types.js";
+import type { ScheduleInput, ScheduleOutput, ScheduleWarning } from "./types.js";
 import { SchedulerError } from "./errors.js";
-import { buildDepGraph, detectCycle, computeCriticalPath } from "./graph.js";
+import { buildDepGraph, detectCycle, computeCriticalPath, getTightEdges } from "./graph.js";
 import { ResourcePool } from "./resource-pool.js";
 import { validateResources } from "./validators.js";
 
@@ -40,6 +40,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   }
 
   const graph = buildDepGraph(stepList);
+  const tightEdges = getTightEdges(stepList);
 
   // ── Phase 2: Cycle detection ──
   const cycle = detectCycle(graph);
@@ -54,6 +55,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   // ── Phase 3: Resource validation ──
   const pool = new ResourcePool(input.resources, input.devices);
   const validation = validateResources(stepList, pool);
+  const warnings: ScheduleWarning[] = [...validation.warnings];
 
   // ── Phase 4: Critical path ──
   const priority = computeCriticalPath(graph);
@@ -99,7 +101,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
         timeline.push({
           id: crypto.randomUUID(),
           sessionId: PLACEHOLDER_SESSION,
-          stepId: stepKey as StepId,
+          stepId: node.stepId,
           recipeId: node.recipeId as RecipeId,
           startSec: clock,
           endSec,
@@ -142,15 +144,57 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
       completed.push(done);
     }
 
-    // Add newly ready successors
+    // Collect newly ready successors, separating tight from normal
+    const tightReady = new Map<string, string>(); // succKey → predStepId (for warning)
     for (const done of completed) {
       for (const succKey of graph.successors.get(done.stepId) ?? []) {
         const preds = graph.predecessors.get(succKey) ?? [];
         if (preds.every(p => completedSteps.has(p))) {
-          readyQueue.push(succKey);
+          const edgeKey = `${done.stepId}→${succKey}`;
+          if (tightEdges.has(edgeKey)) {
+            tightReady.set(succKey, done.stepId);
+          } else {
+            readyQueue.push(succKey);
+          }
         }
       }
     }
+
+    // Schedule tight steps immediately (same clock cycle, before any other ready steps)
+    for (const [stepKey, predStepId] of tightReady) {
+      const node = graph.nodes.get(stepKey)!;
+      const stepData = stepByKey.get(stepKey)!;
+
+      if (pool.canAllocate(stepKey as StepId, stepData.step.resources)) {
+        pool.allocate(stepKey as StepId, stepData.step.resources);
+        const endSec = clock + node.durationSec;
+        running.push({
+          stepId: stepKey as StepId,
+          recipeId: node.recipeId as RecipeId,
+          startSec: clock,
+          endSec,
+        });
+
+        timeline.push({
+          id: crypto.randomUUID(),
+          sessionId: PLACEHOLDER_SESSION,
+          stepId: node.stepId,
+          recipeId: node.recipeId as RecipeId,
+          startSec: clock,
+          endSec,
+        });
+      } else {
+        // Resource unavailable — record warning, queue normally
+        warnings.push({
+          kind: "tightConstraintRelaxed",
+          stepId: node.stepId,
+          dependsOn: graph.nodes.get(predStepId)!.stepId,
+        });
+        readyQueue.push(stepKey);
+      }
+    }
+    // Sort running by endSec after adding tight steps
+    running.sort((a, b) => a.endSec - b.endSec);
 
     // Sort ready queue by priority descending
     readyQueue.sort((a, b) => (priority.get(b) ?? 0) - (priority.get(a) ?? 0));
@@ -166,6 +210,6 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   return {
     totalDurationSec,
     timeline,
-    warnings: validation.warnings,
+    warnings,
   };
 }

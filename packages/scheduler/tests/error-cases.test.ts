@@ -14,12 +14,12 @@ describe("error cases", () => {
     const s1 = makeStep({
       id: "s1" as StepId, recipeId: recipe.id, durationSec: 60,
       resources: [{ resourceId: res.id, count: 1 }],
-      dependsOn: ["s2" as StepId],
+      dependsOn: [{ stepId: "s2" as StepId }],
     });
     const s2 = makeStep({
       id: "s2" as StepId, recipeId: recipe.id, durationSec: 60,
       resources: [{ resourceId: res.id, count: 1 }],
-      dependsOn: ["s1" as StepId],
+      dependsOn: [{ stepId: "s1" as StepId }],
     });
 
     expect(() => schedule({

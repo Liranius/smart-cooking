@@ -22,12 +22,15 @@
     durationSec,       // 估算时长，秒
     needsAttention,    // 人是否需要全程在场看着。判断准则：人能否离开去做别的事？不能离开 → true，可以不管 → false
     resources: [{ resourceId, count }],
-    dependsOn: ["s0"]  // 必须先完成才能开始的步骤的 tempId 列表
+    dependsOn: [{ stepId: "s0", tight: false }]  // 必须先完成才能开始的步骤列表
+	                                        // tight=true: 前一步完成后必须立刻开始，不能插入其他操作
+						// tight=false: 普通依赖，中间可以插入其他步骤
+						// 典型 tight 场景：炒番茄 → 倒入鸡蛋翻炒（锅里的食材不能等）
   }
 
 # 关键约束
 1. resources 中的 resourceId 必须从 availableResources 给出的 id 中选择，不得编造。
-2. dependsOn 必须使用同次响应内已出现的 tempId（拓扑序：被依赖的 tempId 必须在前）。
+2. dependsOn 必须使用对象格式 { stepId, tight }。stepId 必须引用同次响应内已出现的 tempId（拓扑序：被依赖的 tempId 必须在前）。
 3. 同一菜内允许并行步骤（无依赖关系），尽量挖掘并行空间：
    - "切菜" 与 "烧水" 可并行 (无依赖)
    - "炖煮" 等待期间可并行其他步骤 (needsAttention=false 释放人手)

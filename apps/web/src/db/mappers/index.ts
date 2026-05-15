@@ -3,7 +3,7 @@ import {
 } from "uuid";
 import type {
   Device, Resource, Ingredient, Recipe, RecipeIngredient,
-  Step, CookingSession, ScheduledStep,
+  Step, CookingSession, ScheduledStep, StepDependency,
   RecipeId, StepId, ResourceId, DeviceId, IngredientId, SessionId, Id,
 } from "@smart-cooking/shared-types";
 import type {
@@ -87,8 +87,8 @@ export function rowToStepResource(r: StepResourceRow) {
 
 // ── StepDependency ──
 
-export function stepDependencyToRow(stepId: StepId, dependsOn: StepId): StepDependencyRow {
-  return { step_id: stepId, depends_on: dependsOn };
+export function stepDependencyToRow(stepId: StepId, dep: StepDependency): StepDependencyRow {
+  return { step_id: stepId, depends_on: dep.stepId, tight: dep.tight ? 1 : 0 };
 }
 
 // ── CookingSession ──

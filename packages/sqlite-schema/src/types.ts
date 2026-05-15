@@ -66,6 +66,7 @@ export interface StepResourceRow {
 export interface StepDependencyRow {
   step_id: string;
   depends_on: string;
+  tight: number; // 0 or 1
 }
 
 // ============== 烹饪历史 ==============

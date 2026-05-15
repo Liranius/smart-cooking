@@ -22,7 +22,12 @@ export const StepDraft = z.object({
   durationSec: z.coerce.number().int().min(1).max(7200), // 1秒~2小时
   needsAttention: z.boolean(),
   resources: z.array(StepResourceDraft).min(1).max(8),
-  dependsOn: z.array(z.string().regex(/^s\d+$/)), // 同响应内的 tempId
+  dependsOn: z.array(
+    z.object({
+      stepId: z.string().regex(/^s\d+$/),
+      tight: z.boolean().optional().default(false),
+    })
+  ),
 });
 export type StepDraft = z.infer<typeof StepDraft>;
 

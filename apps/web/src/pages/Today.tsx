@@ -28,7 +28,7 @@ import { upsertIngredient } from "@/db/repositories/ingredient.repo";
 import { newRecipeId, newStepId } from "@/db/mappers";
 import type {
   Device,
-  RecipeId, StepId, ResourceId,
+  RecipeId, StepId, ResourceId, StepDependency,
   IngredientId,
 } from "@smart-cooking/shared-types";
 import type { ParseRecipeOutput } from "@smart-cooking/recipe-schema";
@@ -137,9 +137,10 @@ export function TodayPage() {
         // Remap dependsOn from real step IDs to tempIds
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         for (const step of steps as any[]) {
-          step.dependsOn = step.dependsOn.map((id: string) =>
-            stepIdToTempId.get(id) ?? id,
-          );
+          step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight: boolean }) => ({
+            stepId: stepIdToTempId.get(dep.stepId) ?? dep.stepId,
+            tight: dep.tight,
+          }));
         }
 
         results.push({
@@ -342,7 +343,7 @@ export function TodayPage() {
               resourceId: sr.resourceId as ResourceId,
               count: sr.count,
             })),
-            dependsOn: s.dependsOn as StepId[],
+            dependsOn: s.dependsOn as StepDependency[],
           })),
         })),
         resources,
@@ -479,7 +480,10 @@ export function TodayPage() {
             resourceId: r.resourceId as ResourceId,
             count: r.count,
           })),
-          dependsOn: (s.dependsOn as string[]).map(d => stepIdMap.get(d) ?? (d as StepId)),
+          dependsOn: (s.dependsOn as Array<{ stepId: string; tight: boolean }>).map(d => ({
+            stepId: stepIdMap.get(d.stepId) ?? (d.stepId as StepId),
+            tight: d.tight,
+          })),
         };
       });
       await insertSteps(recipeId, steps);
@@ -514,8 +518,7 @@ export function TodayPage() {
 
   // Sort timeline by startSec for execution
   const sortedTimeline = [...timeline].sort((a, b) => a.startSec - b.startSec);
-
-  if (resLoading) return <div className="text-muted-foreground">加载中...</div>;
+if (resLoading) return <div className="text-muted-foreground">加载中...</div>;
 
   return (
     <div className="space-y-6">
@@ -669,8 +672,9 @@ export function TodayPage() {
             <CardContent>
               <ol className="space-y-2">
                 {sortedTimeline.map((s, i) => {
-                  const info = stepInfoMap.get(s.stepId);
-                  const done = completedSteps.has(s.stepId);
+                  const stepKey = `${s.recipeId}::${s.stepId}`;
+                  const info = stepInfoMap.get(stepKey);
+                  const done = completedSteps.has(stepKey);
 
                   return (
                     <li
@@ -695,7 +699,7 @@ export function TodayPage() {
                       {phase === "execute" && !done && (
                         <Button
                           size="sm" variant="outline"
-                          onClick={() => handleCompleteStep(s.stepId)}
+                          onClick={() => handleCompleteStep(stepKey)}
                         >
                           <CheckCircle className="mr-1 h-3 w-3" />完成
                         </Button>

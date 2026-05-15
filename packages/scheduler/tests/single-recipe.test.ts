@@ -11,8 +11,8 @@ describe("single recipe", () => {
     const res = makeResource({ id: "res-stove" as import("@smart-cooking/shared-types").ResourceId, type: "stove", amount: 2, name: "灶头" });
 
     const s1 = makeStep({ id: "s1" as import("@smart-cooking/shared-types").StepId, recipeId: recipe.id, durationSec: 60, resources: [{ resourceId: res.id, count: 1 }], dependsOn: [] });
-    const s2 = makeStep({ id: "s2" as import("@smart-cooking/shared-types").StepId, recipeId: recipe.id, durationSec: 120, resources: [{ resourceId: res.id, count: 1 }], dependsOn: ["s1" as import("@smart-cooking/shared-types").StepId] });
-    const s3 = makeStep({ id: "s3" as import("@smart-cooking/shared-types").StepId, recipeId: recipe.id, durationSec: 30, resources: [{ resourceId: res.id, count: 1 }], dependsOn: ["s2" as import("@smart-cooking/shared-types").StepId] });
+    const s2 = makeStep({ id: "s2" as import("@smart-cooking/shared-types").StepId, recipeId: recipe.id, durationSec: 120, resources: [{ resourceId: res.id, count: 1 }], dependsOn: [{ stepId: "s1" as import("@smart-cooking/shared-types").StepId }] });
+    const s3 = makeStep({ id: "s3" as import("@smart-cooking/shared-types").StepId, recipeId: recipe.id, durationSec: 30, resources: [{ resourceId: res.id, count: 1 }], dependsOn: [{ stepId: "s2" as import("@smart-cooking/shared-types").StepId }] });
 
     const result = schedule({
       recipes: [{ recipe, steps: [s1, s2, s3] }],
@@ -50,7 +50,7 @@ describe("single recipe", () => {
       id: "s3" as import("@smart-cooking/shared-types").StepId, recipeId: recipe.id,
       durationSec: 30, needsAttention: true,
       resources: [{ resourceId: stove.id, count: 1 }, { resourceId: cook.id, count: 1 }],
-      dependsOn: ["s1" as import("@smart-cooking/shared-types").StepId, "s2" as import("@smart-cooking/shared-types").StepId],
+      dependsOn: [{ stepId: "s1" as import("@smart-cooking/shared-types").StepId }, { stepId: "s2" as import("@smart-cooking/shared-types").StepId }],
     });
 
     const result = schedule({

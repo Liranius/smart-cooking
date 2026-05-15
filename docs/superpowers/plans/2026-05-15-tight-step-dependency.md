@@ -27,7 +27,7 @@ import type { RecipeId, ResourceId, StepId } from "./common.js";
 
 export interface StepDependency {
   stepId: StepId;
-  tight?: boolean; // 必须在依赖步骤完成后立即开始
+  tight: boolean; // 必须在依赖步骤完成后立即开始
 }
 
 export interface StepResourceRef {
@@ -565,7 +565,7 @@ export const StepDraft = z.object({
 
 - [ ] **Step 2: Update parse-output.ts validation to handle union type**
 
-In `ParseRecipeOutput.superRefine`, the dependsOn validation loop at lines 30–46 iterates `s.dependsOn.forEach((d) => {...})`. The `d` is now `string | { stepId: string; tight?: boolean }`. Update:
+In `ParseRecipeOutput.superRefine`, the dependsOn validation loop at lines 30–46 iterates `s.dependsOn.forEach((d) => {...})`. The `d` is now `string | { stepId: string; tight: boolean }`. Update:
 
 ```ts
 data.steps.forEach((s, i) => {
@@ -709,7 +709,7 @@ step.dependsOn = step.dependsOn.map((id: string) =>
 
 Update to handle `StepDependency[]`:
 ```ts
-step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight?: boolean }) => ({
+step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight: boolean }) => ({
   stepId: stepIdToTempId.get(dep.stepId) ?? dep.stepId,
   tight: dep.tight,
 }));
@@ -738,7 +738,7 @@ dependsOn: (s.dependsOn as string[]).map(d => stepIdMap.get(d) ?? (d as StepId))
 
 Update:
 ```ts
-dependsOn: (s.dependsOn as Array<{ stepId: string; tight?: boolean }>).map(d => ({
+dependsOn: (s.dependsOn as Array<{ stepId: string; tight: boolean }>).map(d => ({
   stepId: stepIdMap.get(d.stepId) ?? (d.stepId as StepId),
   tight: d.tight,
 })),
