@@ -109,3 +109,4 @@ The scheduler is framework-agnostic: it takes structured recipe data and returns
 - **Testing**: Vitest across all packages (no Jest). Test files in `tests/` or `*.test.ts`.
 - **Imports**: workspace packages referenced as `"workspace:*"` in package.json, imported by their `@smart-cooking/*` name
 - **NestJS API**: use Zod (not class-validator) for request validation; `joi` only for environment variable validation in `config/`
+- **Vibe coding engineering**: team engineering practices for AI-assisted development are documented in `docs/VIBE_CODING_ENGINEERING.md` — covers personal workflow, team quality gates, CI agents, knowledge infrastructure, and onboarding
