@@ -1,0 +1,111 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Repository overview
+
+Smart Cooking is a **pnpm 9 monorepo** (Turborepo) containing a cooking-planning PWA. The frontend holds all business data in SQLite Wasm (OPFS); the NestJS backend is a stateless LLM gateway.
+
+```
+apps/
+├── web/   # React 18 + Vite 5 + TypeScript (ESM)
+└── api/   # NestJS 10 + Node 20 (CommonJS)
+packages/
+├── shared-types/   # TS interfaces — the contract between web and api
+├── recipe-schema/  # Zod schemas for LLM I/O parsing
+├── scheduler/      # RCPSP List Scheduling algorithm (pure functions)
+├── sqlite-schema/  # SQLite DDL strings + row types
+└── eslint-config/  # Shared ESLint flat config
+```
+
+**Core design rule**: business data lives only in the browser (SQLite Wasm + OPFS). The backend has no database, no ORM — it only authenticates, proxies LLM calls, and injects the DeepSeek API key.
+
+## Common commands
+
+```bash
+# Install
+pnpm install
+
+# Build all packages (required before typecheck/lint/test in dependent packages)
+pnpm build          # turbo run build
+
+# Type-check all
+pnpm typecheck      # turbo run typecheck
+
+# Lint all
+pnpm lint           # turbo run lint
+
+# Test all
+pnpm test           # turbo run test
+
+# Run a single package command
+pnpm --filter @smart-cooking/scheduler test
+pnpm --filter @smart-cooking/api typecheck
+pnpm --filter @smart-cooking/web dev
+
+# Start API (port 3001, bound to 127.0.0.1)
+pnpm --filter @smart-cooking/api start:dev
+# Start web (port 5173, proxies /smart-cooking/api to 3001)
+pnpm --filter @smart-cooking/web dev
+
+# Clean all build artifacts
+pnpm clean
+```
+
+## Architecture notes
+
+### API module structure (NestJS)
+
+```
+apps/api/src/
+├── main.ts              # bootstrap: cookie-parser, Swagger (non-prod only), GlobalExceptionFilter
+├── app.module.ts
+├── common/filters/      # GlobalExceptionFilter
+├── config/              # env validation (joi)
+└── modules/
+    ├── auth/            # JWT (httpOnly cookie) + argon2, single-user
+    ├── health/
+    ├── llm/             # Provider abstraction: DeepSeek / OpenAI / Claude
+    └── recipe/          # POST /recipes/parse, POST /recipes/refine
+```
+
+- Auth is single-user: credentials stored in env vars (`AUTH_USERNAME`, `AUTH_PASSWORD_HASH`), no registration flow.
+- LLM module uses `openai` SDK in compatible mode for DeepSeek/OpenAI, and `@anthropic-ai/sdk` for Claude.
+- Swagger UI mounts at `/docs` only in non-production.
+- The API is **CommonJS** (`"type": "commonjs"`) — the only CJS package in the repo. Import with `import` syntax (NestJS handles the transpilation), but don't use top-level `await`.
+
+### Frontend structure (React + Vite)
+
+```
+apps/web/src/
+├── pages/       # today, recipes, ingredients, history, resources, settings, login
+├── components/  # ui/ (shadcn/ui base) + business components
+├── db/          # SQLite Wasm Worker, repositories, migrations
+├── stores/      # Zustand (auth, theme, today)
+├── api/         # fetch wrappers for the NestJS backend
+├── hooks/       # React hooks
+└── lib/         # utilities
+```
+
+- Vite is configured with `base: '/smart-cooking/'` and React Router uses `basename="/smart-cooking"`.
+- SQLite runs in a Web Worker via **Comlink**; the SAHPool VFS writes to OPFS for persistence.
+- All data export/import uses standard SQLite format (`.sqlite3` files).
+
+### Scheduler package (pure functions)
+
+Located in `packages/scheduler/src/`:
+- `list-scheduler.ts` — RCPSP List Scheduling with Critical Path priority
+- `graph.ts` — dependency graph construction and critical path calculation
+- `resource-pool.ts` — resource availability tracking (supports mutually exclusive equipment like microwave/oven combos)
+- `types.ts` / `validators.ts` / `errors.ts` — types, Zod validators, error classes
+
+The scheduler is framework-agnostic: it takes structured recipe data and returns a timeline. It has no side effects and no dependencies on any other package.
+
+## Code conventions
+
+- **EditorConfig**: 2-space indent, LF line endings, UTF-8, trailing whitespace trimmed (except markdown)
+- **ESLint**: flat config (eslint.config.js), shared base in `@smart-cooking/eslint-config`
+- **TypeScript**: strict mode, project references (`tsconfig.json` with `"references"`), `tsc -b` for incremental builds
+- **Testing**: Vitest across all packages (no Jest). Test files in `tests/` or `*.test.ts`.
+- **Imports**: workspace packages referenced as `"workspace:*"` in package.json, imported by their `@smart-cooking/*` name
+- **NestJS API**: use Zod (not class-validator) for request validation; `joi` only for environment variable validation in `config/`
