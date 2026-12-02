@@ -48,8 +48,7 @@ done
 rsync -a --delete "$RELEASE_DIR/web/" "$WEB_DIR/"
 
 # Nginx
-sudo cp "$RELEASE_DIR/nginx/smart-cooking.conf" "$NGINX_SNIPPET"
-sudo nginx -t && sudo systemctl reload nginx
+bash "$RELEASE_DIR/apply-nginx.sh" "$RELEASE_DIR/nginx/smart-cooking.conf" "$NGINX_SNIPPET"
 
 # 清理旧 release
 cd /opt/smart-cooking/releases

@@ -27,6 +27,7 @@ jobs:
           cache: true
       - run: pnpm install --frozen-lockfile
       - run: bash scripts/check-node-range.sh
+      - run: bash scripts/check-nginx-apply.sh
       - run: pnpm --filter @smart-cooking/web exec playwright install --with-deps chromium
       - run: pnpm check:ci
       - name: Verify the API release archive

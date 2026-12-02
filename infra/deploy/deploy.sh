@@ -16,7 +16,7 @@ cp -r dist/web/. "$STAGE/web/"
 
 # nginx 与 remote-apply
 cp infra/nginx/smart-cooking.conf "$STAGE/nginx/"
-cp infra/deploy/remote-apply.sh "$STAGE/"
+cp infra/deploy/{remote-apply,apply-nginx}.sh "$STAGE/"
 chmod +x "$STAGE/remote-apply.sh"
 
 # .env
