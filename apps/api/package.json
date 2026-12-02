@@ -9,7 +9,7 @@
     "start:prod": "node dist/main.js",
     "build": "nest build",
     "typecheck": "tsc --noEmit",
-    "lint": "pnpm -w exec oxlint --type-aware apps/api",
+    "lint": "pnpm -w run lint apps/api",
     "test": "vitest run",
     "clean": "node ../../scripts/clean.mjs dist node_modules"
   },

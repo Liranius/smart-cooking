@@ -8,7 +8,7 @@
     "build": "tsc -b",
     "typecheck": "tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "lint": "pnpm -w exec oxlint --type-aware packages/scheduler",
+    "lint": "pnpm -w run lint packages/scheduler",
     "clean": "node ../../scripts/clean.mjs dist coverage"
   },
   "dependencies": {
