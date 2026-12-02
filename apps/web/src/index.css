@@ -53,8 +53,10 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground;
+
     background-image: linear-gradient(
       180deg,
       hsl(var(--secondary)) 0%,

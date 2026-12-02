@@ -9,7 +9,7 @@
     "build:only": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
-    "lint": "pnpm -w run lint apps/web",
+    "lint": "pnpm -w run lint:code apps/web && pnpm -w run lint:style",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "clean": "node ../../scripts/clean.mjs dist node_modules"

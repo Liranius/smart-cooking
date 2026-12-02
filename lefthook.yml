@@ -1,7 +1,25 @@
+$schema: ./node_modules/lefthook/schema.json
+glob_matcher: doublestar
+
 pre-commit:
-  parallel: true
-  commands:
-    format:
-      run: pnpm format:check
-    lint:
-      run: pnpm lint
+  piped: true
+  exclude:
+    - "**/{node_modules,dist,build,coverage,playwright-report,test-results}/**"
+    - "{.worktrees,.superpowers,.turbo,.playwright-mcp}/**"
+  jobs:
+    - name: oxlint
+      glob: "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
+      run: pnpm build:shared && pnpm exec oxlint --type-aware --fix -- {staged_files}
+      stage_fixed: true
+    - name: stylelint
+      glob: "apps/web/**/*.css"
+      run: pnpm exec stylelint --fix -- {staged_files}
+      stage_fixed: true
+    - name: oxfmt
+      run: pnpm exec oxfmt --write --no-error-on-unmatched-pattern -- {staged_files}
+      stage_fixed: true
+
+commit-msg:
+  jobs:
+    - name: commitlint
+      run: pnpm exec commitlint --edit "{1}"
