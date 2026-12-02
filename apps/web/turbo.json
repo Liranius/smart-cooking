@@ -1,0 +1,6 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "dev": { "passThroughEnv": ["SMART_COOKING_API_ORIGIN", "PORT"] }
+  }
+}

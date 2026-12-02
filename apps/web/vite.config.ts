@@ -55,7 +55,8 @@ export default defineConfig({
     },
     proxy: {
       "/smart-cooking/api": {
-        target: process.env.SMART_COOKING_API_ORIGIN ?? "http://127.0.0.1:3001",
+        target:
+          process.env.SMART_COOKING_API_ORIGIN ?? `http://127.0.0.1:${process.env.PORT ?? "3001"}`,
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/smart-cooking\/api/, ""),
       },

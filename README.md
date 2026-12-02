@@ -46,6 +46,8 @@ pnpm dev
 
 工作区启用严格 peer 依赖检查。API 显式声明与 Express 4 匹配的请求和响应类型。`pnpm-workspace.yaml` 允许 argon2 和 esbuild 安装原生组件，关闭 Nest 的安装提示与 Lefthook 自动安装。首次开发安装后用 `pnpm hooks:install` 启用仓库 hook。升级含安装脚本的依赖时，用冻结安装、实际登录和 Web 构建复验。
 
+根目录启动时，shell 的 `PORT` 同时设置 API 端口和 Vite 代理目标，默认 `3001`。可用 `SMART_COOKING_API_ORIGIN` 单独指定开发或预览的 API 地址。此变量只由 Vite 进程读取。单独在 `apps/api/.env` 改端口时，需把匹配的代理地址传给 Vite。
+
 ## 工程检查
 
 在仓库根目录运行以下命令。安装 Chromium 后，检查和浏览器冒烟均可使用本地依赖与测试数据执行。
