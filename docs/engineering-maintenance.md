@@ -16,6 +16,6 @@
 
 ## 工具链与门禁复验
 
-- 升级 Node、pnpm 或原生依赖时，核对 `.node-version`、根 `package.json`、服务器初始化脚本和安装脚本许可。执行冻结安装、`bash scripts/check-node-range.sh` 和 `pnpm check:ci`。CI 还会在独立目录解包、安装生产依赖并通过发布入口请求 `/health`。
+- 升级 Node、pnpm 或原生依赖时，核对 `.node-version`、根 `package.json`、服务器初始化脚本和安装脚本许可。执行冻结安装、`bash scripts/check-node-range.sh <不兼容版本的 Node 可执行文件所在目录>` 和 `pnpm check:ci`。CI 还会在独立目录解包、安装生产依赖并通过发布入口请求 `/health`。
 - 变更 GitHub Actions 时核实上游发布与完整提交 SHA。更新工作流或分支规则后，在验收 PR 检查真实失败、跳过、取消和修复四种结果。核对必需检查来源、合并方式和管理员绕过名单。首次验收见 [PR #1](https://github.com/Liranius/smart-cooking/pull/1)。
 - 当前由维护者在 PR 审查提交范围、提交信息和已知限制。团队扩充时复查独立审批人数及是否接入 commitlint。此次 GitHub 门禁阻断范围为格式、Lint、类型、单测、构建、浏览器冒烟、运行时约束和 API 发布包验收。

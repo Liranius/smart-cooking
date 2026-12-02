@@ -20,13 +20,19 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
+          node-version: 24.20.0
+          package-manager-cache: false
+      - id: incompatible
+        run: echo "bin=$(dirname "$(command -v node)")" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: true
       - run: pnpm install --frozen-lockfile
-      - run: bash scripts/check-node-range.sh
+      - run: bash scripts/check-node-range.sh "${{ steps.incompatible.outputs.bin }}"
       - run: bash scripts/check-nginx-apply.sh
       - run: pnpm --filter @smart-cooking/web exec playwright install --with-deps chromium
       - run: pnpm check:ci
