@@ -22,12 +22,21 @@ apt-get update -qq
 apt-get install -y --no-install-recommends curl ca-certificates rsync
 
 # 2. Node.js
-if command -v node >/dev/null 2>&1 && node -v | grep -q "v${NODE_VERSION}"; then
+node_is_supported() {
+  command -v node >/dev/null 2>&1 &&
+    node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major === 24 && minor >= 21 ? 0 : 1)'
+}
+
+if node_is_supported; then
   log "Node.js v${NODE_VERSION} already installed: $(node -v)"
 else
   log "Installing Node.js v${NODE_VERSION}..."
   curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" | bash -
   apt-get install -y nodejs
+  if ! node_is_supported; then
+    warn "Node.js 24.21.0 or later in the 24.x line is required; found $(node -v)."
+    exit 1
+  fi
 fi
 
 # 3. pnpm + pm2
