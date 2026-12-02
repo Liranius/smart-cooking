@@ -64,7 +64,7 @@ pnpm dev
 
 `pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及生产依赖审计。
 
-Dependabot 在 GitHub Security 中报告依赖漏洞。北京时间每周一 09:17 运行全量 `pnpm audit`，报告保留 30 天。CI 中的 `pnpm audit --prod --audit-level high` 拦截生产 high 和 critical。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript 和 GitHub Actions。
+Dependabot 在 GitHub Security 中报告依赖漏洞。北京时间每周一 09:17 运行全量 `pnpm audit`，报告保留 30 天。CI 中的 `pnpm audit --prod --audit-level high` 拦截生产 high 和 critical。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript、GitHub Actions 和 Python 发布接收程序。
 
 工程约定参考 `ai-workflow-research/docs/全栈工程` 总览 v1.14、monorepo 工程规范 v1.15 及前端通用、React、Vite 适配。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。指定工具、保留的选型、GitHub 扫描状态和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
 
