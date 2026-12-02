@@ -21,7 +21,7 @@ https://www.liranius.com/smart-cooking/
 | ------- | ---------------------------------- |
 | 前端    | React 18 + Vite 5 + TypeScript     |
 | 样式    | Tailwind CSS + shadcn/ui           |
-| 路由    | React Router v6                    |
+| 路由    | React Router v7                    |
 | 状态    | Zustand + TanStack Query           |
 | 本地 DB | @sqlite.org/sqlite-wasm (OPFS VFS) |
 | PWA     | vite-plugin-pwa (Workbox)          |
@@ -56,15 +56,17 @@ pnpm dev
 | --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `pnpm check`                                  | 依次检查格式、Lint、类型，执行单测并构建。源码只读，缓存和产物写入各包的 `dist/`、`.turbo/` 等目录。                                                                                                                 |
 | `pnpm format:check` / `pnpm format`           | Oxfmt 检查 / 改写源码、配置和 Markdown 文档。LLM 提示词按原文加载，锁文件和生成物由对应工具维护。                                                                                                                    |
-| `pnpm lint` / `pnpm lint:fix`                 | 先构建四个共享包，供类型感知检查读取声明。根 Oxlint 配置覆盖应用、共享包和工程脚本。类型感知引擎检查悬空 Promise，React 同时检查 Hooks 和依赖数组。`lint:fix` 会修改可自动修复的问题。                               |
+| `pnpm lint` / `pnpm lint:fix`                 | 根级 Oxlint 先构建共享包声明，再运行类型感知规则和 React Hooks 检查。Stylelint 对 Web 源 CSS 执行标准规则。`lint:fix` 应用可自动修复的改动，`pnpm lint:style` 可单独检查 CSS。                                       |
 | `pnpm typecheck` / `pnpm test`                | 检查应用、共享包及测试类型。Vitest 执行 API、调度算法和 Web 客户端用例。                                                                                                                                             |
 | `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。                                                                                               |
 | `pnpm test:e2e`                               | 构建 Web 和 API，在专用端口 4173、43198 启动预览与测试 API。Chromium 验证未登录跳转、真实 Cookie 登录、受保护接口，SQLite 食材持久化、跨会话备份恢复、损坏备份回滚及 PWA 图标。测试使用独立凭据，无需真实 LLM 密钥。 |
 | `pnpm check:ci`                               | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                                                    |
 
-`pnpm hooks:install` 在当前仓库安装 Lefthook。提交前对整个工作目录运行只读的格式和 Lint 检查，错误会阻止提交，部分暂存的文件由开发者自行修复、暂存。GitHub Actions 对 `develop` 和 `main` 的推送及目标为这两个分支的 PR 运行 `check:ci`，浏览器失败时保留 trace。
+`pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及生产依赖审计。
 
-工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。指定工具、保留的选型、GitHub 扫描状态和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
+Dependabot 在 GitHub Security 中报告依赖漏洞。北京时间每周一 09:17 运行全量 `pnpm audit`，报告保留 30 天。CI 中的 `pnpm audit --prod --audit-level high` 拦截生产 high 和 critical。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript 和 GitHub Actions。
+
+工程约定参考 `ai-workflow-research/docs/全栈工程` 总览 v1.14、monorepo 工程规范 v1.15 及前端通用、React、Vite 适配。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。指定工具、保留的选型、GitHub 扫描状态和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
 
 ## 项目结构
 
