@@ -154,7 +154,7 @@ export function HistoryPage() {
                       size="icon"
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate("/today", { state: { fromSession: s.id } });
+                        return navigate("/today", { state: { fromSession: s.id } });
                       }}
                       title="复制为今日计划"
                     >

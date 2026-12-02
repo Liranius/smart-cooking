@@ -12,8 +12,7 @@
   },
   "dependencies": {
     "@smart-cooking/shared-types": "workspace:*",
-    "zod": "^3.24.1",
-    "zod-to-json-schema": "^3.24.1"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "typescript": "^5.7.2"

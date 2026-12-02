@@ -19,7 +19,7 @@ export function LoginPage() {
 
   useEffect(() => {
     if (!loading && user) {
-      navigate(from, { replace: true });
+      void navigate(from, { replace: true });
     }
   }, [user, loading, navigate, from]);
 

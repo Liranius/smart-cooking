@@ -55,10 +55,6 @@ export function RecipesPage() {
     toast(`已删除 ${selected.size} 个菜谱`);
   };
 
-  const handleImportToToday = (id: RecipeId) => {
-    navigate("/today", { state: { importRecipeId: id } });
-  };
-
   if (isLoading) return <div className="text-muted-foreground">加载中...</div>;
 
   return (
@@ -135,7 +131,7 @@ export function RecipesPage() {
                   size="icon"
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleImportToToday(r.id);
+                    return navigate("/today", { state: { importRecipeId: r.id } });
                   }}
                 >
                   <ArrowRight className="h-4 w-4" />

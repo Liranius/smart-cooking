@@ -39,6 +39,8 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: pnpm exec commitlint --from "$BASE_SHA" --to "$HEAD_SHA" --git-log-args=--no-merges
+      - name: Check production dependencies for high and critical advisories
+        run: pnpm audit --prod --audit-level high
       - run: bash scripts/check-node-range.sh "${{ steps.incompatible.outputs.bin }}"
       - run: bash scripts/check-nginx-apply.sh
       - run: bash scripts/check-lint-rules.sh

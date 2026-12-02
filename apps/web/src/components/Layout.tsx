@@ -31,7 +31,7 @@ export function Layout() {
 
   const handleLogout = async () => {
     await logout();
-    navigate("/login");
+    await navigate("/login");
   };
 
   const themeCycle = () => {
