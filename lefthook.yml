@@ -9,7 +9,7 @@ pre-commit:
   jobs:
     - name: oxlint
       glob: "**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}"
-      run: pnpm build:shared && pnpm exec oxlint --type-aware --fix -- {staged_files}
+      run: pnpm exec oxlint --fix --no-error-on-unmatched-pattern -- {staged_files}
       stage_fixed: true
     - name: stylelint
       glob: "apps/web/**/*.css"

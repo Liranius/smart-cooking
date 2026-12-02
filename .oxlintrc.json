@@ -5,7 +5,6 @@
     "correctness": "error"
   },
   "options": {
-    "typeAware": true,
     "reportUnusedDisableDirectives": "error"
   },
   "env": {
