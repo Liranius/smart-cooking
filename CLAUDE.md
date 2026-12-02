@@ -92,7 +92,7 @@ apps/web/src/
 ```
 
 - Vite is configured with `base: '/smart-cooking/'` and React Router uses `basename="/smart-cooking"`.
-- SQLite runs in a Web Worker via **Comlink**; the SAHPool VFS writes to OPFS for persistence.
+- SQLite runs in a Web Worker via **Comlink**; the OPFS VFS writes to origin-private storage for persistence.
 - All data export/import uses standard SQLite format (`.sqlite3` files).
 
 ### Scheduler package (pure functions)

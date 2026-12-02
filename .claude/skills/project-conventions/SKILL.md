@@ -23,7 +23,7 @@ user-invocable: false
 | Forms              | React Hook Form + Zod                        |                             |
 | Routing            | React Router v6                              | `basename="/smart-cooking"` |
 | PWA                | vite-plugin-pwa (Workbox)                    |                             |
-| DB                 | @sqlite.org/sqlite-wasm, SAHPool VFS         | No IndexedDB abstraction    |
+| DB                 | @sqlite.org/sqlite-wasm, OPFS VFS            | No IndexedDB abstraction    |
 | Backend            | NestJS 10 (CommonJS!)                        | Only CJS package in repo    |
 | Auth               | JWT httpOnly cookie + argon2                 | Single-user only            |
 | Backend validation | Zod                                          | NOT class-validator         |

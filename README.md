@@ -17,18 +17,18 @@ https://www.liranius.com/smart-cooking/
 
 ## 技术栈
 
-| 层      | 选型                                       |
-| ------- | ------------------------------------------ |
-| 前端    | React 18 + Vite 5 + TypeScript             |
-| 样式    | Tailwind CSS + shadcn/ui                   |
-| 路由    | React Router v6                            |
-| 状态    | Zustand + TanStack Query                   |
-| 本地 DB | @sqlite.org/sqlite-wasm (OPFS SAHPool VFS) |
-| PWA     | vite-plugin-pwa (Workbox)                  |
-| 后端    | NestJS 10 + Node 24                        |
-| 鉴权    | JWT (httpOnly cookie) + argon2             |
-| LLM     | DeepSeek / OpenAI / Claude                 |
-| 部署    | Nginx + PM2 + GitHub Actions               |
+| 层      | 选型                               |
+| ------- | ---------------------------------- |
+| 前端    | React 18 + Vite 5 + TypeScript     |
+| 样式    | Tailwind CSS + shadcn/ui           |
+| 路由    | React Router v6                    |
+| 状态    | Zustand + TanStack Query           |
+| 本地 DB | @sqlite.org/sqlite-wasm (OPFS VFS) |
+| PWA     | vite-plugin-pwa (Workbox)          |
+| 后端    | NestJS 10 + Node 24                |
+| 鉴权    | JWT (httpOnly cookie) + argon2     |
+| LLM     | DeepSeek / OpenAI / Claude         |
+| 部署    | Nginx + PM2 + GitHub Actions       |
 
 ## 快速开始（开发）
 

@@ -1,11 +1,10 @@
 import * as Comlink from "comlink";
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type WorkerApi = any;
+import type { WorkerApi, SqlParams } from "./sqlite.worker";
 
-let workerPromise: Promise<WorkerApi> | null = null;
+let workerPromise: Promise<Comlink.Remote<WorkerApi>> | null = null;
 
-async function getWorker(): Promise<WorkerApi> {
+async function getWorker(): Promise<Comlink.Remote<WorkerApi>> {
   if (!workerPromise) {
     const worker = new Worker(new URL("./sqlite.worker.ts", import.meta.url), { type: "module" });
     const raw = Comlink.wrap<WorkerApi>(worker);
@@ -22,19 +21,19 @@ class Database {
     await getWorker();
   }
 
-  async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
+  async query<T = Record<string, unknown>>(sql: string, params: SqlParams = []): Promise<T[]> {
     const w = await getWorker();
     return (await w.query(sql, params)) as T[];
   }
 
-  async exec(sql: string, params: unknown[] = []) {
+  async exec(sql: string, params: SqlParams = []) {
     const w = await getWorker();
     return w.exec(sql, params);
   }
 
-  async run(sql: string, params: unknown[] = []) {
+  async run(sql: string, params: SqlParams = []) {
     const w = await getWorker();
-    return w.run(sql, params);
+    return w.exec(sql, params);
   }
 
   async exportDb(): Promise<Uint8Array> {
