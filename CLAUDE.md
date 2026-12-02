@@ -98,6 +98,7 @@ apps/web/src/
 ### Scheduler package (pure functions)
 
 Located in `packages/scheduler/src/`:
+
 - `list-scheduler.ts` — RCPSP List Scheduling with Critical Path priority
 - `graph.ts` — dependency graph construction and critical path calculation
 - `resource-pool.ts` — resource availability tracking (supports mutually exclusive equipment like microwave/oven combos)

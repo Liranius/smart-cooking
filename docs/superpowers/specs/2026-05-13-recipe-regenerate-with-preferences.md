@@ -16,14 +16,17 @@
 ### UI 变更
 
 **RecipeCard 重生成按钮改为按钮组：**
+
 - 左侧主按钮「重生成」——点击即提交（如有修改意见则一并传入 API）
 - 右侧小按钮（编辑图标）——打开修改意见对话框
 
 **修改意见对话框：**
+
 - 一个 textarea，placeholder 如"少放油、多放辣椒、不要太咸…"
 - 确认 / 取消按钮
 
 **意见展示：**
+
 - 当意见已设置时，卡片描述下方展示浅色提示条「修改意见：xxx」，右侧有清除按钮（×）
 
 ### 数据流
@@ -39,7 +42,7 @@
 
 ### 涉及文件
 
-| 文件 | 变更 |
-|---|---|
-| `apps/web/src/components/RecipeCard.tsx` | 新增 `preferences`、`onSetPreferences` props；按钮组；意见展示条；对话框 |
-| `apps/web/src/pages/Today.tsx` | 新增 `preferencesMap` 状态；`handleSetPreferences` 回调；移除菜谱时同步清理 |
+| 文件                                     | 变更                                                                        |
+| ---------------------------------------- | --------------------------------------------------------------------------- |
+| `apps/web/src/components/RecipeCard.tsx` | 新增 `preferences`、`onSetPreferences` props；按钮组；意见展示条；对话框    |
+| `apps/web/src/pages/Today.tsx`           | 新增 `preferencesMap` 状态；`handleSetPreferences` 回调；移除菜谱时同步清理 |

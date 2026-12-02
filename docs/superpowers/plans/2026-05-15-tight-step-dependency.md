@@ -17,6 +17,7 @@
 ### Task 1.1: Add StepDependency to shared-types
 
 **Files:**
+
 - Modify: `packages/shared-types/src/step.ts`
 
 - [ ] **Step 1: Define StepDependency and update Step**
@@ -62,6 +63,7 @@ git commit -m "feat(shared-types): add StepDependency with tight flag"
 ### Task 1.2: Update sqlite-schema types and add migration
 
 **Files:**
+
 - Modify: `packages/sqlite-schema/src/types.ts`
 - Create: `packages/sqlite-schema/src/migrations/v2__tight_dependency.sql`
 
@@ -116,6 +118,7 @@ git commit -m "feat(sqlite-schema): add tight column to step_dependency"
 ### Task 2.1: Update graph.ts to handle new dependsOn format
 
 **Files:**
+
 - Modify: `packages/scheduler/src/graph.ts`
 
 - [ ] **Step 1: Update buildDepGraph to iterate StepDependency[]**
@@ -167,6 +170,7 @@ git commit -m "feat(scheduler): update buildDepGraph for StepDependency format"
 ### Task 2.2: Add tight constraint logic to list-scheduler.ts
 
 **Files:**
+
 - Modify: `packages/scheduler/src/list-scheduler.ts`
 
 - [ ] **Step 1: Update ScheduleWarning type**
@@ -281,6 +285,7 @@ git commit -m "feat(scheduler): add tight dependency constraint scheduling"
 ### Task 2.3: Add tight constraint tests
 
 **Files:**
+
 - Create: `packages/scheduler/tests/tight-dependency.test.ts`
 - Modify: `packages/scheduler/tests/helpers.ts` (if needed)
 
@@ -538,6 +543,7 @@ git commit -m "test(scheduler): add tight dependency constraint tests"
 ### Task 3.1: Update LLM StepDraft schema
 
 **Files:**
+
 - Modify: `packages/recipe-schema/src/shared.ts`
 - Modify: `packages/recipe-schema/src/parse-output.ts`
 
@@ -604,6 +610,7 @@ git commit -m "feat(recipe-schema): support tight flag in LLM step dependencies"
 ### Task 3.2: Update LLM prompt
 
 **Files:**
+
 - Modify: `apps/api/src/modules/llm/prompts/parse.system.md`
 
 - [ ] **Step 1: Add tight field documentation to LLM prompt**
@@ -611,6 +618,7 @@ git commit -m "feat(recipe-schema): support tight flag in LLM step dependencies"
 Read the current prompt first, then update the `dependsOn` explanation section (around line 25–30).
 
 Current:
+
 ```
     dependsOn: ["s0"]  // 必须先完成才能开始的步骤的 tempId 列表
 ```
@@ -640,6 +648,7 @@ git commit -m "docs(llm): add tight dependency instruction to parse prompt"
 ### Task 4.1: Update DB mappers and repository
 
 **Files:**
+
 - Modify: `apps/web/src/db/mappers/index.ts`
 - Modify: `apps/web/src/db/repositories/recipe.repo.ts`
 
@@ -696,11 +705,13 @@ git commit -m "feat(web): update DB layer for StepDependency with tight flag"
 ### Task 4.2: Update Today.tsx to use new dependsOn format
 
 **Files:**
+
 - Modify: `apps/web/src/pages/Today.tsx`
 
 - [ ] **Step 1: Update dependsOn remapping (lines 139–142)**
 
 Current code maps `step.dependsOn` from real IDs to tempIds:
+
 ```ts
 step.dependsOn = step.dependsOn.map((id: string) =>
   stepIdToTempId.get(id) ?? id,
@@ -708,6 +719,7 @@ step.dependsOn = step.dependsOn.map((id: string) =>
 ```
 
 Update to handle `StepDependency[]`:
+
 ```ts
 step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight: boolean }) => ({
   stepId: stepIdToTempId.get(dep.stepId) ?? dep.stepId,
@@ -718,11 +730,13 @@ step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight: boolean }) =>
 - [ ] **Step 2: Update schedule() call (line 345)**
 
 Current:
+
 ```ts
 dependsOn: s.dependsOn as StepId[],
 ```
 
 Update to preserve StepDependency structure:
+
 ```ts
 dependsOn: s.dependsOn as StepDependency[],
 ```
@@ -732,11 +746,13 @@ Need to import `StepDependency` from shared-types.
 - [ ] **Step 3: Update save handler (line 482)**
 
 Current:
+
 ```ts
 dependsOn: (s.dependsOn as string[]).map(d => stepIdMap.get(d) ?? (d as StepId)),
 ```
 
 Update:
+
 ```ts
 dependsOn: (s.dependsOn as Array<{ stepId: string; tight: boolean }>).map(d => ({
   stepId: stepIdMap.get(d.stepId) ?? (d.stepId as StepId),
@@ -763,11 +779,13 @@ git commit -m "feat(web): update Today.tsx for StepDependency format"
 ### Task 5.1: Update OpenAPI schema
 
 **Files:**
+
 - Modify: `apps/api/openapi.yaml`
 
 - [ ] **Step 1: Update StepDraft.dependsOn in openapi.yaml**
 
 Current (lines 114–116):
+
 ```yaml
 dependsOn:
   type: array
@@ -775,6 +793,7 @@ dependsOn:
 ```
 
 Update to:
+
 ```yaml
 dependsOn:
   type: array
@@ -831,6 +850,7 @@ Expected: all tests pass (including new tight-dependency tests)
 ---
 
 ## Post-merge checklist
+
 - [ ] Verify `parse.system.md` prompt is clear about tight usage
 - [ ] Test with a real multi-recipe schedule that includes tight steps
 - [ ] Verify DB migration runs cleanly on existing data

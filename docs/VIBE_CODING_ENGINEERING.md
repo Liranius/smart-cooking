@@ -44,14 +44,14 @@
 
 ### 质量门分层
 
-| 层次 | 负责者 | 检查内容 | 落地手段 |
-|------|--------|----------|----------|
-| 语法/格式 | 机器 | 缩进、引号、分号 | Prettier hook 自动 |
-| 类型/规则 | 机器 | 类型错误、lint 违规 | CI: `tsc -b` + ESLint |
-| 安全/边界 | AI agent | SQL 注入、XSS、未处理异常 | CI: security-reviewer agent |
-| 契约一致性 | AI agent | `shared-types` 变更是否同步 Zod schema | CI: 专项 agent 检查 |
-| 架构一致性 | 人 | AI 代码是否遵循项目分层和模式 | CR 焦点 |
-| 知识传递 | 人 | diff 中是否有需写入 CLAUDE.md 的新约定 | CR 焦点 |
+| 层次       | 负责者   | 检查内容                               | 落地手段                    |
+| ---------- | -------- | -------------------------------------- | --------------------------- |
+| 语法/格式  | 机器     | 缩进、引号、分号                       | Prettier hook 自动          |
+| 类型/规则  | 机器     | 类型错误、lint 违规                    | CI: `tsc -b` + ESLint       |
+| 安全/边界  | AI agent | SQL 注入、XSS、未处理异常              | CI: security-reviewer agent |
+| 契约一致性 | AI agent | `shared-types` 变更是否同步 Zod schema | CI: 专项 agent 检查         |
+| 架构一致性 | 人       | AI 代码是否遵循项目分层和模式          | CR 焦点                     |
+| 知识传递   | 人       | diff 中是否有需写入 CLAUDE.md 的新约定 | CR 焦点                     |
 
 - [ ] **分层 CR 实践**：人不再审查格式和语法（机器做了），聚焦于 AI 生成代码的架构融合度和隐性知识传递
 - [ ] **Agent-driven CI**：在 CI 流水线中集成 AI reviewer agent，自动检测安全漏洞和边界缺失

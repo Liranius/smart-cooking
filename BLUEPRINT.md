@@ -28,13 +28,13 @@ Smart Cooking 是一个**仅供单一用户**使用的烹饪规划 PWA。
 
 ### 1.3 关键非功能需求
 
-| 维度 | 要求 |
-|---|---|
-| 响应式 | 桌面 + 移动端 |
-| 暗色模式 | 必须支持，跟随系统 + 手动切换 |
-| 离线 | PWA, 已保存数据离线可查看 + 调度可离线运行 |
-| 国际化 | 仅中文 |
-| 部署 | 阿里云轻量服务器 (Debian 12, 2C 1G 30G), 子路径 `/smart-cooking/` |
+| 维度     | 要求                                                              |
+| -------- | ----------------------------------------------------------------- |
+| 响应式   | 桌面 + 移动端                                                     |
+| 暗色模式 | 必须支持，跟随系统 + 手动切换                                     |
+| 离线     | PWA, 已保存数据离线可查看 + 调度可离线运行                        |
+| 国际化   | 仅中文                                                            |
+| 部署     | 阿里云轻量服务器 (Debian 12, 2C 1G 30G), 子路径 `/smart-cooking/` |
 
 ### 1.4 不在 MVP 范围
 
@@ -89,38 +89,38 @@ Smart Cooking 是一个**仅供单一用户**使用的烹饪规划 PWA。
 
 ### 2.2 核心设计原则
 
-| 原则 | 说明 |
-|---|---|
-| **数据全在前端** | 业务数据仅落 SQLite Wasm，后端无状态 |
-| **后端仅作 LLM Gateway** | 鉴权 + 转发 + 校验 + 代填 DeepSeek key |
-| **类型驱动** | 所有跨层契约用 TS interface / Zod schema 显式约束 |
-| **算法纯函数化** | 调度算法 = 纯函数，无副作用，单测易写 |
-| **不可变历史** | 已生成菜谱、跨日 session 不可修改 |
+| 原则                     | 说明                                              |
+| ------------------------ | ------------------------------------------------- |
+| **数据全在前端**         | 业务数据仅落 SQLite Wasm，后端无状态              |
+| **后端仅作 LLM Gateway** | 鉴权 + 转发 + 校验 + 代填 DeepSeek key            |
+| **类型驱动**             | 所有跨层契约用 TS interface / Zod schema 显式约束 |
+| **算法纯函数化**         | 调度算法 = 纯函数，无副作用，单测易写             |
+| **不可变历史**           | 已生成菜谱、跨日 session 不可修改                 |
 
 ### 2.3 技术栈定锚（不得替换）
 
-| 层 | 选型 |
-|---|---|
-| 包管理 | **pnpm 9 workspace + Turborepo** |
-| 前端构建 | **Vite 5+** （`base: '/smart-cooking/'`） |
-| UI | **React 18 + TypeScript** |
-| 样式 | **Tailwind CSS + shadcn/ui** （`darkMode: 'class'`） |
-| 路由 | **React Router v6** （`basename="/smart-cooking"`） |
-| 状态 | **Zustand** + **TanStack Query** |
-| 表单 | **React Hook Form + Zod** |
-| PWA | **vite-plugin-pwa (Workbox)** |
-| 本地数据库 | **@sqlite.org/sqlite-wasm**, **SAHPool VFS** |
-| ID 生成 | **uuid v4** |
-| 后端框架 | **NestJS 10 + Node 20** |
-| 后端校验 | **Zod** |
-| 鉴权 | **@nestjs/jwt + @nestjs/passport + passport-jwt** |
-| 密码哈希 | **argon2** |
-| OpenAPI UI | **@nestjs/swagger** （仅 dev 挂载） |
-| LLM SDK | **`openai` SDK 兼容模式**（DeepSeek/OpenAI），**`@anthropic-ai/sdk`**（Claude） |
-| 模板引擎 | **mustache** |
-| 测试 | **Vitest** |
-| Lint | **ESLint 9 (flat config) + Prettier** |
-| CI/CD | **GitHub Actions** + scp/ssh，`workflow_run` 链式触发 |
+| 层         | 选型                                                                            |
+| ---------- | ------------------------------------------------------------------------------- |
+| 包管理     | **pnpm 9 workspace + Turborepo**                                                |
+| 前端构建   | **Vite 5+** （`base: '/smart-cooking/'`）                                       |
+| UI         | **React 18 + TypeScript**                                                       |
+| 样式       | **Tailwind CSS + shadcn/ui** （`darkMode: 'class'`）                            |
+| 路由       | **React Router v6** （`basename="/smart-cooking"`）                             |
+| 状态       | **Zustand** + **TanStack Query**                                                |
+| 表单       | **React Hook Form + Zod**                                                       |
+| PWA        | **vite-plugin-pwa (Workbox)**                                                   |
+| 本地数据库 | **@sqlite.org/sqlite-wasm**, **SAHPool VFS**                                    |
+| ID 生成    | **uuid v4**                                                                     |
+| 后端框架   | **NestJS 10 + Node 20**                                                         |
+| 后端校验   | **Zod**                                                                         |
+| 鉴权       | **@nestjs/jwt + @nestjs/passport + passport-jwt**                               |
+| 密码哈希   | **argon2**                                                                      |
+| OpenAPI UI | **@nestjs/swagger** （仅 dev 挂载）                                             |
+| LLM SDK    | **`openai` SDK 兼容模式**（DeepSeek/OpenAI），**`@anthropic-ai/sdk`**（Claude） |
+| 模板引擎   | **mustache**                                                                    |
+| 测试       | **Vitest**                                                                      |
+| Lint       | **ESLint 9 (flat config) + Prettier**                                           |
+| CI/CD      | **GitHub Actions** + scp/ssh，`workflow_run` 链式触发                           |
 
 ---
 
@@ -1197,25 +1197,26 @@ export class SchedulerError extends Error {
 1. **预处理**：合并所有 step 到全局数组（带 `recipeId`），构建 DAG。
 2. **环检测**：DFS 三色法（white/gray/black），发现 gray→gray 边即环 → `CYCLE_DETECTED`。
 3. **资源校验**（`validators.ts`）：
-    - 单步资源 `count > capacity` → `STEP_RESOURCE_EXCEEDS_CAPACITY`
-    - 资源在快照中不存在 → 加 `snapshotMissingResource` warning（不报错）
+   - 单步资源 `count > capacity` → `STEP_RESOURCE_EXCEEDS_CAPACITY`
+   - 资源在快照中不存在 → 加 `snapshotMissingResource` warning（不报错）
 4. **关键路径**：反向拓扑序，`longestPathToSink(s) = s.duration + max(后继.longestPath)`，作为 priority。
 5. **List Scheduling 主循环**：
-    - `readyQueue`：依赖已完成的 step，按 priority 降序
-    - `running`：正在执行的 step，按 endSec 升序
-    - 每轮：
-        1. 遍历 readyQueue 按 priority 高到低，检查 `resourcePool.canAllocate()`，能分配的全部启动
-        2. 若 readyQueue 仍非空但 running 也空 → `DEADLOCK`
-        3. 推进 clock 到 `min(running.endSec)`
-        4. 释放完成的 step；其后继若依赖全部完成则进入 readyQueue
+   - `readyQueue`：依赖已完成的 step，按 priority 降序
+   - `running`：正在执行的 step，按 endSec 升序
+   - 每轮：
+     1. 遍历 readyQueue 按 priority 高到低，检查 `resourcePool.canAllocate()`，能分配的全部启动
+     2. 若 readyQueue 仍非空但 running 也空 → `DEADLOCK`
+     3. 推进 clock 到 `min(running.endSec)`
+     4. 释放完成的 step；其后继若依赖全部完成则进入 readyQueue
 
 ### 8.7 资源占用规则
 
 `resource-pool.ts` 实现：
+
 - 普通资源：维护 `Map<ResourceId, remaining>`，`canAllocate(refs)` 要求每个 ref 的 `remaining[id] >= count`
 - `device.exclusive=true`：维护 `Map<DeviceId, activeResourceId | null>`：
-    - 占用同 device 的不同 resource → 冲突
-    - 占用同 device 的同一 resource → 仅受 amount 限制
+  - 占用同 device 的不同 resource → 冲突
+  - 占用同 device 的同一 resource → 仅受 amount 限制
 
 ### 8.8 `src/index.ts` 导出契约
 
@@ -1230,14 +1231,14 @@ export type { SchedulerErrorCode } from "./errors";
 
 ### 8.9 必须通过的测试用例
 
-| 文件 | 用例 |
-|---|---|
-| `single-recipe.test.ts` | 线性 step 总时长=Σduration；含并行 step 总时长=critical path |
-| `multi-recipe-parallel.test.ts` | 两菜谱无依赖完全并行；共享灶头 amount=2 时第三步等待 |
-| `resource-contention.test.ts` | 单步资源超总量抛 `STEP_RESOURCE_EXCEEDS_CAPACITY` |
-| `exclusive-device.test.ts` | 微烤一体机不能同时用微波+烤箱 |
-| `attention-conflict.test.ts` | 两个 needsAttention=true 的 step 占用唯一 cook 资源 → 串行 |
-| `error-cases.test.ts` | 环 → `CYCLE_DETECTED`；死锁 → `DEADLOCK`；快照缺资源 → warning 不抛 |
+| 文件                            | 用例                                                                |
+| ------------------------------- | ------------------------------------------------------------------- |
+| `single-recipe.test.ts`         | 线性 step 总时长=Σduration；含并行 step 总时长=critical path        |
+| `multi-recipe-parallel.test.ts` | 两菜谱无依赖完全并行；共享灶头 amount=2 时第三步等待                |
+| `resource-contention.test.ts`   | 单步资源超总量抛 `STEP_RESOURCE_EXCEEDS_CAPACITY`                   |
+| `exclusive-device.test.ts`      | 微烤一体机不能同时用微波+烤箱                                       |
+| `attention-conflict.test.ts`    | 两个 needsAttention=true 的 step 占用唯一 cook 资源 → 串行          |
+| `error-cases.test.ts`           | 环 → `CYCLE_DETECTED`；死锁 → `DEADLOCK`；快照缺资源 → warning 不抛 |
 
 `vitest.config.ts`：
 
@@ -1294,11 +1295,11 @@ export interface LlmProvider {
 
 ### 9.2 默认 Provider 配置
 
-| Provider | 默认 model | response_format | SDK | baseUrl |
-|---|---|---|---|---|
-| DeepSeek | `deepseek-chat` | `{type: "json_object"}` | `openai` | `https://api.deepseek.com` |
-| OpenAI | `gpt-4o-mini` | `{type: "json_object"}` | `openai` | 默认 |
-| Claude | `claude-3-5-haiku-latest` | tool use（强制 JSON） | `@anthropic-ai/sdk` | 默认 |
+| Provider | 默认 model                | response_format         | SDK                 | baseUrl                    |
+| -------- | ------------------------- | ----------------------- | ------------------- | -------------------------- |
+| DeepSeek | `deepseek-chat`           | `{type: "json_object"}` | `openai`            | `https://api.deepseek.com` |
+| OpenAI   | `gpt-4o-mini`             | `{type: "json_object"}` | `openai`            | 默认                       |
+| Claude   | `claude-3-5-haiku-latest` | tool use（强制 JSON）   | `@anthropic-ai/sdk` | 默认                       |
 
 > 全部 Provider 用 `temperature=0.3`、`maxTokens=4000`，超时 90s。
 
@@ -1456,16 +1457,16 @@ LlmService.parseRecipe(input, cfg, opts):
 
 ### 9.6 错误码到 HTTP 映射
 
-| 内部异常 | HTTP | code |
-|---|---|---|
-| `ZodError`（pipe 抛） | 400 | `VALIDATION_ERROR` |
-| `LlmValidationError` | 422 | `LLM_VALIDATION_FAILED` |
-| `AbortError`（超时） | 504 | `LLM_TIMEOUT` |
-| Provider 4xx 非 429 | 502 | `LLM_PROVIDER_ERROR` |
-| Provider 429 | 429 | `LLM_RATE_LIMITED` |
-| 缺 apiKey | 400 | `LLM_KEY_MISSING` |
-| `UnauthorizedException` | 401 | `AUTH_TOKEN_INVALID` / `AUTH_TOKEN_EXPIRED` / `AUTH_INVALID_CREDENTIALS` |
-| 兜底 | 500 | `INTERNAL_ERROR` |
+| 内部异常                | HTTP | code                                                                     |
+| ----------------------- | ---- | ------------------------------------------------------------------------ |
+| `ZodError`（pipe 抛）   | 400  | `VALIDATION_ERROR`                                                       |
+| `LlmValidationError`    | 422  | `LLM_VALIDATION_FAILED`                                                  |
+| `AbortError`（超时）    | 504  | `LLM_TIMEOUT`                                                            |
+| Provider 4xx 非 429     | 502  | `LLM_PROVIDER_ERROR`                                                     |
+| Provider 429            | 429  | `LLM_RATE_LIMITED`                                                       |
+| 缺 apiKey               | 400  | `LLM_KEY_MISSING`                                                        |
+| `UnauthorizedException` | 401  | `AUTH_TOKEN_INVALID` / `AUTH_TOKEN_EXPIRED` / `AUTH_INVALID_CREDENTIALS` |
+| 兜底                    | 500  | `INTERNAL_ERROR`                                                         |
 
 ---
 
@@ -2041,6 +2042,7 @@ echo "Apply complete."
 
 > ⚠️ `sudo nginx -t && sudo systemctl reload nginx` 要求部署用户在 sudoers 中无密码执行这两条命令。
 > bootstrap 完成后用户需手动运行：
+>
 > ```bash
 > echo "$DEPLOY_USER ALL=(root) NOPASSWD: /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx, /bin/cp /opt/smart-cooking/releases/*/nginx/smart-cooking.conf /etc/nginx/snippets/apps/smart-cooking.conf" | sudo tee /etc/sudoers.d/smart-cooking
 > sudo chmod 440 /etc/sudoers.d/smart-cooking
@@ -2180,7 +2182,7 @@ jobs:
 
 ### 12.3 `docs/SECRETS.md` 内容大纲
 
-```markdown
+````markdown
 # GitHub Actions Secrets 配置指引
 
 | Secret | 说明 | 生成方法 |
@@ -2198,7 +2200,7 @@ jobs:
 ```bash
 npx --yes argon2-cli@latest hash 'your-strong-password'
 # 复制 $argon2id$... 整段
-```
+````
 
 或在任意机器：
 
@@ -2217,10 +2219,12 @@ openssl rand -base64 48
 ## 13. 编码工作计划（按阶段执行）
 
 > agent **严格按阶段顺序**执行。每阶段完成后必须运行：
+>
 > ```bash
 > pnpm install
 > pnpm typecheck && pnpm lint && pnpm test && pnpm build
 > ```
+>
 > 全部绿色才能进入下一阶段。每阶段至少 1 commit。
 
 ### 阶段 0：仓库脚手架
@@ -2228,6 +2232,7 @@ openssl rand -base64 48
 **目标**：建立 monorepo 基础结构，所有命令可空跑通过。
 
 任务：
+
 - [ ] 按 §3 创建顶层目录结构（空目录用 `.gitkeep`）
 - [ ] 创建 §4.1 - §4.10 所有共享文件
 - [ ] 创建空的 `apps/web`、`apps/api` 占位（仅 `package.json` 与最小 `tsconfig.json`，build/lint/test/typecheck 都用 `echo skip` 占位通过）
@@ -2242,6 +2247,7 @@ openssl rand -base64 48
 **目标**：完整实现 §5 全部类型。
 
 任务：
+
 - [ ] 按 §5.2 - §5.9 创建所有文件
 - [ ] `pnpm --filter @smart-cooking/shared-types typecheck` 通过
 - [ ] 写一个简短 `README.md` 说明用途
@@ -2251,6 +2257,7 @@ openssl rand -base64 48
 **目标**：完整实现 §6。
 
 任务：
+
 - [ ] 按 §6.2 - §6.5 创建所有文件
 - [ ] 在 `tsconfig.json` 加 `"resolveJsonModule": true`（用于将来 vite raw import 类型）
 - [ ] 注意：本包 typecheck 时 `?raw` 后缀的 import 在裸 tsc 下会报错。**解决方案**：本包 tsconfig 加 `"types": []`，并在 `src/index.ts` 顶部用 `// @ts-expect-error vite raw import` 注解；或将 SQL 暂时以 `string` 字面量内联导入（推荐）：
@@ -2267,6 +2274,7 @@ openssl rand -base64 48
 **目标**：完整实现 §7。
 
 任务：
+
 - [ ] 按 §7.2 - §7.7 创建所有文件
 - [ ] 添加 zod 依赖
 - [ ] `pnpm --filter @smart-cooking/recipe-schema typecheck` 通过
@@ -2276,6 +2284,7 @@ openssl rand -base64 48
 **目标**：完整实现 §8，所有用例通过。
 
 任务：
+
 - [ ] 按 §8 创建文件结构
 - [ ] 实现 `errors.ts` / `types.ts` / `validators.ts` / `graph.ts` / `resource-pool.ts` / `list-scheduler.ts`
 - [ ] `index.ts` 仅导出 §8.8 列出的内容
@@ -2288,6 +2297,7 @@ openssl rand -base64 48
 **目标**：可启动后端，含登录、健康检查、Swagger UI（dev）。
 
 任务：
+
 - [ ] `apps/api/package.json` 加依赖：
   ```
   @nestjs/common, @nestjs/core, @nestjs/platform-express, @nestjs/jwt,
@@ -2303,23 +2313,23 @@ openssl rand -base64 48
   ```
 - [ ] `nest-cli.json`、`tsconfig.json`、`tsconfig.build.json` 标准 NestJS 配置
 - [ ] `src/main.ts`：
-    - 全局 `cookie-parser`
-    - 全局 `ZodValidationPipe`
-    - 全局 `GlobalExceptionFilter`（按 §9.6 错误映射）
-    - `NODE_ENV !== 'production'` 时挂 Swagger UI 到 `/docs`
-    - 启动后调 `process.send?.("ready")`
+  - 全局 `cookie-parser`
+  - 全局 `ZodValidationPipe`
+  - 全局 `GlobalExceptionFilter`（按 §9.6 错误映射）
+  - `NODE_ENV !== 'production'` 时挂 Swagger UI 到 `/docs`
+  - 启动后调 `process.send?.("ready")`
 - [ ] `src/config/env.schema.ts`：用 Joi 校验 §14 列出的环境变量
 - [ ] `src/common/`：
-    - `pipes/zod-validation.pipe.ts`
-    - `filters/global-exception.filter.ts`
-    - `guards/jwt-auth.guard.ts`
+  - `pipes/zod-validation.pipe.ts`
+  - `filters/global-exception.filter.ts`
+  - `guards/jwt-auth.guard.ts`
 - [ ] `modules/health/`：`GET /health` 返回 `{status, version, uptimeSec}`
 - [ ] `modules/auth/`：
-    - `POST /auth/login`（argon2 校验）
-    - `POST /auth/logout`
-    - `GET /auth/me`
-    - `JwtStrategy` 从 cookie 取 token
-    - cookie 属性按 §10 OpenAPI 描述
+  - `POST /auth/login`（argon2 校验）
+  - `POST /auth/logout`
+  - `GET /auth/me`
+  - `JwtStrategy` 从 cookie 取 token
+  - cookie 属性按 §10 OpenAPI 描述
 - [ ] 创建 `apps/api/openapi.yaml`（按 §10 完整内容）
 - [ ] `apps/api/.env.example`：
   ```
@@ -2341,6 +2351,7 @@ openssl rand -base64 48
 **目标**：实现 `/recipes/parse` 和 `/recipes/refine`。
 
 任务：
+
 - [ ] 加依赖 `openai`、`@anthropic-ai/sdk`、`mustache`、`@types/mustache`
 - [ ] 按 §9.1 创建 `modules/llm/` 与 `modules/recipe/`
 - [ ] `prompts/*.md` 按 §9.4 完整创建
@@ -2358,6 +2369,7 @@ openssl rand -base64 48
 **目标**：可启动 PWA，含路由、暗色模式、登录页。
 
 任务：
+
 - [ ] `apps/web/package.json` 加依赖：
   ```
   react, react-dom, react-router-dom, zustand, @tanstack/react-query,
@@ -2380,16 +2392,16 @@ openssl rand -base64 48
   server: { proxy: { '/smart-cooking/api': 'http://localhost:3001' } },
   ```
 - [ ] Tailwind + shadcn/ui 初始化
-    - `darkMode: 'class'`
-    - 引入 shadcn/ui CLI 生成基础组件（Button, Input, Dialog, Tabs, Toast 等）
+  - `darkMode: 'class'`
+  - 引入 shadcn/ui CLI 生成基础组件（Button, Input, Dialog, Tabs, Toast 等）
 - [ ] 路由 (`createBrowserRouter`，`basename="/smart-cooking"`)：
-    - `/login`
-    - `/today` (`/` 重定向)
-    - `/recipes`
-    - `/ingredients`
-    - `/history`
-    - `/resources`
-    - `/settings`
+  - `/login`
+  - `/today` (`/` 重定向)
+  - `/recipes`
+  - `/ingredients`
+  - `/history`
+  - `/resources`
+  - `/settings`
 - [ ] `useAuth()` Hook：启动时 `GET /auth/me`，未登录跳 `/login`
 - [ ] `<RequireAuth>` Wrapper
 - [ ] 暗色模式 Zustand store + `<ThemeProvider>`，持久化 localStorage
@@ -2403,20 +2415,21 @@ openssl rand -base64 48
 **目标**：建立可工作的 SQLite 本地数据库。
 
 任务：
+
 - [ ] `src/db/sqlite.worker.ts`：用 SAHPool VFS 初始化 OPFS 数据库 `/smart-cooking.sqlite`，启动跑 migrations
 - [ ] `src/db/client.ts`：主线程 client，通过 `Comlink` 桥接 worker（推荐）或自写 postMessage
 - [ ] `src/db/repositories/`：
-    - `resource.repo.ts`、`device.repo.ts`
-    - `ingredient.repo.ts`
-    - `recipe.repo.ts`（含 immutable 拦截）
-    - `step.repo.ts`
-    - `session.repo.ts`（含 `markStaleSessionsImmutable()`，应用启动时调用）
-    - `app-setting.repo.ts`
+  - `resource.repo.ts`、`device.repo.ts`
+  - `ingredient.repo.ts`
+  - `recipe.repo.ts`（含 immutable 拦截）
+  - `step.repo.ts`
+  - `session.repo.ts`（含 `markStaleSessionsImmutable()`，应用启动时调用）
+  - `app-setting.repo.ts`
 - [ ] `src/db/mappers/`：行类型 ↔ 领域类型转换函数
 - [ ] TanStack Query 集成：每个 repo 提供 `useXxxQuery` / `useXxxMutation`
 - [ ] 导出/导入：
-    - 导出：`sqlite3.capi.sqlite3_serialize` → `Blob` → `<a download>`
-    - 导入：File → `sqlite3.capi.sqlite3_deserialize` → "覆盖"提示 → 跑 migration
+  - 导出：`sqlite3.capi.sqlite3_serialize` → `Blob` → `<a download>`
+  - 导入：File → `sqlite3.capi.sqlite3_deserialize` → "覆盖"提示 → 跑 migration
 
 **退出**：DevTools OPFS 看到 `.sqlite` 文件，刷新仍在；mapper 单测通过。
 
@@ -2425,10 +2438,11 @@ openssl rand -base64 48
 **目标**：用户能管理厨房资源。
 
 任务：
+
 - [ ] `/resources` 页面：
-    - 资源列表（按 type 分组）
-    - 增删改、关联 device
-    - 设备管理（含 exclusive 切换）
+  - 资源列表（按 type 分组）
+  - 增删改、关联 device
+  - 设备管理（含 exclusive 切换）
 - [ ] 首次启动检测 DB 空 → 弹引导对话框 → 预置默认资源：
   ```
   cook (主厨, amount=1)
@@ -2448,17 +2462,18 @@ openssl rand -base64 48
 **目标**：完成需求 §1.2 的 1-3 项。
 
 任务：
+
 - [ ] `src/api/recipe.api.ts`：封装 `parseRecipe()`、`refineRecipe()`，含 abort、错误转 toast
 - [ ] `/today` 页面分阶段：
-    1. 菜名输入区：手输 + 多选已存菜谱
-    2. 菜谱卡片：每张含食材 Tag 列表（勾选 / 反选 / 添加）+ "重新生成"
-    3. 生成工序：调 `@smart-cooking/scheduler.schedule()`
-    4. 执行视图：步骤清单 + 甘特图（SVG/div 自绘）
+  1. 菜名输入区：手输 + 多选已存菜谱
+  2. 菜谱卡片：每张含食材 Tag 列表（勾选 / 反选 / 添加）+ "重新生成"
+  3. 生成工序：调 `@smart-cooking/scheduler.schedule()`
+  4. 执行视图：步骤清单 + 甘特图（SVG/div 自绘）
 - [ ] CookingSession 状态机：
-    - 进入 today → 创建/复用 today session
-    - 点"开始烹饪" → status=cooking
-    - 点"完成" → status=done
-    - 资源快照：session 创建时深拷贝
+  - 进入 today → 创建/复用 today session
+  - 点"开始烹饪" → status=cooking
+  - 点"完成" → status=done
+  - 资源快照：session 创建时深拷贝
 - [ ] "另存为菜谱"按钮：弹框确认 recipeName + dishName 入库
 
 **退出**：端到端体验：输入两道菜 → 生成菜谱 → 调整食材 → 生成工序 → 执行 → 完成。历史里能看到这次 session。
@@ -2466,6 +2481,7 @@ openssl rand -base64 48
 ### 阶段 11：Web 列表管理页
 
 任务：
+
 - [ ] `/recipes`：分组、搜索、多选删除、查看详情（只读）、"导入到今日"
 - [ ] `/ingredients`：分类筛选、多选删除（被引用转 archived）
 - [ ] `/history`：日期倒序、跨日只读、"复制为今日计划"
@@ -2475,46 +2491,48 @@ openssl rand -base64 48
 ### 阶段 12：Web 设置页 + 导入导出
 
 任务：
+
 - [ ] `/settings`：
-    - LLM provider 切换 + apiKey/model/baseUrl（存 `app_setting`）
-    - 暗色模式切换
-    - 导出 SQLite 文件
-    - 导入 SQLite 文件（覆盖警告）
-    - 关于：版本号、后端 health 状态
+  - LLM provider 切换 + apiKey/model/baseUrl（存 `app_setting`）
+  - 暗色模式切换
+  - 导出 SQLite 文件
+  - 导入 SQLite 文件（覆盖警告）
+  - 关于：版本号、后端 health 状态
 
 **退出**：切到 OpenAI 后调 parse 走 OpenAI 链路；导出再导入数据无损。
 
 ### 阶段 13：基础设施落地 + 文档
 
 任务：
+
 - [ ] 按 §11 创建 `infra/nginx/smart-cooking.conf`
 - [ ] 按 §11.2 - §11.4 创建 `infra/deploy/server-bootstrap.sh`、`deploy.sh`、`remote-apply.sh`、`apps/api/pm2.config.cjs`
 - [ ] 按 §12 创建 `.github/workflows/ci.yml`、`deploy.yml`
 - [ ] 按 §12.3 创建 `docs/SECRETS.md`
 - [ ] 主 `README.md` 按以下大纲：
-    - 项目简介
-    - 在线访问链接
-    - 快速开始（开发）
-    - 项目结构
-    - 架构概览（链接 BLUEPRINT.md）
-    - 部署（链接 docs/SECRETS.md）
-    - 故障排查
+  - 项目简介
+  - 在线访问链接
+  - 快速开始（开发）
+  - 项目结构
+  - 架构概览（链接 BLUEPRINT.md）
+  - 部署（链接 docs/SECRETS.md）
+  - 故障排查
 
 **退出**：CI 全绿；服务器跑过 server-bootstrap.sh；push main 触发 deploy 成功；浏览器访问生产 URL 可登录使用。
 
 ## 14. 后端环境变量
 
-| 变量 | 用途 | 必需 |
-|---|---|---|
-| `NODE_ENV` | `production` / `development` | 是 |
-| `PORT` | 监听端口（默认 3001） | 是 |
-| `JWT_SECRET` | JWT 签名密钥 | 是 |
-| `OWNER_USERNAME` | 唯一登录用户名 | 是 |
-| `OWNER_PASSWORD_HASH` | argon2id 哈希 | 是 |
-| `DEEPSEEK_API_KEY` | DeepSeek 服务端 key | 是 |
-| `COOKIE_DOMAIN` | cookie 作用域 | 是 |
-| `COOKIE_PATH` | cookie 路径 | 是 |
-| `LOG_DIR` | 日志目录 | 否 |
+| 变量                  | 用途                         | 必需 |
+| --------------------- | ---------------------------- | ---- |
+| `NODE_ENV`            | `production` / `development` | 是   |
+| `PORT`                | 监听端口（默认 3001）        | 是   |
+| `JWT_SECRET`          | JWT 签名密钥                 | 是   |
+| `OWNER_USERNAME`      | 唯一登录用户名               | 是   |
+| `OWNER_PASSWORD_HASH` | argon2id 哈希                | 是   |
+| `DEEPSEEK_API_KEY`    | DeepSeek 服务端 key          | 是   |
+| `COOKIE_DOMAIN`       | cookie 作用域                | 是   |
+| `COOKIE_PATH`         | cookie 路径                  | 是   |
+| `LOG_DIR`             | 日志目录                     | 否   |
 
 ---
 
@@ -2540,15 +2558,15 @@ openssl rand -base64 48
 
 ## 16. 风险与已知约束
 
-| 风险 / 约束 | 缓解 |
-|---|---|
-| 1G 内存可能吃紧 | PM2 `max_memory_restart 200M`；不开多实例 |
-| OPFS 浏览器兼容（Safari 16.4+） | 使用 SAHPool VFS 提升兼容性 |
-| DeepSeek 不支持 json_schema 严格模式 | 用 `json_object` 模式 + Zod 强校验 + 重试 1 次 |
-| LLM 输出延迟可达 60s+ | Nginx `proxy_read_timeout 120s` + 前端不阻塞 UI |
-| Service Worker 缓存陈旧 | manifest/sw.js 不缓存，资源带 hash |
-| 单文件 Nginx default 改坏 | 用 snippet include，主文件改动最小 |
-| `?raw` import 与 NestJS 不兼容 | 后端不引用 sqlite-schema；如需 SQL 文本运行时 `fs.readFileSync` |
+| 风险 / 约束                          | 缓解                                                            |
+| ------------------------------------ | --------------------------------------------------------------- |
+| 1G 内存可能吃紧                      | PM2 `max_memory_restart 200M`；不开多实例                       |
+| OPFS 浏览器兼容（Safari 16.4+）      | 使用 SAHPool VFS 提升兼容性                                     |
+| DeepSeek 不支持 json_schema 严格模式 | 用 `json_object` 模式 + Zod 强校验 + 重试 1 次                  |
+| LLM 输出延迟可达 60s+                | Nginx `proxy_read_timeout 120s` + 前端不阻塞 UI                 |
+| Service Worker 缓存陈旧              | manifest/sw.js 不缓存，资源带 hash                              |
+| 单文件 Nginx default 改坏            | 用 snippet include，主文件改动最小                              |
+| `?raw` import 与 NestJS 不兼容       | 后端不引用 sqlite-schema；如需 SQL 文本运行时 `fs.readFileSync` |
 
 ---
 
@@ -2579,30 +2597,30 @@ pnpm clean
 
 ### 17.2 关键路径
 
-| 项 | 路径 |
-|---|---|
-| 前端静态资源 | `/var/www/html/smart-cooking/` |
-| 后端代码 | `/opt/smart-cooking/api/` |
-| 后端 .env | `/opt/smart-cooking/api/.env` |
-| 后端日志 | `/var/log/smart-cooking/{api-out.log, api-err.log}` |
-| Release 历史 | `/opt/smart-cooking/releases/` |
-| Nginx snippet | `/etc/nginx/snippets/apps/smart-cooking.conf` |
-| PM2 进程名 | `smart-cooking-api` |
-| Node 监听 | `127.0.0.1:3001` |
-| 公网入口 | `https://www.liranius.com/smart-cooking/` |
-| API 入口 | `https://www.liranius.com/smart-cooking/api/` |
+| 项            | 路径                                                |
+| ------------- | --------------------------------------------------- |
+| 前端静态资源  | `/var/www/html/smart-cooking/`                      |
+| 后端代码      | `/opt/smart-cooking/api/`                           |
+| 后端 .env     | `/opt/smart-cooking/api/.env`                       |
+| 后端日志      | `/var/log/smart-cooking/{api-out.log, api-err.log}` |
+| Release 历史  | `/opt/smart-cooking/releases/`                      |
+| Nginx snippet | `/etc/nginx/snippets/apps/smart-cooking.conf`       |
+| PM2 进程名    | `smart-cooking-api`                                 |
+| Node 监听     | `127.0.0.1:3001`                                    |
+| 公网入口      | `https://www.liranius.com/smart-cooking/`           |
+| API 入口      | `https://www.liranius.com/smart-cooking/api/`       |
 
 ### 17.3 GitHub Secrets 清单
 
-| Secret | 已配置 |
-|---|---|
-| `SSH_HOST` | ✅ |
-| `SSH_USER` | ✅ |
-| `SSH_PRIVATE_KEY` | ✅ |
-| `DEEPSEEK_API_KEY` | ✅ |
-| `OWNER_USERNAME` | ⚠️ 待生成 |
+| Secret                | 已配置    |
+| --------------------- | --------- |
+| `SSH_HOST`            | ✅        |
+| `SSH_USER`            | ✅        |
+| `SSH_PRIVATE_KEY`     | ✅        |
+| `DEEPSEEK_API_KEY`    | ✅        |
+| `OWNER_USERNAME`      | ⚠️ 待生成 |
 | `OWNER_PASSWORD_HASH` | ⚠️ 待生成 |
-| `JWT_SECRET` | ⚠️ 待生成 |
+| `JWT_SECRET`          | ⚠️ 待生成 |
 
 详见 `docs/SECRETS.md`（阶段 13 创建）。
 

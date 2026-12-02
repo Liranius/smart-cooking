@@ -15,6 +15,7 @@
 ### Task 1: Update CSS Variables and Background
 
 **Files:**
+
 - Modify: `apps/web/src/index.css`
 
 - [ ] **Step 1: Replace `:root` CSS variables with amber-caramel palette**
@@ -196,6 +197,7 @@ git commit -m "feat(web): apply amber-caramel CSS variables and warm kitchen bac
 ### Task 2: Update Button Component
 
 **Files:**
+
 - Read: `apps/web/src/components/ui/button.tsx`
 
 - [ ] **Step 1: Read current button component**
@@ -251,6 +253,7 @@ git commit -m "feat(web): update button to M3 pill-shaped style"
 ### Task 3: Update Card Component
 
 **Files:**
+
 - Read: `apps/web/src/components/ui/card.tsx`
 
 - [ ] **Step 1: Read current card component**
@@ -290,6 +293,7 @@ git commit -m "feat(web): update card to M3 elevated surface style"
 ### Task 4: Update Badge Component
 
 **Files:**
+
 - Read: `apps/web/src/components/ui/badge.tsx`
 
 - [ ] **Step 1: Read current badge component**
@@ -332,6 +336,7 @@ git commit -m "feat(web): update badge to M3 chip style"
 ### Task 5: Update Input Component
 
 **Files:**
+
 - Read: `apps/web/src/components/ui/input.tsx`
 
 - [ ] **Step 1: Read current input component**
@@ -375,6 +380,7 @@ git commit -m "feat(web): update input to M3 outlined style"
 ### Task 6: Update Dialog Component
 
 **Files:**
+
 - Read: `apps/web/src/components/ui/dialog.tsx`
 
 - [ ] **Step 1: Read current dialog component**
@@ -412,6 +418,7 @@ git commit -m "feat(web): update dialog to M3 elevated style"
 ### Task 7: Update Layout Component
 
 **Files:**
+
 - Modify: `apps/web/src/components/Layout.tsx`
 
 - [ ] **Step 1: Add main-content class wrapper to the main area**
@@ -467,6 +474,7 @@ className={({ isActive }) =>
 ```
 
 Key changes:
+
 - `rounded-md` → `rounded-xl`
 - `font-medium` → `font-semibold`
 - Active: `bg-primary/10 text-primary` → `bg-secondary text-secondary-foreground`
@@ -516,6 +524,7 @@ git commit -m "feat(web): apply M3 navigation styling to sidebar and layout"
 ### Task 8: Page-Level Verification & Fine-Tuning
 
 **Files:**
+
 - Review (no changes expected): All pages in `apps/web/src/pages/`
 
 - [ ] **Step 1: Verify Today page**

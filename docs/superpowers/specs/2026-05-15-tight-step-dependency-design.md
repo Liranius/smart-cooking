@@ -65,19 +65,19 @@ export interface StepDependency {
 
 ## 影响范围
 
-| 包 / 应用 | 文件 | 变更 |
-|---|---|---|
-| shared-types | `src/step.ts` | 新增 `StepDependency`，改 `dependsOn` 类型 |
-| scheduler | `src/types.ts` | 新增 warning 类型 |
-| scheduler | `src/list-scheduler.ts` | tight 优先级提升逻辑 |
-| scheduler | `src/graph.ts` | `buildDepGraph` 适配新格式 |
-| scheduler | `tests/*` | 新增 tight 约束测试 |
-| recipe-schema | `src/shared.ts` | `StepDraft.dependsOn` 联合类型 |
-| recipe-schema | `src/parse-output.ts` | 校验适配 |
-| sqlite-schema | `src/types.ts` | `StepDependencyRow.tight` |
-| sqlite-schema | `src/migrations/` | 新 migration |
-| api | `prompts/parse.system.md` | LLM prompt 加 tight 说明 |
-| api | `openapi.yaml` | （如有 schema 定义） |
-| web | `src/db/mappers/index.ts` | 读写 tight |
-| web | `src/db/repositories/recipe.repo.ts` | 读写 tight |
-| web | `src/pages/Today.tsx` | 适配新 dependsOn 格式 |
+| 包 / 应用     | 文件                                 | 变更                                       |
+| ------------- | ------------------------------------ | ------------------------------------------ |
+| shared-types  | `src/step.ts`                        | 新增 `StepDependency`，改 `dependsOn` 类型 |
+| scheduler     | `src/types.ts`                       | 新增 warning 类型                          |
+| scheduler     | `src/list-scheduler.ts`              | tight 优先级提升逻辑                       |
+| scheduler     | `src/graph.ts`                       | `buildDepGraph` 适配新格式                 |
+| scheduler     | `tests/*`                            | 新增 tight 约束测试                        |
+| recipe-schema | `src/shared.ts`                      | `StepDraft.dependsOn` 联合类型             |
+| recipe-schema | `src/parse-output.ts`                | 校验适配                                   |
+| sqlite-schema | `src/types.ts`                       | `StepDependencyRow.tight`                  |
+| sqlite-schema | `src/migrations/`                    | 新 migration                               |
+| api           | `prompts/parse.system.md`            | LLM prompt 加 tight 说明                   |
+| api           | `openapi.yaml`                       | （如有 schema 定义）                       |
+| web           | `src/db/mappers/index.ts`            | 读写 tight                                 |
+| web           | `src/db/repositories/recipe.repo.ts` | 读写 tight                                 |
+| web           | `src/pages/Today.tsx`                | 适配新 dependsOn 格式                      |

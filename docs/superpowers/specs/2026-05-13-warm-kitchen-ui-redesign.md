@@ -6,14 +6,14 @@ Redesign the Smart Cooking frontend from the default shadcn/ui blue admin-panel 
 
 ## Design Decisions
 
-| Dimension | Choice |
-|-----------|--------|
-| Scope | Deep redesign (colors, typography, components, backgrounds, layout refinements) |
-| Light palette | Amber caramel — primary #E8A838, warm cream backgrounds |
-| Dark palette | Neutral dark gray (#1A1A1A) with high-contrast white text, amber accents |
-| Component style | Material Design 3 — elevation system, 5-level buttons, chip-style badges |
-| Typography | System rounded fonts with M3 type scale |
-| Background treatment | Subtle radial gradients + low-opacity food emoji watermarks |
+| Dimension            | Choice                                                                          |
+| -------------------- | ------------------------------------------------------------------------------- |
+| Scope                | Deep redesign (colors, typography, components, backgrounds, layout refinements) |
+| Light palette        | Amber caramel — primary #E8A838, warm cream backgrounds                         |
+| Dark palette         | Neutral dark gray (#1A1A1A) with high-contrast white text, amber accents        |
+| Component style      | Material Design 3 — elevation system, 5-level buttons, chip-style badges        |
+| Typography           | System rounded fonts with M3 type scale                                         |
+| Background treatment | Subtle radial gradients + low-opacity food emoji watermarks                     |
 
 ## 1. Color System
 
@@ -148,6 +148,7 @@ Keep the current 224px (`md:w-56`) desktop sidebar width, updated with M3 stylin
 - Nav items use `rounded-xl` (12px) matching card radius, with `px-3 py-2` spacing
 
 Mobile bottom tab bar (existing, `md:hidden`):
+
 - Same warm `bg-card` background and `border-t border-border`
 - Active: `text-primary`, inactive: `text-muted-foreground`
 - No layout changes — styling only
@@ -158,11 +159,11 @@ Update `apps/web/src/components/Layout.tsx`.
 
 Apply M3 elevation levels via Tailwind shadow classes:
 
-| Level | Usage | Shadow |
-|-------|-------|--------|
-| L1 | Cards, surfaces | `shadow-sm` |
-| L2 | Elevated buttons | `shadow-md` |
-| L3 | Dialogs, FAB | `shadow-lg` |
+| Level | Usage            | Shadow      |
+| ----- | ---------------- | ----------- |
+| L1    | Cards, surfaces  | `shadow-sm` |
+| L2    | Elevated buttons | `shadow-md` |
+| L3    | Dialogs, FAB     | `shadow-lg` |
 
 ### 3.7 Dialog
 
@@ -183,16 +184,16 @@ Update `apps/web/src/components/ui/dialog.tsx`.
 
 All shadcn/ui components currently present in `apps/web/src/components/ui/`:
 
-| Component | File | Needs Update? |
-|-----------|------|---------------|
-| `button` | `button.tsx` | **Yes** — M3 five-level variants |
-| `card` | `card.tsx` | **Yes** — M3 elevated surface |
-| `badge` | `badge.tsx` | **Yes** — M3 chip style |
-| `input` | `input.tsx` | **Yes** — M3 outlined style |
-| `dialog` | `dialog.tsx` | **Yes** — L3 elevation + rounded corners |
-| `label` | `label.tsx` | No — inherits CSS vars, styling is fine |
-| `select` | `select.tsx` | No — native `<select>`, inherits border/radius/focus from input vars |
-| `tabs` | `tabs.tsx` | No — uses CSS vars, already neutral |
+| Component | File         | Needs Update?                                                        |
+| --------- | ------------ | -------------------------------------------------------------------- |
+| `button`  | `button.tsx` | **Yes** — M3 five-level variants                                     |
+| `card`    | `card.tsx`   | **Yes** — M3 elevated surface                                        |
+| `badge`   | `badge.tsx`  | **Yes** — M3 chip style                                              |
+| `input`   | `input.tsx`  | **Yes** — M3 outlined style                                          |
+| `dialog`  | `dialog.tsx` | **Yes** — L3 elevation + rounded corners                             |
+| `label`   | `label.tsx`  | No — inherits CSS vars, styling is fine                              |
+| `select`  | `select.tsx` | No — native `<select>`, inherits border/radius/focus from input vars |
+| `tabs`    | `tabs.tsx`   | No — uses CSS vars, already neutral                                  |
 
 All components use Tailwind classes bound to CSS variables (`bg-card`, `text-foreground`, `border-border`, `bg-primary`, etc.). Updating the CSS variables alone will cascade through every component. Only components with explicit Tailwind classes for border-radius, shadow, padding, or variant-specific colors need direct edits.
 
@@ -220,6 +221,7 @@ Dark mode: solid background, no gradient needed.
 Add a fixed, non-interactive decorative layer to the main content area via CSS pseudo-elements on `body` or a dedicated wrapper:
 
 **Light mode radial glow (top-right corner):**
+
 ```css
 .main-decoration::before {
   content: "";
@@ -239,6 +241,7 @@ Add a fixed, non-interactive decorative layer to the main content area via CSS p
 ```
 
 **Food emoji scatter (light mode only, fixed position, very low opacity):**
+
 - Emojis: 🥬 (top-left 15%/10%), 🥩 (bottom-right 85%/80%), 🍳 (top-right 80%/15%), 🍅 (bottom-left 10%/85%)
 - Implementation: CSS `::after` pseudo-elements or a `<div aria-hidden="true">` in the Layout component
 - Opacity: 0.06 in light mode, hidden in dark mode
@@ -308,11 +311,13 @@ This is a committed deliverable.
 ## 6. Implementation Plan
 
 ### Phase 1: Foundation
+
 1. Update `index.css` — replace `:root` and `.dark` CSS variables
 2. Add gradient background + decoration layer CSS
 3. Verify both light and dark modes render correctly
 
 ### Phase 2: Base Components
+
 4. Update `button.tsx` — M3 five-level variants
 5. Update `card.tsx` — M3 elevated surface
 6. Update `badge.tsx` — M3 chip style
@@ -320,12 +325,14 @@ This is a committed deliverable.
 8. Update `dialog.tsx` — L3 elevation
 
 ### Phase 3: Layout & Pages
+
 9. Update `Layout.tsx` — M3 navigation rail styling
 10. Verify all pages inherit new component styles
 11. Add decoration elements to main content area
 12. Fine-tune spacing and contrast across pages
 
 ### Phase 4: Polish
+
 13. Review all pages in both light and dark modes
 14. Fix any contrast or layout issues
 15. Test responsive (mobile tab bar)

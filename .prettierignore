@@ -16,4 +16,5 @@ coverage
 playwright-report
 test-results
 pnpm-lock.yaml
-*.md
+# These files are loaded verbatim by the prompt renderer.
+apps/api/src/modules/llm/prompts/*.md

@@ -17,18 +17,18 @@ https://www.liranius.com/smart-cooking/
 
 ## 技术栈
 
-| 层 | 选型 |
-|---|---|
-| 前端 | React 18 + Vite 5 + TypeScript |
-| 样式 | Tailwind CSS + shadcn/ui |
-| 路由 | React Router v6 |
-| 状态 | Zustand + TanStack Query |
+| 层      | 选型                                       |
+| ------- | ------------------------------------------ |
+| 前端    | React 18 + Vite 5 + TypeScript             |
+| 样式    | Tailwind CSS + shadcn/ui                   |
+| 路由    | React Router v6                            |
+| 状态    | Zustand + TanStack Query                   |
 | 本地 DB | @sqlite.org/sqlite-wasm (OPFS SAHPool VFS) |
-| PWA | vite-plugin-pwa (Workbox) |
-| 后端 | NestJS 10 + Node 24 |
-| 鉴权 | JWT (httpOnly cookie) + argon2 |
-| LLM | DeepSeek / OpenAI / Claude |
-| 部署 | Nginx + PM2 + GitHub Actions |
+| PWA     | vite-plugin-pwa (Workbox)                  |
+| 后端    | NestJS 10 + Node 24                        |
+| 鉴权    | JWT (httpOnly cookie) + argon2             |
+| LLM     | DeepSeek / OpenAI / Claude                 |
+| 部署    | Nginx + PM2 + GitHub Actions               |
 
 ## 快速开始（开发）
 
@@ -50,19 +50,19 @@ pnpm dev
 
 在仓库根目录运行以下命令。安装 Chromium 后，检查和浏览器冒烟均可使用本地依赖与测试数据执行。
 
-| 命令 | 范围与行为 |
-| --- | --- |
-| `pnpm check` | 依次检查格式、Lint、类型，执行单测并构建。源码只读，缓存和产物写入各包的 `dist/`、`.turbo/` 等目录。 |
-| `pnpm format:check` / `pnpm format` | 按既有 Prettier 规则检查 / 改写源码与配置。Markdown（含 LLM 提示词）、锁文件和生成物沿用仓库的排除范围。 |
-| `pnpm lint` / `pnpm lint:fix` | 根 ESLint 配置覆盖应用、共享包和工程脚本。React 另查 Hooks 与未处理的 Promise。`lint:fix` 会修改可自动修复的问题。 |
-| `pnpm typecheck` / `pnpm test` | 检查应用、共享包及测试类型。Vitest 执行 API、调度算法和 Web 客户端用例。 |
-| `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。 |
-| `pnpm test:e2e` | 构建 Web 和 API，在专用端口 4173、43198 启动预览与测试 API。Chromium 验证未登录跳转、真实 Cookie 登录、受保护接口，以及 SQLite 食材写入后刷新读回。测试使用独立凭据，无需真实 LLM 密钥。 |
-| `pnpm check:ci` | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。 |
+| 命令                                          | 范围与行为                                                                                                                                                                               |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm check`                                  | 依次检查格式、Lint、类型，执行单测并构建。源码只读，缓存和产物写入各包的 `dist/`、`.turbo/` 等目录。                                                                                     |
+| `pnpm format:check` / `pnpm format`           | 检查 / 改写源码、配置和 Markdown 文档。LLM 提示词按原文加载，锁文件和生成物由对应工具维护。                                                                                              |
+| `pnpm lint` / `pnpm lint:fix`                 | 根 ESLint 配置覆盖应用、共享包和工程脚本。React 另查 Hooks 与未处理的 Promise。`lint:fix` 会修改可自动修复的问题。                                                                       |
+| `pnpm typecheck` / `pnpm test`                | 检查应用、共享包及测试类型。Vitest 执行 API、调度算法和 Web 客户端用例。                                                                                                                 |
+| `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。                                                                   |
+| `pnpm test:e2e`                               | 构建 Web 和 API，在专用端口 4173、43198 启动预览与测试 API。Chromium 验证未登录跳转、真实 Cookie 登录、受保护接口，以及 SQLite 食材写入后刷新读回。测试使用独立凭据，无需真实 LLM 密钥。 |
+| `pnpm check:ci`                               | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                        |
 
 `pnpm hooks:install` 在当前仓库安装 Lefthook。提交前对整个工作目录运行只读的格式和 Lint 检查，错误会阻止提交，部分暂存的文件由开发者自行修复、暂存。GitHub Actions 对 `develop` 和 `main` 的推送及目标为这两个分支的 PR 运行 `check:ci`，浏览器失败时保留 trace。
 
-工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。本项目沿用 pnpm 12、Turborepo、Prettier 与共享 ESLint 配置，保留 NestJS 和 React 现有规则。工具链或共享契约变更后使用 `pnpm check:ci` 复核所有消费方。
+工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。工具链升级和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
 
 ## 项目结构
 
@@ -96,14 +96,14 @@ smart-cooking/
 
 1. 服务器初始化：`sudo bash infra/deploy/server-bootstrap.sh`
 2. 配置 GitHub Secrets（见 [docs/SECRETS.md](docs/SECRETS.md)）
-3. Push 到 main 分支，GitHub Actions 自动部署
+3. 通过 PR 合入 `main`。该分支的 CI 完成检查，并在隔离目录安装和启动 API 发布包后，部署工作流使用同一次 CI 生成的 Web 和 API 产物。手动重发时须指定成功的 `main` 推送 CI 运行编号。
 
 ## 故障排查
 
-| 问题 | 检查 |
-|------|------|
-| API 502 | `pm2 logs smart-cooking-api` 查看后端日志 |
-| 页面空白 | DevTools → Application → Service Worker → Unregister, 刷新 |
-| 数据库异常 | 设置页 → 导出备份 → 重新导入 |
-| LLM 超时 | 检查 `DEEPSEEK_API_KEY` 环境变量，或切换 provider |
-| Nginx 502 | `sudo nginx -t && sudo systemctl reload nginx` |
+| 问题       | 检查                                                       |
+| ---------- | ---------------------------------------------------------- |
+| API 502    | `pm2 logs smart-cooking-api` 查看后端日志                  |
+| 页面空白   | DevTools → Application → Service Worker → Unregister, 刷新 |
+| 数据库异常 | 设置页 → 导出备份 → 重新导入                               |
+| LLM 超时   | 检查 `DEEPSEEK_API_KEY` 环境变量，或切换 provider          |
+| Nginx 502  | `sudo nginx -t && sudo systemctl reload nginx`             |
