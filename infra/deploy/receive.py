@@ -87,7 +87,7 @@ def prepare(release):
         ["node", str(TOOLS / "check-api.mjs"), str(api)],
         ["ln", "-s", "/etc/smart-cooking/production.env", ".env"],
     ):
-        subprocess.run(["runuser", "-u", "smart-cooking", "--", *command],
+        subprocess.run(["/usr/sbin/runuser", "-u", "smart-cooking", "--", *command],
                        cwd=api, env=env, check=True)
 
 
