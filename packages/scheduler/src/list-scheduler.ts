@@ -5,6 +5,9 @@ import { buildDepGraph, detectCycle, computeCriticalPath, getTightEdges } from "
 import { ResourcePool } from "./resource-pool.js";
 import { validateResources } from "./validators.js";
 
+// Web Crypto is available in both supported runtimes.
+declare const crypto: { randomUUID(): string };
+
 interface RunningStep {
   stepId: StepId;
   recipeId: RecipeId;
