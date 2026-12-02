@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Wrench, Plus, Trash2, Cpu } from "lucide-react";
 import { useResources, useUpsertResource, useDeleteResource } from "@/hooks/queries/useResources";
 import { useDevices, useUpsertDevice, useDeleteDevice } from "@/hooks/queries/useResources";
@@ -62,9 +62,51 @@ const RESOURCE_TYPES: ResourceType[] = [
   "other",
 ];
 
-export function ResourcesPage() {
+function SeedDialog() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const [seedDialog, setSeedDialog] = useState(true);
+  const [seeding, setSeeding] = useState(false);
+  const handleSeed = async () => {
+    setSeeding(true);
+    try {
+      await seedDefaultResources();
+      await queryClient.invalidateQueries({ queryKey: ["resources"] });
+      setSeedDialog(false);
+    } catch (err) {
+      console.error("Seed failed:", err);
+      toast("写入默认配置失败，请重试", "destructive");
+    } finally {
+      setSeeding(false);
+    }
+  };
+
+  return (
+    <Dialog open={seedDialog} onOpenChange={setSeedDialog}>
+      <DialogHeader>
+        <DialogTitle>欢迎使用 Smart Cooking</DialogTitle>
+        <DialogDescription>
+          检测到您还没有配置厨房资源。是否使用默认配置？您可以稍后在资源页面自行修改。
+        </DialogDescription>
+      </DialogHeader>
+      <DialogContent>
+        <p className="text-sm text-muted-foreground space-y-1">
+          默认包含：主厨、燃气灶×2、炒锅、汤锅、砧板、菜刀、碗×4、碟×4
+        </p>
+      </DialogContent>
+      <DialogFooter>
+        <Button variant="outline" onClick={() => setSeedDialog(false)}>
+          跳过
+        </Button>
+        <Button onClick={handleSeed} disabled={seeding}>
+          {seeding ? "写入中..." : "使用默认配置"}
+        </Button>
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+export function ResourcesPage() {
   const { data: resources = [], isLoading } = useResources();
   const { data: devices = [] } = useDevices();
   const upsertResource = useUpsertResource();
@@ -73,8 +115,6 @@ export function ResourcesPage() {
   const deleteDevice = useDeleteDevice();
 
   const [tab, setTab] = useState("resources");
-  const [seedDialog, setSeedDialog] = useState(false);
-  const [seeding, setSeeding] = useState(false);
   const [deleteResourceId, setDeleteResourceId] = useState<ResourceId | null>(null);
   const [deleteDeviceId, setDeleteDeviceId] = useState<DeviceId | null>(null);
 
@@ -92,27 +132,6 @@ export function ResourcesPage() {
   const [devDialog, setDevDialog] = useState(false);
   const [editingDev, setEditingDev] = useState<Device | null>(null);
   const [devForm, setDevForm] = useState({ name: "", exclusive: false });
-
-  // First-run seeding check
-  useEffect(() => {
-    if (!isLoading && resources.length === 0) {
-      setSeedDialog(true);
-    }
-  }, [isLoading, resources.length]);
-
-  const handleSeed = async () => {
-    setSeeding(true);
-    try {
-      await seedDefaultResources();
-      await queryClient.invalidateQueries({ queryKey: ["resources"] });
-      setSeedDialog(false);
-    } catch (err) {
-      console.error("Seed failed:", err);
-      toast("写入默认配置失败，请重试", "destructive");
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   const handleSaveResource = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -287,27 +306,7 @@ export function ResourcesPage() {
       </Tabs>
 
       {/* First-run seeding dialog */}
-      <Dialog open={seedDialog} onOpenChange={setSeedDialog}>
-        <DialogHeader>
-          <DialogTitle>欢迎使用 Smart Cooking</DialogTitle>
-          <DialogDescription>
-            检测到您还没有配置厨房资源。是否使用默认配置？您可以稍后在资源页面自行修改。
-          </DialogDescription>
-        </DialogHeader>
-        <DialogContent>
-          <p className="text-sm text-muted-foreground space-y-1">
-            默认包含：主厨、燃气灶×2、炒锅、汤锅、砧板、菜刀、碗×4、碟×4
-          </p>
-        </DialogContent>
-        <DialogFooter>
-          <Button variant="outline" onClick={() => setSeedDialog(false)}>
-            跳过
-          </Button>
-          <Button onClick={handleSeed} disabled={seeding}>
-            {seeding ? "写入中..." : "使用默认配置"}
-          </Button>
-        </DialogFooter>
-      </Dialog>
+      {!isLoading && resources.length === 0 && <SeedDialog />}
 
       {/* Resource form dialog */}
       <Dialog open={resDialog} onOpenChange={setResDialog}>

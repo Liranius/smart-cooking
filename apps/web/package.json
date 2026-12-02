@@ -9,7 +9,7 @@
     "build:only": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
-    "lint": "eslint .",
+    "lint": "pnpm -w exec oxlint --type-aware apps/web",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "clean": "node ../../scripts/clean.mjs dist node_modules"
@@ -39,7 +39,6 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@types/node": "^20.17.0",
-    "@smart-cooking/eslint-config": "workspace:*",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",

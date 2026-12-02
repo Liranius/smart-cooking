@@ -5,7 +5,7 @@
 - `apps/web` 通过 SQLite Wasm 持久化业务数据。`apps/api` 负责鉴权和 LLM 网关。服务端代填的 DeepSeek 密钥及鉴权配置仅提供给 API 进程。
 - 共享契约分别维护在 `packages/shared-types` 和 `packages/recipe-schema`。变更后运行根级 `pnpm check` 验证消费方。修改页面入口、路由或打包配置时，再运行 `pnpm test:e2e`。
 - 交付时记录实际运行的检查及结果。生成物、缓存、浏览器报告和个人配置由 Git 忽略。
-- 新增规则抑制、路径排除或依赖兼容放宽时，在[工程维护记录](docs/engineering-maintenance.md)写明范围、影响、验证方式和可移除条件。交接前复核本次变更涉及的记录。
+- 新增规则抑制、路径排除或依赖兼容放宽时，在[工程维护记录](docs/engineering-maintenance.md)写明范围、影响、验证方式和可移除条件。临时方案就近写 `TODO:` 并引用主记录。交接前复核本次变更涉及的记录。
 
 <!-- CODEGRAPH_START -->
 

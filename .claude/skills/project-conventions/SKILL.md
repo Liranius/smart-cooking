@@ -29,7 +29,7 @@ user-invocable: false
 | Backend validation | Zod                                          | NOT class-validator         |
 | LLM SDK            | openai SDK (compat mode) + @anthropic-ai/sdk |                             |
 | Testing            | Vitest                                       | No Jest                     |
-| Linting            | ESLint 9 flat config + Prettier              |                             |
+| Linting            | Type-aware Oxlint + Oxfmt                    |                             |
 
 ## Code conventions
 
@@ -46,9 +46,9 @@ user-invocable: false
 ```
 web ──→ shared-types, recipe-schema, scheduler, sqlite-schema
 api ──→ shared-types, recipe-schema
-scheduler ──→ (no workspace deps — pure)
+scheduler ──→ shared-types (types only)
 ```
 
-- `scheduler` must remain dependency-free from other workspace packages
+- `scheduler` consumes shared domain types and runs without a browser DOM.
 - `shared-types` is the foundational layer — changes there affect both apps
-- Shared ESLint config is in `packages/eslint-config/` (flat config format)
+- Shared lint and format policies are in the root `.oxlintrc.json` and `.oxfmtrc.json`.

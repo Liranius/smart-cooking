@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Sun,
   Moon,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useThemeStore } from "@/stores/theme";
 import { useLlmSettings, useSaveLlmSettings } from "@/hooks/queries/useAppSettings";
+import type { LlmSettings } from "@/db/repositories/app-setting.repo";
 import { downloadDatabase, importDatabase } from "@/db/export-import";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,28 +30,21 @@ export function SettingsPage() {
   const saveLlm = useSaveLlmSettings();
   const { toast } = useToast();
 
-  const [provider, setProvider] = useState("deepseek");
-  const [apiKey, setApiKey] = useState("");
-  const [model, setModel] = useState("");
-  const [baseUrl, setBaseUrl] = useState("");
+  const [draft, setDraft] = useState<LlmSettings>({});
+  const provider = draft.provider ?? llmSettings?.provider ?? "deepseek";
+  const apiKey = draft.apiKey ?? llmSettings?.apiKey ?? "";
+  const model = draft.model ?? llmSettings?.model ?? "";
+  const baseUrl = draft.baseUrl ?? llmSettings?.baseUrl ?? "";
   const [saving, setSaving] = useState(false);
   const [healthOk, setHealthOk] = useState<boolean | null>(null);
   const [healthChecking, setHealthChecking] = useState(false);
   const [importing, setImporting] = useState(false);
 
-  useEffect(() => {
-    if (llmSettings) {
-      setProvider(llmSettings.provider ?? "deepseek");
-      setApiKey(llmSettings.apiKey ?? "");
-      setModel(llmSettings.model ?? "");
-      setBaseUrl(llmSettings.baseUrl ?? "");
-    }
-  }, [llmSettings]);
-
   const handleSaveLlm = async () => {
     setSaving(true);
     try {
       await saveLlm.mutateAsync({ provider, apiKey, model, baseUrl });
+      setDraft((current) => (current === draft ? {} : current));
       toast("LLM 配置已保存");
     } catch {
       toast("保存失败", "destructive");
@@ -118,7 +112,10 @@ export function SettingsPage() {
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>提供商</Label>
-            <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
+            <Select
+              value={provider}
+              onChange={(e) => setDraft({ ...draft, provider: e.target.value })}
+            >
               <option value="deepseek">DeepSeek（默认）</option>
               <option value="openai">OpenAI</option>
               <option value="claude">Claude</option>
@@ -131,7 +128,7 @@ export function SettingsPage() {
               <Input
                 type="password"
                 value={apiKey}
-                onChange={(e) => setApiKey(e.target.value)}
+                onChange={(e) => setDraft({ ...draft, apiKey: e.target.value })}
                 placeholder={provider === "openai" ? "sk-..." : "sk-ant-..."}
               />
               <p className="text-xs text-muted-foreground">
@@ -144,7 +141,7 @@ export function SettingsPage() {
             <Label>模型（可选）</Label>
             <Input
               value={model}
-              onChange={(e) => setModel(e.target.value)}
+              onChange={(e) => setDraft({ ...draft, model: e.target.value })}
               placeholder={
                 provider === "deepseek"
                   ? "deepseek-chat"
@@ -159,7 +156,7 @@ export function SettingsPage() {
             <Label>Base URL（可选）</Label>
             <Input
               value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
+              onChange={(e) => setDraft({ ...draft, baseUrl: e.target.value })}
               placeholder="留空使用默认地址"
             />
           </div>

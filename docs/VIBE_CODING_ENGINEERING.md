@@ -11,7 +11,7 @@
 ### 工具链
 
 - [ ] **AI 编码助手**：Claude Code / Codex CLI 等，统一团队工具避免碎片化
-- [ ] **自动格式化**：Prettier hook（`PostToolUse` on `Edit|Write`），每次编辑自动执行 —— 已配置于 `.claude/settings.json`
+- [ ] **自动格式化**：Oxfmt hook（`PostToolUse` on `Edit|Write`），每次编辑自动执行 —— 已配置于 `.claude/settings.json`
 - [ ] **敏感文件保护**：hook 拦截 `.env` 文件的直接编辑 —— 已配置于 `.claude/settings.json`
 - [ ] **类型检查**：`pnpm typecheck`（`tsc -b` 增量构建），养成每次修改后运行的肌肉记忆
 - [ ] **单元测试**：Vitest，配合 AI 生成边界用例，不能只依赖 AI 生成的 happy path 测试
@@ -40,14 +40,14 @@
 - [ ] **CLAUDE.md 作为团队资产**：不只是 AI 的 context，更是团队对架构共识的显式声明。新人 onboarding 不再依赖口口相传
 - [ ] **project-conventions skill 维护**：技术锁定（pnpm/React/NestJS/Vitest）、架构规则（数据库在前端、后端无状态）、依赖流向图 —— 保持与代码同步
 - [ ] **共享 agents 目录**：`.claude/agents/` 下的专项 agent（如 security-reviewer）全团队复用，统一审查标准
-- [ ] **共享 hooks**：`.claude/settings.json` 中的 Prettier、`.env` 保护等 hooks，新人 clone 即生效
+- [ ] **共享 hooks**：`.claude/settings.json` 中的 Oxfmt、`.env` 保护等 hooks，新人 clone 即生效
 
 ### 质量门分层
 
 | 层次       | 负责者   | 检查内容                               | 落地手段                    |
 | ---------- | -------- | -------------------------------------- | --------------------------- |
-| 语法/格式  | 机器     | 缩进、引号、分号                       | Prettier hook 自动          |
-| 类型/规则  | 机器     | 类型错误、lint 违规                    | CI: `tsc -b` + ESLint       |
+| 语法/格式  | 机器     | 缩进、引号、分号                       | Oxfmt hook 自动             |
+| 类型/规则  | 机器     | 类型错误、lint 违规                    | CI: `tsc -b` + Oxlint       |
 | 安全/边界  | AI agent | SQL 注入、XSS、未处理异常              | CI: security-reviewer agent |
 | 契约一致性 | AI agent | `shared-types` 变更是否同步 Zod schema | CI: 专项 agent 检查         |
 | 架构一致性 | 人       | AI 代码是否遵循项目分层和模式          | CR 焦点                     |
@@ -78,7 +78,7 @@
 ### 立即可做（已有基础）
 
 1. CLAUDE.md + project-conventions 维护（已有）
-2. Prettier + .env 保护 hooks（已迁移到 `settings.json`）
+2. Oxfmt + .env 保护 hooks（已迁移到 `settings.json`）
 3. Typecheck + Lint + Test CI 流水线（已有）
 
 ### 短期推进（1-2 周）

@@ -14,8 +14,7 @@ packages/
 ├── shared-types/   # TS interfaces — the contract between web and api
 ├── recipe-schema/  # Zod schemas for LLM I/O parsing
 ├── scheduler/      # RCPSP List Scheduling algorithm (pure functions)
-├── sqlite-schema/  # SQLite DDL strings + row types
-└── eslint-config/  # Shared ESLint flat config
+└── sqlite-schema/  # SQLite DDL strings + row types
 ```
 
 **Core design rule**: business data lives only in the browser (SQLite Wasm + OPFS). The backend has no database, no ORM — it only authenticates, proxies LLM calls, and injects the DeepSeek API key.
@@ -33,7 +32,7 @@ pnpm build          # turbo run build
 pnpm typecheck      # turbo run typecheck
 
 # Lint all
-pnpm lint           # root ESLint config, including workspace packages
+pnpm lint           # root type-aware Oxlint config, including workspace packages
 
 # Test all
 pnpm test           # turbo run test
@@ -109,7 +108,7 @@ The scheduler is framework-agnostic: it takes structured recipe data and returns
 ## Code conventions
 
 - **EditorConfig**: 2-space indent, LF line endings, UTF-8, trailing whitespace trimmed (except markdown)
-- **ESLint**: flat config (eslint.config.js), shared base in `@smart-cooking/eslint-config`
+- **Oxlint + Oxfmt** use the root `.oxlintrc.json` and `.oxfmtrc.json`. See `docs/engineering-maintenance.md` for tool choices and exceptions.
 - **TypeScript**: strict mode, project references (`tsconfig.json` with `"references"`), `tsc -b` for incremental builds
 - **Testing**: Vitest across all packages (no Jest). Test files in `tests/` or `*.test.ts`.
 - **Imports**: workspace packages referenced as `"workspace:*"` in package.json, imported by their `@smart-cooking/*` name

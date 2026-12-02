@@ -8,15 +8,13 @@
     "build": "tsc -b",
     "typecheck": "tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo && tsc -p tsconfig.test.json",
     "test": "vitest run",
-    "lint": "eslint .",
+    "lint": "pnpm -w exec oxlint --type-aware packages/scheduler",
     "clean": "node ../../scripts/clean.mjs dist coverage"
   },
   "dependencies": {
     "@smart-cooking/shared-types": "workspace:*"
   },
   "devDependencies": {
-    "@smart-cooking/eslint-config": "workspace:*",
-    "eslint": "^9.17.0",
     "typescript": "^5.7.2",
     "vitest": "^2.1.0"
   }

@@ -1,0 +1,87 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "typescript", "react", "import"],
+  "categories": {
+    "correctness": "error"
+  },
+  "options": {
+    "typeAware": true,
+    "reportUnusedDisableDirectives": "error"
+  },
+  "env": {
+    "browser": false,
+    "node": false
+  },
+  "rules": {
+    "no-unused-vars": [
+      "error",
+      {
+        "argsIgnorePattern": "^_"
+      }
+    ],
+    "typescript/no-explicit-any": "warn"
+  },
+  "overrides": [
+    {
+      "files": ["apps/web/src/**/*.{ts,tsx}"],
+      "env": {
+        "browser": true
+      },
+      "rules": {
+        "typescript/no-floating-promises": "error",
+        "react/rules-of-hooks": "error",
+        "react/exhaustive-deps": "error",
+        "import/no-nodejs-modules": "error",
+        "no-restricted-globals": [
+          "error",
+          "process",
+          "Buffer",
+          "require",
+          "__dirname",
+          "__filename"
+        ]
+      }
+    },
+    {
+      "files": ["apps/web/src/**/*.test.{ts,tsx}", "apps/web/src/**/*.spec.{ts,tsx}"],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "import/no-nodejs-modules": "off",
+        "no-restricted-globals": "off"
+      }
+    },
+    {
+      "files": [
+        "apps/api/**",
+        "apps/web/*.config.*",
+        "apps/web/e2e/**",
+        "scripts/**",
+        "infra/deploy/**",
+        "packages/scheduler/tests/**",
+        "packages/scheduler/*.config.ts"
+      ],
+      "env": {
+        "node": true
+      },
+      "rules": {
+        "no-restricted-globals": ["error", "document", "window", "localStorage"]
+      }
+    }
+  ],
+  "ignorePatterns": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/coverage/**",
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "**/.turbo/**",
+    ".git/**",
+    ".superpowers/**",
+    ".worktrees/**",
+    ".playwright-mcp/**",
+    ".idea/**"
+  ]
+}

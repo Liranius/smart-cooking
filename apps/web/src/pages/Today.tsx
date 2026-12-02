@@ -147,7 +147,7 @@ export function TodayPage() {
         });
 
         // Remap dependsOn from real step IDs to tempIds
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        // oxlint-disable-next-line typescript/no-explicit-any
         for (const step of steps as any[]) {
           step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight: boolean }) => ({
             stepId: stepIdToTempId.get(dep.stepId) ?? dep.stepId,
@@ -347,7 +347,7 @@ export function TodayPage() {
             createdAt: Date.now(),
             updatedAt: Date.now(),
           },
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          // oxlint-disable-next-line typescript/no-explicit-any
           steps: r.steps.map((s: any) => ({
             id: s.tempId as StepId,
             recipeId: r.dishName as RecipeId,
@@ -483,7 +483,7 @@ export function TodayPage() {
 
       // Save steps
       const stepIdMap = new Map<string, StepId>();
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // oxlint-disable-next-line typescript/no-explicit-any
       const steps = saveRecipe.steps.map((s: any) => {
         const id = newStepId();
         stepIdMap.set(s.tempId, id);
@@ -519,9 +519,9 @@ export function TodayPage() {
     string,
     { description: string; recipeName: string; needsAttention: boolean }
   >();
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  // oxlint-disable-next-line typescript/no-explicit-any
   generatedRecipes.forEach((r: any) => {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // oxlint-disable-next-line typescript/no-explicit-any
     r.steps.forEach((s: any) => {
       const info = {
         description: s.description,

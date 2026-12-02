@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const {execSync}=require('child_process');const f=JSON.parse(process.env.CLAUDE_TOOL_INPUT).file_path;if(f)execSync('npx prettier --write '+f,{stdio:'inherit'})\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude-edit-hook.mjs\" format"
           }
         ]
       }
@@ -17,7 +17,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node -e \"const f=JSON.parse(process.env.CLAUDE_TOOL_INPUT).file_path;if(f&&(f.endsWith('.env')||f.includes('.env.'))){console.error('Blocked: .env files must not be edited directly');process.exit(1)}\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/claude-edit-hook.mjs\" protect-env"
           }
         ]
       }

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import * as fs from "fs";
 import * as path from "path";
-import * as Mustache from "mustache";
+import Mustache from "mustache";
 
 @Injectable()
 export class PromptService {

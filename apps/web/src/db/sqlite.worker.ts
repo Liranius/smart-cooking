@@ -78,9 +78,10 @@ function restore(sqlite: Sqlite, db: Database, data: Uint8Array) {
       db.exec("PRAGMA defer_foreign_keys=ON");
       for (const table of [...tables].reverse()) db.exec(`DELETE FROM "${table}"`);
       for (const table of tables) {
-        const columns = db
-          .selectObjects(`PRAGMA table_info("${table}")`)
-          .map((column) => `"${column.name}"`);
+        const columns = db.selectObjects(`PRAGMA table_info("${table}")`).map((column) => {
+          if (typeof column.name !== "string") throw new Error("Invalid schema column");
+          return `"${column.name.replaceAll('"', '""')}"`;
+        });
         const insert = `INSERT INTO "${table}" (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`;
         const select = `SELECT ${columns.map((col) => "src." + col).join(",")} FROM "${table}" AS src`;
         for (const row of backup.selectArrays(select)) db.exec(insert, { bind: row });

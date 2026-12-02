@@ -34,6 +34,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: bash scripts/check-node-range.sh "${{ steps.incompatible.outputs.bin }}"
       - run: bash scripts/check-nginx-apply.sh
+      - run: bash scripts/check-lint-rules.sh
       - run: pnpm --filter @smart-cooking/web exec playwright install --with-deps chromium
       - run: pnpm check:ci
       - name: Verify the API release archive
