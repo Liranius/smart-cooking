@@ -9,24 +9,35 @@ describe("error cases", () => {
 
   it("cycle detection: direct 2-step cycle", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "循环菜谱" });
-    const res = makeResource({ id: "res-r" as ResourceId, type: "other", amount: 1, name: "任意资源" });
+    const res = makeResource({
+      id: "res-r" as ResourceId,
+      type: "other",
+      amount: 1,
+      name: "任意资源",
+    });
 
     const s1 = makeStep({
-      id: "s1" as StepId, recipeId: recipe.id, durationSec: 60,
+      id: "s1" as StepId,
+      recipeId: recipe.id,
+      durationSec: 60,
       resources: [{ resourceId: res.id, count: 1 }],
-      dependsOn: [{ stepId: "s2" as StepId }],
+      dependsOn: [{ stepId: "s2" as StepId, tight: false }],
     });
     const s2 = makeStep({
-      id: "s2" as StepId, recipeId: recipe.id, durationSec: 60,
+      id: "s2" as StepId,
+      recipeId: recipe.id,
+      durationSec: 60,
       resources: [{ resourceId: res.id, count: 1 }],
-      dependsOn: [{ stepId: "s1" as StepId }],
+      dependsOn: [{ stepId: "s1" as StepId, tight: false }],
     });
 
-    expect(() => schedule({
-      recipes: [{ recipe, steps: [s1, s2] }],
-      resources: [res],
-      devices: [],
-    })).toThrow(SchedulerError);
+    expect(() =>
+      schedule({
+        recipes: [{ recipe, steps: [s1, s2] }],
+        resources: [res],
+        devices: [],
+      }),
+    ).toThrow(SchedulerError);
 
     try {
       schedule({
@@ -42,21 +53,30 @@ describe("error cases", () => {
 
   it("deadlock: step needs more than available capacity with nothing running", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "死锁菜谱" });
-    const stove = makeResource({ id: "res-stove" as ResourceId, type: "stove", amount: 1, name: "灶头" });
+    const stove = makeResource({
+      id: "res-stove" as ResourceId,
+      type: "stove",
+      amount: 1,
+      name: "灶头",
+    });
 
     // s1 needs 2 stoves but capacity=1 → caught by phase 3 STEP_RESOURCE_EXCEEDS_CAPACITY
     // (more informative than generic DEADLOCK; DEADLOCK in phase 5 is a safety net)
     const s1 = makeStep({
-      id: "s1" as StepId, recipeId: recipe.id, durationSec: 60,
+      id: "s1" as StepId,
+      recipeId: recipe.id,
+      durationSec: 60,
       resources: [{ resourceId: stove.id, count: 2 }],
       dependsOn: [],
     });
 
-    expect(() => schedule({
-      recipes: [{ recipe, steps: [s1] }],
-      resources: [stove],
-      devices: [],
-    })).toThrow(SchedulerError);
+    expect(() =>
+      schedule({
+        recipes: [{ recipe, steps: [s1] }],
+        resources: [stove],
+        devices: [],
+      }),
+    ).toThrow(SchedulerError);
 
     try {
       schedule({
@@ -72,10 +92,17 @@ describe("error cases", () => {
 
   it("missing resource in snapshot produces warning and step still schedules", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "缺资源菜谱" });
-    const existingRes = makeResource({ id: "res-exist" as ResourceId, type: "other", amount: 1, name: "存在" });
+    const existingRes = makeResource({
+      id: "res-exist" as ResourceId,
+      type: "other",
+      amount: 1,
+      name: "存在",
+    });
 
     const s1 = makeStep({
-      id: "s1" as StepId, recipeId: recipe.id, durationSec: 60,
+      id: "s1" as StepId,
+      recipeId: recipe.id,
+      durationSec: 60,
       resources: [
         { resourceId: "res-missing" as ResourceId, count: 1 },
         { resourceId: existingRes.id, count: 1 },

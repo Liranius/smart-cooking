@@ -32,20 +32,34 @@ https://www.liranius.com/smart-cooking/
 
 ## 快速开始（开发）
 
+开发和 CI 使用 `.node-version` 中的 Node 版本和 `package.json` 中固定的 pnpm 9.15.0。使用 fnm 时，在仓库根目录执行 `fnm install`、`fnm use`。如使用 Corepack 提供 pnpm，先执行 `corepack enable`。
+
 ```bash
-# 安装依赖
-pnpm install
-
-# 启动后端（端口 3001）
+# 在仓库根目录执行。Windows PowerShell 也支持 cp。
+pnpm install --frozen-lockfile
 cp apps/api/.env.example apps/api/.env
-# 编辑 apps/api/.env 填入真实值
-pnpm --filter @smart-cooking/api start:dev
-
-# 启动前端（端口 5173，代理 API 到 3001）
-pnpm --filter @smart-cooking/web dev
-
-# 访问 http://localhost:5173/smart-cooking/
+# 按示例填写 JWT_SECRET、OWNER_USERNAME、OWNER_PASSWORD_HASH 和 DEEPSEEK_API_KEY
+pnpm dev
 ```
+
+根命令先构建共享包，再启动 Nest 和 Vite。打开 `http://localhost:5173/smart-cooking/`，用 `http://127.0.0.1:3001/health` 检查 API，按 Ctrl+C 停止服务。API 从 `apps/api` 读取 `.env.local` 和 `.env`。修改共享包后重新运行 `pnpm build` 或重启根开发命令。
+
+## 工程检查
+
+在仓库根目录运行以下命令。安装 Chromium 后，检查和浏览器冒烟均可使用本地依赖与测试数据执行。
+
+| 命令 | 范围与行为 |
+| --- | --- |
+| `pnpm check` | 依次检查格式、Lint、类型，执行单测并构建。源码只读，缓存和产物写入各包的 `dist/`、`.turbo/` 等目录。 |
+| `pnpm format:check` / `pnpm format` | 按既有 Prettier 规则检查 / 改写源码与配置。Markdown（含 LLM 提示词）、锁文件和生成物沿用仓库的排除范围。 |
+| `pnpm lint` / `pnpm lint:fix` | 根 ESLint 配置覆盖应用、共享包和工程脚本。React 另查 Hooks 与未处理的 Promise。`lint:fix` 会修改可自动修复的问题。 |
+| `pnpm typecheck` / `pnpm test` | 检查应用、共享包及测试类型。Vitest 执行 API、调度算法和 Web 客户端用例。 |
+| `pnpm test:e2e` | 构建 Web，再启动专用预览服务，使用 Chromium 检查未登录用户能从部署子路径进入登录表单。测试模拟认证接口，端口 4173 需空闲。 |
+| `pnpm check:ci` | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。 |
+
+`pnpm hooks:install` 在当前仓库安装 Lefthook。提交前对整个工作目录运行只读的格式和 Lint 检查，错误会阻止提交，部分暂存的文件由开发者自行修复、暂存。GitHub Actions 对 `develop` 和 `main` 的推送及目标为这两个分支的 PR 运行 `check:ci`，浏览器失败时保留 trace。
+
+工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。本项目沿用 pnpm 9、Turborepo、Prettier 与共享 ESLint 配置，保留 NestJS 和 React 现有规则。工具链或共享契约变更后使用 `pnpm check:ci` 复核所有消费方。
 
 ## 项目结构
 

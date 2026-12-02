@@ -1,0 +1,18 @@
+{
+  "extends": ["//"],
+  "tasks": {
+    "dev": {
+      "passThroughEnv": [
+        "PORT",
+        "NODE_ENV",
+        "JWT_SECRET",
+        "OWNER_USERNAME",
+        "OWNER_PASSWORD_HASH",
+        "DEEPSEEK_API_KEY",
+        "COOKIE_DOMAIN",
+        "COOKIE_PATH",
+        "LOG_DIR"
+      ]
+    }
+  }
+}

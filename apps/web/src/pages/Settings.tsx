@@ -1,7 +1,15 @@
 import { useState, useEffect } from "react";
 import {
-  Sun, Moon, Monitor, Download, Upload, Database,
-  Cpu, CheckCircle, XCircle, Loader2,
+  Sun,
+  Moon,
+  Monitor,
+  Download,
+  Upload,
+  Database,
+  Cpu,
+  CheckCircle,
+  XCircle,
+  Loader2,
 } from "lucide-react";
 import { useThemeStore } from "@/stores/theme";
 import { useLlmSettings, useSaveLlmSettings } from "@/hooks/queries/useAppSettings";
@@ -105,14 +113,12 @@ export function SettingsPage() {
             <Cpu className="h-4 w-4" />
             LLM 配置
           </CardTitle>
-          <CardDescription>
-            选择 AI 服务提供商，用于菜谱生成。
-          </CardDescription>
+          <CardDescription>选择 AI 服务提供商，用于菜谱生成。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label>提供商</Label>
-            <Select value={provider} onChange={e => setProvider(e.target.value)}>
+            <Select value={provider} onChange={(e) => setProvider(e.target.value)}>
               <option value="deepseek">DeepSeek（默认）</option>
               <option value="openai">OpenAI</option>
               <option value="claude">Claude</option>
@@ -125,7 +131,7 @@ export function SettingsPage() {
               <Input
                 type="password"
                 value={apiKey}
-                onChange={e => setApiKey(e.target.value)}
+                onChange={(e) => setApiKey(e.target.value)}
                 placeholder={provider === "openai" ? "sk-..." : "sk-ant-..."}
               />
               <p className="text-xs text-muted-foreground">
@@ -138,8 +144,14 @@ export function SettingsPage() {
             <Label>模型（可选）</Label>
             <Input
               value={model}
-              onChange={e => setModel(e.target.value)}
-              placeholder={provider === "deepseek" ? "deepseek-chat" : provider === "openai" ? "gpt-4o-mini" : "claude-3-5-haiku-latest"}
+              onChange={(e) => setModel(e.target.value)}
+              placeholder={
+                provider === "deepseek"
+                  ? "deepseek-chat"
+                  : provider === "openai"
+                    ? "gpt-4o-mini"
+                    : "claude-3-5-haiku-latest"
+              }
             />
           </div>
 
@@ -147,7 +159,7 @@ export function SettingsPage() {
             <Label>Base URL（可选）</Label>
             <Input
               value={baseUrl}
-              onChange={e => setBaseUrl(e.target.value)}
+              onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="留空使用默认地址"
             />
           </div>
@@ -162,21 +174,42 @@ export function SettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            {theme === "light" ? <Sun className="h-4 w-4" /> : theme === "dark" ? <Moon className="h-4 w-4" /> : <Monitor className="h-4 w-4" />}
+            {theme === "light" ? (
+              <Sun className="h-4 w-4" />
+            ) : theme === "dark" ? (
+              <Moon className="h-4 w-4" />
+            ) : (
+              <Monitor className="h-4 w-4" />
+            )}
             外观
           </CardTitle>
           <CardDescription>切换亮色 / 暗色 / 跟随系统主题。</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex gap-2">
-            <Button variant={theme === "light" ? "default" : "outline"} size="sm" onClick={() => setTheme("light")}>
-              <Sun className="mr-2 h-4 w-4" />亮色
+            <Button
+              variant={theme === "light" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTheme("light")}
+            >
+              <Sun className="mr-2 h-4 w-4" />
+              亮色
             </Button>
-            <Button variant={theme === "dark" ? "default" : "outline"} size="sm" onClick={() => setTheme("dark")}>
-              <Moon className="mr-2 h-4 w-4" />暗色
+            <Button
+              variant={theme === "dark" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTheme("dark")}
+            >
+              <Moon className="mr-2 h-4 w-4" />
+              暗色
             </Button>
-            <Button variant={theme === "system" ? "default" : "outline"} size="sm" onClick={() => setTheme("system")}>
-              <Monitor className="mr-2 h-4 w-4" />跟随系统
+            <Button
+              variant={theme === "system" ? "default" : "outline"}
+              size="sm"
+              onClick={() => setTheme("system")}
+            >
+              <Monitor className="mr-2 h-4 w-4" />
+              跟随系统
             </Button>
           </div>
         </CardContent>
@@ -189,20 +222,25 @@ export function SettingsPage() {
             <Database className="h-4 w-4" />
             数据管理
           </CardTitle>
-          <CardDescription>
-            导出数据库为 SQLite 文件备份，或从备份文件恢复。
-          </CardDescription>
+          <CardDescription>导出数据库为 SQLite 文件备份，或从备份文件恢复。</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="flex gap-2">
             <Button variant="outline" onClick={handleExport}>
-              <Download className="mr-2 h-4 w-4" />导出数据库
+              <Download className="mr-2 h-4 w-4" />
+              导出数据库
             </Button>
             <label className="inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium ring-offset-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 border border-input bg-background hover:bg-accent hover:text-accent-foreground h-10 px-4 py-2 cursor-pointer">
               {importing ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />导入中...</>
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  导入中...
+                </>
               ) : (
-                <><Upload className="mr-2 h-4 w-4" />导入数据库</>
+                <>
+                  <Upload className="mr-2 h-4 w-4" />
+                  导入数据库
+                </>
               )}
               <input
                 type="file"
@@ -212,37 +250,38 @@ export function SettingsPage() {
               />
             </label>
           </div>
-          <p className="text-xs text-muted-foreground">
-            导入将覆盖现有数据，建议先导出备份。
-          </p>
+          <p className="text-xs text-muted-foreground">导入将覆盖现有数据，建议先导出备份。</p>
         </CardContent>
       </Card>
 
       {/* ── Health ── */}
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            后端状态
-          </CardTitle>
+          <CardTitle className="flex items-center gap-2">后端状态</CardTitle>
           <CardDescription>API 服务健康检查。</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex items-center gap-3">
             <Button variant="outline" size="sm" onClick={checkHealth} disabled={healthChecking}>
               {healthChecking ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />检查中...</>
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  检查中...
+                </>
               ) : (
                 "检查连接"
               )}
             </Button>
             {healthOk === true && (
               <Badge variant="default" className="gap-1">
-                <CheckCircle className="h-3 w-3" />在线
+                <CheckCircle className="h-3 w-3" />
+                在线
               </Badge>
             )}
             {healthOk === false && (
               <Badge variant="destructive" className="gap-1">
-                <XCircle className="h-3 w-3" />离线
+                <XCircle className="h-3 w-3" />
+                离线
               </Badge>
             )}
           </div>
@@ -257,15 +296,11 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
           <p>
-            Smart Cooking 是一个烹饪规划 PWA，使用 LLM 生成结构化菜谱，并通过
-            RCPSP 调度算法计算出总耗时最短的多菜烹饪工序。
+            Smart Cooking 是一个烹饪规划 PWA，使用 LLM 生成结构化菜谱，并通过 RCPSP
+            调度算法计算出总耗时最短的多菜烹饪工序。
           </p>
-          <p>
-            所有业务数据存储在浏览器端 SQLite（OPFS），后端仅作为 LLM 网关。
-          </p>
-          <p className="text-xs mt-3">
-            Built with React + Vite + NestJS + SQLite Wasm
-          </p>
+          <p>所有业务数据存储在浏览器端 SQLite（OPFS），后端仅作为 LLM 网关。</p>
+          <p className="text-xs mt-3">Built with React + Vite + NestJS + SQLite Wasm</p>
         </CardContent>
       </Card>
     </div>

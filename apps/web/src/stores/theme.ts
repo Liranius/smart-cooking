@@ -10,9 +10,7 @@ interface ThemeState {
 
 function getSystemTheme(): "light" | "dark" {
   if (typeof window === "undefined") return "light";
-  return window.matchMedia("(prefers-color-scheme: dark)").matches
-    ? "dark"
-    : "light";
+  return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
 function resolveTheme(theme: Theme): "light" | "dark" {
@@ -26,9 +24,9 @@ function applyTheme(resolved: "light" | "dark") {
   root.classList.add(resolved);
 }
 
-const stored = (typeof localStorage !== "undefined"
-  ? localStorage.getItem("sc-theme")
-  : null) as Theme | null;
+const stored = (
+  typeof localStorage !== "undefined" ? localStorage.getItem("sc-theme") : null
+) as Theme | null;
 const initialTheme: Theme = stored ?? "system";
 const initialResolved = resolveTheme(initialTheme);
 
@@ -50,12 +48,10 @@ export const useThemeStore = create<ThemeState>((set, _get) => ({
 
 // Listen for system theme changes
 if (typeof window !== "undefined") {
-  window
-    .matchMedia("(prefers-color-scheme: dark)")
-    .addEventListener("change", () => {
-      const { theme, setTheme } = useThemeStore.getState();
-      if (theme === "system") {
-        setTheme("system");
-      }
-    });
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    const { theme, setTheme } = useThemeStore.getState();
+    if (theme === "system") {
+      setTheme("system");
+    }
+  });
 }

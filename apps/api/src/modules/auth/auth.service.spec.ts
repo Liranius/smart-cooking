@@ -22,8 +22,8 @@ describe("AuthService", () => {
   it("throws when env vars are not configured", async () => {
     const service = makeService(() => undefined);
 
-    await expect(
-      service.validateUser("admin", "password"),
-    ).rejects.toThrow("OWNER_USERNAME or OWNER_PASSWORD_HASH not configured");
+    await expect(service.validateUser("admin", "password")).rejects.toThrow(
+      "OWNER_USERNAME or OWNER_PASSWORD_HASH not configured",
+    );
   });
 });

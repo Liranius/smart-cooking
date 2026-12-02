@@ -3,8 +3,24 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
-import { RefreshCw, Save, Check, X as XIcon, Pencil, Plus, Trash2, MessageSquarePlus } from "lucide-react";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import {
+  RefreshCw,
+  Save,
+  Check,
+  X as XIcon,
+  Pencil,
+  Plus,
+  Trash2,
+  MessageSquarePlus,
+} from "lucide-react";
 import { AddIngredientDialog } from "@/components/AddIngredientDialog";
 import type { ParseRecipeOutput, IngredientDraft } from "@smart-cooking/recipe-schema";
 import type { Ingredient } from "@smart-cooking/shared-types";
@@ -71,7 +87,8 @@ export function RecipeCard({
           <div className="flex gap-1">
             <div className="flex rounded-md border border-input overflow-hidden">
               <Button
-                size="sm" variant="ghost"
+                size="sm"
+                variant="ghost"
                 className="rounded-none border-0"
                 onClick={onRegenerate}
                 disabled={isRegenerating}
@@ -81,7 +98,8 @@ export function RecipeCard({
               </Button>
               <div className="w-px bg-border" />
               <Button
-                size="sm" variant="ghost"
+                size="sm"
+                variant="ghost"
                 className="rounded-none border-0 px-2"
                 onClick={() => {
                   setPrefsDraft(preferences);
@@ -147,28 +165,40 @@ export function RecipeCard({
                         min={1}
                         max={10000}
                         value={editAmount}
-                        onChange={e => setEditAmount(e.target.value)}
-                        onKeyDown={e => { if (e.key === "Enter") handleConfirmEditAmount(); if (e.key === "Escape") setEditingIngIdx(null); }}
+                        onChange={(e) => setEditAmount(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") handleConfirmEditAmount();
+                          if (e.key === "Escape") setEditingIngIdx(null);
+                        }}
                         onBlur={handleConfirmEditAmount}
                         className="h-5 w-16 px-1 text-xs text-foreground bg-background"
-                        onClick={e => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
                         autoFocus
                       />
                       <span>{ing.unit}</span>
                     </span>
                   ) : (
-                    <span>{ing.name} {ing.amount}{ing.unit}</span>
+                    <span>
+                      {ing.name} {ing.amount}
+                      {ing.unit}
+                    </span>
                   )}
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); handleStartEditAmount(i, ing.amount); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleStartEditAmount(i, ing.amount);
+                  }}
                   className="opacity-60 hover:opacity-100 transition-opacity rounded-full p-0.5 sm:p-0.5 min-w-[20px] min-h-[20px] flex items-center justify-center"
                   title="编辑用量"
                 >
                   <Pencil className="h-3 w-3" />
                 </button>
                 <button
-                  onClick={(e) => { e.stopPropagation(); onRemoveIngredient(i); }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onRemoveIngredient(i);
+                  }}
                   className="opacity-60 hover:opacity-100 transition-opacity rounded-full p-0.5 sm:p-0.5 min-w-[20px] min-h-[20px] flex items-center justify-center"
                   title="移除食材"
                 >
@@ -177,20 +207,17 @@ export function RecipeCard({
               </span>
             ))}
           </div>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="mt-2"
-            onClick={() => setOpenAddDialog(true)}
-          >
-            <Plus className="mr-1 h-3 w-3" />添加食材
+          <Button variant="ghost" size="sm" className="mt-2" onClick={() => setOpenAddDialog(true)}>
+            <Plus className="mr-1 h-3 w-3" />
+            添加食材
           </Button>
         </div>
 
         {/* Steps summary */}
         <div>
           <p className="text-xs font-medium text-muted-foreground mb-2">
-            步骤 ({recipe.steps.length} 步，总计 {recipe.steps.reduce((s, st) => s + st.durationSec, 0)} 秒)
+            步骤 ({recipe.steps.length} 步，总计{" "}
+            {recipe.steps.reduce((s, st) => s + st.durationSec, 0)} 秒)
           </p>
           <ol className="space-y-1 text-sm">
             {recipe.steps.map((step) => (
@@ -201,7 +228,9 @@ export function RecipeCard({
                 <span>
                   {step.description}
                   {step.needsAttention && (
-                    <Badge variant="secondary" className="ml-1 text-[10px] px-1 py-0">要人在</Badge>
+                    <Badge variant="secondary" className="ml-1 text-[10px] px-1 py-0">
+                      要人在
+                    </Badge>
                   )}
                 </span>
                 <span className="ml-auto text-xs text-muted-foreground whitespace-nowrap">
@@ -226,7 +255,7 @@ export function RecipeCard({
         <DialogHeader>
           <DialogTitle>修改意见</DialogTitle>
           <DialogDescription>
-            告诉 AI 你希望菜谱做什么改变，如"少放油"、"更辣一点"、"换一种做法"。
+            告诉 AI 你希望菜谱做什么改变，如“少放油”、“更辣一点”、“换一种做法”。
           </DialogDescription>
         </DialogHeader>
         <DialogContent>
@@ -234,7 +263,7 @@ export function RecipeCard({
             className="flex min-h-[80px] w-full rounded-lg border border-input bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             placeholder="少放油、多放辣椒、不要太咸…"
             value={prefsDraft}
-            onChange={e => setPrefsDraft(e.target.value)}
+            onChange={(e) => setPrefsDraft(e.target.value)}
             rows={3}
           />
         </DialogContent>

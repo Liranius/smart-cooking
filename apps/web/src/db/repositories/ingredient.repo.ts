@@ -1,13 +1,11 @@
 import { db } from "../client";
 import { rowToIngredient, newIngredientId } from "../mappers";
-import type {
-  Ingredient, IngredientId,
-} from "@smart-cooking/shared-types";
+import type { Ingredient, IngredientId } from "@smart-cooking/shared-types";
 import type { IngredientRow } from "@smart-cooking/sqlite-schema";
 
 export async function getAllIngredients(): Promise<Ingredient[]> {
   const rows = await db.query<IngredientRow>("SELECT * FROM ingredient ORDER BY created_at DESC");
-  return rows.map(r => rowToIngredient(r));
+  return rows.map((r) => rowToIngredient(r));
 }
 
 export async function getIngredientById(id: IngredientId): Promise<Ingredient | null> {
@@ -31,7 +29,12 @@ export async function upsertIngredient(
       "UPDATE ingredient SET default_unit = ?, category = ?, archived = ? WHERE id = ?",
       [ing.defaultUnit ?? null, ing.category, ing.archived ? 1 : 0, existing.id],
     );
-    return { ...existing, defaultUnit: ing.defaultUnit, category: ing.category, archived: ing.archived };
+    return {
+      ...existing,
+      defaultUnit: ing.defaultUnit,
+      category: ing.category,
+      archived: ing.archived,
+    };
   }
 
   const id = ing.id ?? newIngredientId();
@@ -41,7 +44,15 @@ export async function upsertIngredient(
      VALUES(?, ?, ?, ?, 0, ?, ?)`,
     [id, ing.name, ing.defaultUnit ?? null, ing.category, ing.archived ? 1 : 0, now],
   );
-  return { id, name: ing.name, defaultUnit: ing.defaultUnit, category: ing.category, usageCount: 0, archived: ing.archived, createdAt: now };
+  return {
+    id,
+    name: ing.name,
+    defaultUnit: ing.defaultUnit,
+    category: ing.category,
+    usageCount: 0,
+    archived: ing.archived,
+    createdAt: now,
+  };
 }
 
 export async function incrementUsage(id: IngredientId): Promise<void> {

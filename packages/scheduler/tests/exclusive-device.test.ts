@@ -8,26 +8,40 @@ describe("exclusive device", () => {
 
   it("combo microwave-oven cannot use microwave and oven simultaneously", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "微烤测试" });
-    const comboDevice = makeDevice({ id: "dev-combo" as DeviceId, name: "微烤一体机", exclusive: true });
+    const comboDevice = makeDevice({
+      id: "dev-combo" as DeviceId,
+      name: "微烤一体机",
+      exclusive: true,
+    });
 
     const microwaveRes = makeResource({
-      id: "res-mw" as ResourceId, name: "微波加热", type: "microwave",
-      amount: 1, deviceId: comboDevice.id,
+      id: "res-mw" as ResourceId,
+      name: "微波加热",
+      type: "microwave",
+      amount: 1,
+      deviceId: comboDevice.id,
     });
     const ovenRes = makeResource({
-      id: "res-oven" as ResourceId, name: "烤箱烘烤", type: "oven",
-      amount: 1, deviceId: comboDevice.id,
+      id: "res-oven" as ResourceId,
+      name: "烤箱烘烤",
+      type: "oven",
+      amount: 1,
+      deviceId: comboDevice.id,
     });
 
     // Step A uses microwave for 120s
     const sA = makeStep({
-      id: "sa" as StepId, recipeId: recipe.id, durationSec: 120,
+      id: "sa" as StepId,
+      recipeId: recipe.id,
+      durationSec: 120,
       resources: [{ resourceId: microwaveRes.id, count: 1 }],
       dependsOn: [],
     });
     // Step B uses oven for 60s — cannot run while microwave is active
     const sB = makeStep({
-      id: "sb" as StepId, recipeId: recipe.id, durationSec: 60,
+      id: "sb" as StepId,
+      recipeId: recipe.id,
+      durationSec: 60,
       resources: [{ resourceId: ovenRes.id, count: 1 }],
       dependsOn: [],
     });
@@ -49,20 +63,31 @@ describe("exclusive device", () => {
 
   it("same resource on exclusive device can be used up to amount limit", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "双微波测试" });
-    const comboDevice = makeDevice({ id: "dev-combo" as DeviceId, name: "微烤一体机", exclusive: true });
+    const comboDevice = makeDevice({
+      id: "dev-combo" as DeviceId,
+      name: "微烤一体机",
+      exclusive: true,
+    });
 
     const microwaveRes = makeResource({
-      id: "res-mw" as ResourceId, name: "微波加热", type: "microwave",
-      amount: 2, deviceId: comboDevice.id,
+      id: "res-mw" as ResourceId,
+      name: "微波加热",
+      type: "microwave",
+      amount: 2,
+      deviceId: comboDevice.id,
     });
 
     const sA = makeStep({
-      id: "sa" as StepId, recipeId: recipe.id, durationSec: 100,
+      id: "sa" as StepId,
+      recipeId: recipe.id,
+      durationSec: 100,
       resources: [{ resourceId: microwaveRes.id, count: 1 }],
       dependsOn: [],
     });
     const sB = makeStep({
-      id: "sb" as StepId, recipeId: recipe.id, durationSec: 80,
+      id: "sb" as StepId,
+      recipeId: recipe.id,
+      durationSec: 80,
       resources: [{ resourceId: microwaveRes.id, count: 1 }],
       dependsOn: [],
     });

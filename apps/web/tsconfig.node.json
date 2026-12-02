@@ -5,8 +5,9 @@
     "moduleResolution": "bundler",
     "allowSyntheticDefaultImports": true,
     "strict": true,
-    "composite": true,
+    "noEmit": true,
+    "types": ["node"],
     "skipLibCheck": true
   },
-  "include": ["vite.config.ts"]
+  "include": ["*.config.ts", "e2e"]
 }

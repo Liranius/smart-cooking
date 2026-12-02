@@ -66,14 +66,8 @@ export class AuthController {
   })
   @ApiResponse({ status: 200, description: "登录成功" })
   @ApiResponse({ status: 401, description: "用户名或密码错误" })
-  async login(
-    @Body() body: LoginRequest,
-    @Res({ passthrough: true }) response: Response,
-  ) {
-    const user = await this.authService.validateUser(
-      body.username,
-      body.password,
-    );
+  async login(@Body() body: LoginRequest, @Res({ passthrough: true }) response: Response) {
+    const user = await this.authService.validateUser(body.username, body.password);
     if (!user) {
       throw new UnauthorizedException({
         code: "AUTH_INVALID_CREDENTIALS",

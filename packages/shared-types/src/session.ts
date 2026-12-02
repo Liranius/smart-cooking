@@ -23,7 +23,7 @@ export interface CookingSession {
   status: SessionStatus;
   notes?: string;
   immutable: boolean;
-  resourcesSnapshot: ResourceSnapshot;  // 创建时深拷贝
+  resourcesSnapshot: ResourceSnapshot; // 创建时深拷贝
   recipeIds: RecipeId[];
   schedule: ScheduledStep[];
   totalDurationSec: number;

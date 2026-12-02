@@ -12,7 +12,6 @@ export const base = [
       "@typescript-eslint/no-explicit-any": "warn",
     },
   },
-  { ignores: ["dist", "node_modules", "coverage", "**/*.cjs"] },
 ];
 
 export const reactPreset = [

@@ -83,10 +83,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
         code: "INTERNAL_ERROR",
         message: exception.message,
       };
-      this.logger.error(
-        `Unhandled error: ${exception.message}`,
-        exception.stack,
-      );
+      this.logger.error(`Unhandled error: ${exception.message}`, exception.stack);
     }
     // Unknown → 500
     else {
@@ -97,9 +94,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
       };
     }
 
-    this.logger.warn(
-      `${request.method} ${request.url} → ${status} ${body.code}`,
-    );
+    this.logger.warn(`${request.method} ${request.url} → ${status} ${body.code}`);
 
     response.status(status).json(body);
   }
@@ -127,11 +122,7 @@ export class GlobalExceptionFilter implements ExceptionFilter {
 function isAbortError(err: unknown): boolean {
   if (err instanceof DOMException && err.name === "AbortError") return true;
   if (err instanceof Error && err.name === "AbortError") return true;
-  if (
-    err instanceof Error &&
-    "code" in err &&
-    (err as NodeJS.ErrnoException).code === "ABORT_ERR"
-  )
+  if (err instanceof Error && "code" in err && (err as NodeJS.ErrnoException).code === "ABORT_ERR")
     return true;
   return false;
 }

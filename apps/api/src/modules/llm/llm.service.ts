@@ -73,10 +73,7 @@ export class LlmService {
                   message: i.message,
                 })),
               );
-              userPrompt = this.promptService.appendRetryErrors(
-                userPrompt,
-                errorList,
-              );
+              userPrompt = this.promptService.appendRetryErrors(userPrompt, errorList);
               continue;
             }
             throw new LlmValidationError(
@@ -116,11 +113,7 @@ export class LlmService {
 
     let userPrompt = `[req: ${reqId}]\n${this.promptService.renderRefineUser({
       originalRecipeJson: JSON.stringify(parsed.originalRecipe, null, 2),
-      adjustedIngredientsJson: JSON.stringify(
-        parsed.adjustedIngredients,
-        null,
-        2,
-      ),
+      adjustedIngredientsJson: JSON.stringify(parsed.adjustedIngredients, null, 2),
       preferences: parsed.preferences,
       availableResources: parsed.availableResources,
     })}`;
@@ -158,10 +151,7 @@ export class LlmService {
                   message: i.message,
                 })),
               );
-              userPrompt = this.promptService.appendRetryErrors(
-                userPrompt,
-                errorList,
-              );
+              userPrompt = this.promptService.appendRetryErrors(userPrompt, errorList);
               continue;
             }
             throw new LlmValidationError(

@@ -2,12 +2,7 @@ import { z } from "zod";
 import type { LlmConfig } from "@smart-cooking/shared-types";
 
 // 共享子结构
-export {
-  ResourceForLlm,
-  StepResourceDraft,
-  StepDraft,
-  IngredientDraft,
-} from "./shared.js";
+export { ResourceForLlm, StepResourceDraft, StepDraft, IngredientDraft } from "./shared.js";
 export type {
   ResourceForLlm as ResourceForLlmType,
   StepResourceDraft as StepResourceDraftType,
@@ -31,10 +26,7 @@ export type { RefineRecipeOutput as RefineRecipeOutputType } from "./refine-outp
 export class LlmValidationError extends Error {
   readonly zodErrors: z.ZodIssue[];
 
-  constructor(
-    message: string,
-    zodErrors: z.ZodIssue[],
-  ) {
+  constructor(message: string, zodErrors: z.ZodIssue[]) {
     super(message);
     this.name = "LlmValidationError";
     this.zodErrors = zodErrors;
@@ -48,8 +40,8 @@ export class LlmValidationError extends Error {
  * - `LlmCallOptions` — 描述本次调用的策略 (重试次数等)
  */
 export interface LlmCallOptions {
-  maxRetries?: number;       // 默认 1
-  temperature?: number;      // 覆盖默认 temperature
+  maxRetries?: number; // 默认 1
+  temperature?: number; // 覆盖默认 temperature
 }
 
 /** 后端 LlmModule 的统一接口 */

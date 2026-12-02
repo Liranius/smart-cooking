@@ -125,9 +125,7 @@ export function Layout() {
             className={({ isActive }) =>
               cn(
                 "flex flex-col items-center gap-0.5 py-1.5 px-2 text-[10px]",
-                isActive
-                  ? "text-primary"
-                  : "text-muted-foreground",
+                isActive ? "text-primary" : "text-muted-foreground",
               )
             }
           >

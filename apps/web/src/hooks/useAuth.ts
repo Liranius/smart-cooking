@@ -12,7 +12,7 @@ export function useAuth() {
 
   useEffect(() => {
     if (loading && !user) {
-      checkAuth();
+      void checkAuth();
     }
   }, [loading, user, checkAuth]);
 

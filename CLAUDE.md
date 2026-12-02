@@ -24,7 +24,7 @@ packages/
 
 ```bash
 # Install
-pnpm install
+pnpm install --frozen-lockfile
 
 # Build all packages (required before typecheck/lint/test in dependent packages)
 pnpm build          # turbo run build
@@ -33,10 +33,14 @@ pnpm build          # turbo run build
 pnpm typecheck      # turbo run typecheck
 
 # Lint all
-pnpm lint           # turbo run lint
+pnpm lint           # root ESLint config, including workspace packages
 
 # Test all
 pnpm test           # turbo run test
+
+# Full CI check, including production-preview browser smoke
+# First install Chromium as described in README.md.
+pnpm check:ci
 
 # Run a single package command
 pnpm --filter @smart-cooking/scheduler test
@@ -69,7 +73,7 @@ apps/api/src/
     └── recipe/          # POST /recipes/parse, POST /recipes/refine
 ```
 
-- Auth is single-user: credentials stored in env vars (`AUTH_USERNAME`, `AUTH_PASSWORD_HASH`), no registration flow.
+- Auth is single-user: credentials stored in env vars (`OWNER_USERNAME`, `OWNER_PASSWORD_HASH`), no registration flow.
 - LLM module uses `openai` SDK in compatible mode for DeepSeek/OpenAI, and `@anthropic-ai/sdk` for Claude.
 - Swagger UI mounts at `/docs` only in non-production.
 - The API is **CommonJS** (`"type": "commonjs"`) — the only CJS package in the repo. Import with `import` syntax (NestJS handles the transpilation), but don't use top-level `await`.

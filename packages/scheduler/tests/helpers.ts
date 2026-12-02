@@ -1,5 +1,12 @@
 import type {
-  Recipe, Step, Resource, Device, RecipeId, StepId, ResourceId, DeviceId,
+  Recipe,
+  Step,
+  Resource,
+  Device,
+  RecipeId,
+  StepId,
+  ResourceId,
+  DeviceId,
 } from "@smart-cooking/shared-types";
 
 let _idCounter = 0;
@@ -7,7 +14,9 @@ function uid(prefix: string): string {
   return `${prefix}-${++_idCounter}`;
 }
 
-export function resetIdCounter(): void { _idCounter = 0; }
+export function resetIdCounter(): void {
+  _idCounter = 0;
+}
 
 export function makeRecipe(overrides: Partial<Recipe> = {}): Recipe {
   return {

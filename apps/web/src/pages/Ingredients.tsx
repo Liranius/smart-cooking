@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { ShoppingBasket, Plus, Trash2 } from "lucide-react";
 import {
-  useIngredients, useUpsertIngredient, useBatchDeleteIngredients,
+  useIngredients,
+  useUpsertIngredient,
+  useBatchDeleteIngredients,
 } from "@/hooks/queries/useIngredients";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -9,16 +11,36 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { useToast } from "@/components/Toast";
 import type { IngredientId, IngredientCategory } from "@smart-cooking/shared-types";
 
 const CATEGORY_LABELS: Record<IngredientCategory, string> = {
-  vegetable: "蔬菜", meat: "肉类", seafood: "海鲜", grain: "谷物",
-  seasoning: "调料", dairy: "乳制品", fruit: "水果", other: "其他",
+  vegetable: "蔬菜",
+  meat: "肉类",
+  seafood: "海鲜",
+  grain: "谷物",
+  seasoning: "调料",
+  dairy: "乳制品",
+  fruit: "水果",
+  other: "其他",
 };
 const CATEGORIES: IngredientCategory[] = [
-  "vegetable", "meat", "seafood", "grain", "seasoning", "dairy", "fruit", "other",
+  "vegetable",
+  "meat",
+  "seafood",
+  "grain",
+  "seasoning",
+  "dairy",
+  "fruit",
+  "other",
 ];
 
 export function IngredientsPage() {
@@ -31,16 +53,20 @@ export function IngredientsPage() {
   const [selected, setSelected] = useState<Set<IngredientId>>(new Set());
   const [confirmArchive, setConfirmArchive] = useState(false);
   const [dialog, setDialog] = useState(false);
-  const [form, setForm] = useState({ name: "", category: "other" as IngredientCategory, defaultUnit: "" });
+  const [form, setForm] = useState({
+    name: "",
+    category: "other" as IngredientCategory,
+    defaultUnit: "",
+  });
 
-  const filtered = category === "all"
-    ? ingredients
-    : ingredients.filter(i => i.category === category);
+  const filtered =
+    category === "all" ? ingredients : ingredients.filter((i) => i.category === category);
 
   const toggleSelect = (id: IngredientId) => {
-    setSelected(prev => {
+    setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -76,26 +102,26 @@ export function IngredientsPage() {
         <div className="flex gap-2">
           {selected.size > 0 && (
             <Button variant="destructive" size="sm" onClick={() => setConfirmArchive(true)}>
-              <Trash2 className="mr-1 h-4 w-4" />归档 ({selected.size})
+              <Trash2 className="mr-1 h-4 w-4" />
+              归档 ({selected.size})
             </Button>
           )}
           <Button size="sm" onClick={() => setDialog(true)}>
-            <Plus className="mr-1 h-4 w-4" />添加食材
+            <Plus className="mr-1 h-4 w-4" />
+            添加食材
           </Button>
         </div>
       </div>
 
       {/* Category filter */}
       <div className="flex flex-wrap gap-1.5">
-        <button
-          onClick={() => setCategory("all")}
-        >
+        <button onClick={() => setCategory("all")}>
           <Badge variant={category === "all" ? "default" : "outline"} className="cursor-pointer">
             全部 ({ingredients.length})
           </Badge>
         </button>
-        {CATEGORIES.map(c => {
-          const count = ingredients.filter(i => i.category === c).length;
+        {CATEGORIES.map((c) => {
+          const count = ingredients.filter((i) => i.category === c).length;
           if (count === 0) return null;
           return (
             <button key={c} onClick={() => setCategory(c)}>
@@ -111,12 +137,14 @@ export function IngredientsPage() {
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <ShoppingBasket className="mx-auto h-8 w-8 mb-2 opacity-50" />
-            <p>{category !== "all" ? "该分类暂无食材" : "暂无食材。生成的菜谱中的食材会自动收录。"}</p>
+            <p>
+              {category !== "all" ? "该分类暂无食材" : "暂无食材。生成的菜谱中的食材会自动收录。"}
+            </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-1">
-          {filtered.map(i => (
+          {filtered.map((i) => (
             <div
               key={i.id}
               className={`flex items-center gap-3 rounded-lg border px-3 py-2 transition-colors ${
@@ -129,7 +157,7 @@ export function IngredientsPage() {
                 checked={selected.has(i.id)}
                 onChange={() => toggleSelect(i.id)}
                 className="h-4 w-4 shrink-0"
-                onClick={e => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
               />
               <div className="flex-1 min-w-0">
                 <span className="font-medium text-sm">{i.name}</span>
@@ -137,7 +165,9 @@ export function IngredientsPage() {
                   <span className="text-xs text-muted-foreground ml-1">({i.defaultUnit})</span>
                 )}
               </div>
-              <Badge variant="outline" className="text-xs">{CATEGORY_LABELS[i.category]}</Badge>
+              <Badge variant="outline" className="text-xs">
+                {CATEGORY_LABELS[i.category]}
+              </Badge>
               <span className="text-xs text-muted-foreground">用过 {i.usageCount} 次</span>
             </div>
           ))}
@@ -154,8 +184,14 @@ export function IngredientsPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmArchive(false)}>取消</Button>
-            <Button variant="destructive" onClick={handleBatchDelete} disabled={batchDelete.isPending}>
+            <Button variant="outline" onClick={() => setConfirmArchive(false)}>
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleBatchDelete}
+              disabled={batchDelete.isPending}
+            >
               {batchDelete.isPending ? "归档中..." : "确认归档"}
             </Button>
           </DialogFooter>
@@ -173,30 +209,48 @@ export function IngredientsPage() {
             <div className="space-y-4 mt-4">
               <div className="space-y-2">
                 <Label htmlFor="ing-name">名称</Label>
-                <Input id="ing-name" required value={form.name}
-                  onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
-                  placeholder="例如：五花肉" />
+                <Input
+                  id="ing-name"
+                  required
+                  value={form.name}
+                  onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))}
+                  placeholder="例如：五花肉"
+                />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ing-cat">分类</Label>
-                <Select id="ing-cat" value={form.category}
-                  onChange={e => setForm(p => ({ ...p, category: e.target.value as IngredientCategory }))}>
-                  {CATEGORIES.map(c => (
-                    <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                <Select
+                  id="ing-cat"
+                  value={form.category}
+                  onChange={(e) =>
+                    setForm((p) => ({ ...p, category: e.target.value as IngredientCategory }))
+                  }
+                >
+                  {CATEGORIES.map((c) => (
+                    <option key={c} value={c}>
+                      {CATEGORY_LABELS[c]}
+                    </option>
                   ))}
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="ing-unit">默认单位（可选）</Label>
-                <Input id="ing-unit" value={form.defaultUnit}
-                  onChange={e => setForm(p => ({ ...p, defaultUnit: e.target.value }))}
-                  placeholder="例如：克" />
+                <Input
+                  id="ing-unit"
+                  value={form.defaultUnit}
+                  onChange={(e) => setForm((p) => ({ ...p, defaultUnit: e.target.value }))}
+                  placeholder="例如：克"
+                />
               </div>
             </div>
           </DialogContent>
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => setDialog(false)}>取消</Button>
-            <Button type="submit" disabled={upsertIngredient.isPending}>添加</Button>
+            <Button type="button" variant="outline" onClick={() => setDialog(false)}>
+              取消
+            </Button>
+            <Button type="submit" disabled={upsertIngredient.isPending}>
+              添加
+            </Button>
           </DialogFooter>
         </form>
       </Dialog>

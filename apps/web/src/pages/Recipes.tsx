@@ -1,12 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { BookOpen, Search, Trash2, Eye, ArrowRight } from "lucide-react";
-import { useRecipes, useRecipeWithDetails, useBatchDeleteRecipes } from "@/hooks/queries/useRecipes";
+import {
+  useRecipes,
+  useRecipeWithDetails,
+  useBatchDeleteRecipes,
+} from "@/hooks/queries/useRecipes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { useToast } from "@/components/Toast";
 import type { RecipeId } from "@smart-cooking/shared-types";
 
@@ -21,15 +32,17 @@ export function RecipesPage() {
   const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
   const [detailId, setDetailId] = useState<RecipeId | null>(null);
 
-  const filtered = recipes.filter(r =>
-    r.name.toLowerCase().includes(search.toLowerCase()) ||
-    r.dishName.toLowerCase().includes(search.toLowerCase()),
+  const filtered = recipes.filter(
+    (r) =>
+      r.name.toLowerCase().includes(search.toLowerCase()) ||
+      r.dishName.toLowerCase().includes(search.toLowerCase()),
   );
 
   const toggleSelect = (id: RecipeId) => {
-    setSelected(prev => {
+    setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -61,13 +74,14 @@ export function RecipesPage() {
           <Input
             placeholder="搜索菜谱名称..."
             value={search}
-            onChange={e => setSearch(e.target.value)}
+            onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
           />
         </div>
         {selected.size > 0 && (
           <Button variant="destructive" size="sm" onClick={() => setConfirmBatchDelete(true)}>
-            <Trash2 className="mr-1 h-4 w-4" />删除 ({selected.size})
+            <Trash2 className="mr-1 h-4 w-4" />
+            删除 ({selected.size})
           </Button>
         )}
       </div>
@@ -76,12 +90,14 @@ export function RecipesPage() {
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">
             <BookOpen className="mx-auto h-8 w-8 mb-2 opacity-50" />
-            <p>{search ? "没有匹配的菜谱" : "暂无菜谱。在「今日烹饪」中生成的菜谱可保存到此处。"}</p>
+            <p>
+              {search ? "没有匹配的菜谱" : "暂无菜谱。在「今日烹饪」中生成的菜谱可保存到此处。"}
+            </p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-2">
-          {filtered.map(r => (
+          {filtered.map((r) => (
             <div
               key={r.id}
               className={`flex items-center gap-3 rounded-lg border px-4 py-3 transition-colors ${
@@ -94,7 +110,7 @@ export function RecipesPage() {
                 checked={selected.has(r.id)}
                 onChange={() => toggleSelect(r.id)}
                 className="h-4 w-4 shrink-0"
-                onClick={e => e.stopPropagation()}
+                onClick={(e) => e.stopPropagation()}
               />
               <div className="flex-1 min-w-0">
                 <p className="font-medium truncate">{r.name}</p>
@@ -104,10 +120,24 @@ export function RecipesPage() {
                 </p>
               </div>
               <div className="flex items-center gap-1 shrink-0">
-                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailId(r.id); }}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setDetailId(r.id);
+                  }}
+                >
                   <Eye className="h-4 w-4" />
                 </Button>
-                <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); handleImportToToday(r.id); }}>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleImportToToday(r.id);
+                  }}
+                >
                   <ArrowRight className="h-4 w-4" />
                 </Button>
               </div>
@@ -125,8 +155,14 @@ export function RecipesPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmBatchDelete(false)}>取消</Button>
-            <Button variant="destructive" onClick={handleBatchDelete} disabled={batchDelete.isPending}>
+            <Button variant="outline" onClick={() => setConfirmBatchDelete(false)}>
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleBatchDelete}
+              disabled={batchDelete.isPending}
+            >
               {batchDelete.isPending ? "删除中..." : "确认删除"}
             </Button>
           </DialogFooter>
@@ -167,7 +203,8 @@ function RecipeDetailDialog({ id, onClose }: { id: RecipeId; onClose: () => void
               <div className="flex flex-wrap gap-1">
                 {recipe.ingredients.map((ri, i) => (
                   <Badge key={i} variant="outline">
-                    {ri.ingredient.name} {ri.amount}{ri.unit}
+                    {ri.ingredient.name} {ri.amount}
+                    {ri.unit}
                   </Badge>
                 ))}
               </div>
@@ -177,7 +214,7 @@ function RecipeDetailDialog({ id, onClose }: { id: RecipeId; onClose: () => void
                 步骤 ({recipe.steps.length})
               </p>
               <ol className="space-y-1 text-sm">
-                {recipe.steps.map(s => (
+                {recipe.steps.map((s) => (
                   <li key={s.id} className="flex gap-2">
                     <span className="text-muted-foreground">{s.orderIndex + 1}.</span>
                     <span>{s.description}</span>
@@ -189,7 +226,9 @@ function RecipeDetailDialog({ id, onClose }: { id: RecipeId; onClose: () => void
         ) : null}
       </DialogContent>
       <DialogFooter>
-        <Button variant="outline" onClick={onClose}>关闭</Button>
+        <Button variant="outline" onClick={onClose}>
+          关闭
+        </Button>
       </DialogFooter>
     </Dialog>
   );

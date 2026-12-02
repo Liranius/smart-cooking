@@ -4,11 +4,17 @@ import {
   rowToRecipeIngredient,
   rowToStep,
   rowToStepResource,
-  newRecipeId, newStepId,
+  newRecipeId,
+  newStepId,
 } from "../mappers";
 import type {
-  Recipe, RecipeId, RecipeWithDetails, RecipeIngredient,
-  Step, StepId, Ingredient,
+  Recipe,
+  RecipeId,
+  RecipeWithDetails,
+  RecipeIngredient,
+  Step,
+  StepId,
+  Ingredient,
 } from "@smart-cooking/shared-types";
 import type { RecipeRow, StepRow, StepResourceRow } from "@smart-cooking/sqlite-schema";
 
@@ -16,7 +22,7 @@ import type { RecipeRow, StepRow, StepResourceRow } from "@smart-cooking/sqlite-
 
 export async function getAllRecipes(): Promise<Recipe[]> {
   const rows = await db.query<RecipeRow>("SELECT * FROM recipe ORDER BY created_at DESC");
-  return rows.map(r => rowToRecipe(r));
+  return rows.map((r) => rowToRecipe(r));
 }
 
 export async function getRecipeById(id: RecipeId): Promise<Recipe | null> {
@@ -44,7 +50,16 @@ export async function insertRecipe(
      VALUES(?, ?, ?, ?, ?, 1, ?, ?)`,
     [id, recipe.name, recipe.dishName, recipe.description ?? null, recipe.servings, now, now],
   );
-  return { id, name: recipe.name, dishName: recipe.dishName, description: recipe.description, servings: recipe.servings, immutable: true, createdAt: now, updatedAt: now };
+  return {
+    id,
+    name: recipe.name,
+    dishName: recipe.dishName,
+    description: recipe.description,
+    servings: recipe.servings,
+    immutable: true,
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 export async function deleteRecipe(id: RecipeId): Promise<void> {
@@ -54,15 +69,14 @@ export async function deleteRecipe(id: RecipeId): Promise<void> {
 export async function batchDeleteRecipes(ids: RecipeId[]): Promise<void> {
   if (ids.length === 0) return;
   const placeholders = ids.map(() => "?").join(",");
-  await db.exec(
-    `DELETE FROM recipe WHERE id IN (${placeholders})`,
-    ids,
-  );
+  await db.exec(`DELETE FROM recipe WHERE id IN (${placeholders})`, ids);
 }
 
 // ── RecipeIngredients ──
 
-export async function getRecipeIngredients(recipeId: RecipeId): Promise<(RecipeIngredient & { ingredient: Ingredient })[]> {
+export async function getRecipeIngredients(
+  recipeId: RecipeId,
+): Promise<(RecipeIngredient & { ingredient: Ingredient })[]> {
   const rows = await db.query<Record<string, unknown>>(
     `SELECT ri.*, i.name as ing_name, i.default_unit as ing_default_unit,
             i.category as ing_category, i.usage_count as ing_usage_count,
@@ -72,7 +86,7 @@ export async function getRecipeIngredients(recipeId: RecipeId): Promise<(RecipeI
      WHERE ri.recipe_id = ?`,
     [recipeId],
   );
-  return rows.map(r => {
+  return rows.map((r) => {
     const ri = rowToRecipeIngredient({
       recipe_id: r.recipe_id as string,
       ingredient_id: r.ingredient_id as string,
@@ -93,7 +107,10 @@ export async function getRecipeIngredients(recipeId: RecipeId): Promise<(RecipeI
   });
 }
 
-export async function insertRecipeIngredients(recipeId: RecipeId, items: RecipeIngredient[]): Promise<void> {
+export async function insertRecipeIngredients(
+  recipeId: RecipeId,
+  items: RecipeIngredient[],
+): Promise<void> {
   for (const item of items) {
     await db.exec(
       "INSERT INTO recipe_ingredient(recipe_id, ingredient_id, amount, unit, optional) VALUES(?, ?, ?, ?, ?)",
@@ -105,23 +122,34 @@ export async function insertRecipeIngredients(recipeId: RecipeId, items: RecipeI
 // ── Steps ──
 
 export async function getRecipeSteps(recipeId: RecipeId): Promise<Step[]> {
-  const stepRows = await db.query<StepRow>("SELECT * FROM step WHERE recipe_id = ? ORDER BY order_index", [recipeId]);
-  const steps = await Promise.all(stepRows.map(async (sr) => {
-    const step = rowToStep(sr);
+  const stepRows = await db.query<StepRow>(
+    "SELECT * FROM step WHERE recipe_id = ? ORDER BY order_index",
+    [recipeId],
+  );
+  const steps = await Promise.all(
+    stepRows.map(async (sr) => {
+      const step = rowToStep(sr);
 
-    // Load resources for this step
-    const resRows = await db.query<StepResourceRow>("SELECT * FROM step_resource WHERE step_id = ?", [step.id]);
-    step.resources = resRows.map(rr => rowToStepResource(rr));
+      // Load resources for this step
+      const resRows = await db.query<StepResourceRow>(
+        "SELECT * FROM step_resource WHERE step_id = ?",
+        [step.id],
+      );
+      step.resources = resRows.map((rr) => rowToStepResource(rr));
 
-    // Load dependencies
-    const depRows = await db.query<Record<string, unknown>>("SELECT * FROM step_dependency WHERE step_id = ?", [step.id]);
-    step.dependsOn = depRows.map(dr => ({
-      stepId: dr.depends_on as StepId,
-      tight: (dr.tight as number) === 1,
-    }));
+      // Load dependencies
+      const depRows = await db.query<Record<string, unknown>>(
+        "SELECT * FROM step_dependency WHERE step_id = ?",
+        [step.id],
+      );
+      step.dependsOn = depRows.map((dr) => ({
+        stepId: dr.depends_on as StepId,
+        tight: (dr.tight as number) === 1,
+      }));
 
-    return step;
-  }));
+      return step;
+    }),
+  );
   return steps;
 }
 
@@ -131,21 +159,30 @@ export async function insertSteps(recipeId: RecipeId, steps: Step[]): Promise<vo
     await db.exec(
       `INSERT INTO step(id, recipe_id, order_index, description, duration_sec, needs_attention)
        VALUES(?, ?, ?, ?, ?, ?)`,
-      [id, recipeId, step.orderIndex, step.description, step.durationSec, step.needsAttention ? 1 : 0],
+      [
+        id,
+        recipeId,
+        step.orderIndex,
+        step.description,
+        step.durationSec,
+        step.needsAttention ? 1 : 0,
+      ],
     );
 
     for (const ref of step.resources) {
-      await db.exec(
-        "INSERT INTO step_resource(step_id, resource_id, count) VALUES(?, ?, ?)",
-        [id, ref.resourceId, ref.count],
-      );
+      await db.exec("INSERT INTO step_resource(step_id, resource_id, count) VALUES(?, ?, ?)", [
+        id,
+        ref.resourceId,
+        ref.count,
+      ]);
     }
 
     for (const dep of step.dependsOn) {
-      await db.exec(
-        "INSERT INTO step_dependency(step_id, depends_on, tight) VALUES(?, ?, ?)",
-        [id, dep.stepId, dep.tight ? 1 : 0],
-      );
+      await db.exec("INSERT INTO step_dependency(step_id, depends_on, tight) VALUES(?, ?, ?)", [
+        id,
+        dep.stepId,
+        dep.tight ? 1 : 0,
+      ]);
     }
   }
 }

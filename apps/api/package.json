@@ -4,13 +4,14 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "start:dev": "del .\\tsconfig.build.tsbuildinfo & nest start --watch",
+    "dev": "nest start --watch",
+    "start:dev": "pnpm dev",
     "start:prod": "node dist/main.js",
     "build": "nest build",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "vitest run",
-    "clean": "rm -rf dist node_modules"
+    "clean": "node ../../scripts/clean.mjs dist node_modules"
   },
   "dependencies": {
     "@smart-cooking/recipe-schema": "workspace:*",

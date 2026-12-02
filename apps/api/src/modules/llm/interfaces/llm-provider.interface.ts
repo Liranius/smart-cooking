@@ -12,9 +12,5 @@ export interface LlmGenerateOptions {
 export interface LlmProvider {
   readonly name: LlmProviderName;
   /** 返回原始 JSON 字符串 */
-  generate(
-    systemPrompt: string,
-    userPrompt: string,
-    opts: LlmGenerateOptions,
-  ): Promise<string>;
+  generate(systemPrompt: string, userPrompt: string, opts: LlmGenerateOptions): Promise<string>;
 }

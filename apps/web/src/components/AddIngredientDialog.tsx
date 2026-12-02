@@ -6,16 +6,36 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import type { Ingredient, IngredientCategory } from "@smart-cooking/shared-types";
 import type { IngredientDraft } from "@smart-cooking/recipe-schema";
 
 const CATEGORY_LABELS: Record<IngredientCategory, string> = {
-  vegetable: "蔬菜", meat: "肉类", seafood: "海鲜", grain: "谷物",
-  seasoning: "调料", dairy: "乳制品", fruit: "水果", other: "其他",
+  vegetable: "蔬菜",
+  meat: "肉类",
+  seafood: "海鲜",
+  grain: "谷物",
+  seasoning: "调料",
+  dairy: "乳制品",
+  fruit: "水果",
+  other: "其他",
 };
 const CATEGORIES: IngredientCategory[] = [
-  "vegetable", "meat", "seafood", "grain", "seasoning", "dairy", "fruit", "other",
+  "vegetable",
+  "meat",
+  "seafood",
+  "grain",
+  "seasoning",
+  "dairy",
+  "fruit",
+  "other",
 ];
 
 interface AddIngredientDialogProps {
@@ -69,7 +89,7 @@ export function AddIngredientDialog({
   };
 
   const filtered = ingredients.filter(
-    i => !i.archived && i.name.toLowerCase().includes(searchQuery.toLowerCase()),
+    (i) => !i.archived && i.name.toLowerCase().includes(searchQuery.toLowerCase()),
   );
 
   const handleSelectIngredient = (ing: Ingredient) => {
@@ -101,9 +121,18 @@ export function AddIngredientDialog({
   const handleManualSubmit = async () => {
     const trimmedName = manName.trim();
     const amount = Number(manAmount);
-    if (!trimmedName) { setError("请输入名称"); return; }
-    if (isNaN(amount) || amount <= 0 || amount > 10000) { setError("请输入有效数量 (1-10000)"); return; }
-    if (!manUnit.trim()) { setError("请输入单位"); return; }
+    if (!trimmedName) {
+      setError("请输入名称");
+      return;
+    }
+    if (isNaN(amount) || amount <= 0 || amount > 10000) {
+      setError("请输入有效数量 (1-10000)");
+      return;
+    }
+    if (!manUnit.trim()) {
+      setError("请输入单位");
+      return;
+    }
 
     setSaving(true);
     setError(null);
@@ -129,15 +158,17 @@ export function AddIngredientDialog({
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogHeader>
         <DialogTitle>添加食材</DialogTitle>
-        <DialogDescription>
-          从食材库选择或手动输入新食材。
-        </DialogDescription>
+        <DialogDescription>从食材库选择或手动输入新食材。</DialogDescription>
       </DialogHeader>
       <DialogContent>
         <Tabs value={mode} onValueChange={setMode}>
           <TabsList className="w-full">
-            <TabsTrigger value="library" className="flex-1">从食材库选择</TabsTrigger>
-            <TabsTrigger value="manual" className="flex-1">手动输入</TabsTrigger>
+            <TabsTrigger value="library" className="flex-1">
+              从食材库选择
+            </TabsTrigger>
+            <TabsTrigger value="manual" className="flex-1">
+              手动输入
+            </TabsTrigger>
           </TabsList>
 
           {/* Library mode */}
@@ -147,7 +178,7 @@ export function AddIngredientDialog({
               <Input
                 placeholder="搜索食材名称..."
                 value={searchQuery}
-                onChange={e => setSearchQuery(e.target.value)}
+                onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-8"
               />
             </div>
@@ -158,7 +189,7 @@ export function AddIngredientDialog({
               </p>
             ) : (
               <div className="flex flex-wrap gap-1.5 max-h-[200px] overflow-y-auto">
-                {filtered.map(ing => (
+                {filtered.map((ing) => (
                   <button key={ing.id} onClick={() => handleSelectIngredient(ing)}>
                     <Badge
                       variant={selectedIngredient?.id === ing.id ? "default" : "outline"}
@@ -179,7 +210,7 @@ export function AddIngredientDialog({
                     type="number"
                     min={1}
                     value={libAmount}
-                    onChange={e => setLibAmount(e.target.value)}
+                    onChange={(e) => setLibAmount(e.target.value)}
                     placeholder="200"
                   />
                 </div>
@@ -187,16 +218,14 @@ export function AddIngredientDialog({
                   <Label>单位</Label>
                   <Input
                     value={libUnit}
-                    onChange={e => setLibUnit(e.target.value)}
+                    onChange={(e) => setLibUnit(e.target.value)}
                     placeholder="克"
                   />
                 </div>
               </div>
             )}
 
-            {error && (
-              <p className="text-sm text-destructive">{error}</p>
-            )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
           </TabsContent>
 
           {/* Manual mode */}
@@ -206,7 +235,7 @@ export function AddIngredientDialog({
               <Input
                 id="man-name"
                 value={manName}
-                onChange={e => setManName(e.target.value)}
+                onChange={(e) => setManName(e.target.value)}
                 maxLength={50}
                 placeholder="例如：五花肉"
               />
@@ -220,7 +249,7 @@ export function AddIngredientDialog({
                   min={1}
                   max={10000}
                   value={manAmount}
-                  onChange={e => setManAmount(e.target.value)}
+                  onChange={(e) => setManAmount(e.target.value)}
                   placeholder="200"
                 />
               </div>
@@ -229,7 +258,7 @@ export function AddIngredientDialog({
                 <Input
                   id="man-unit"
                   value={manUnit}
-                  onChange={e => setManUnit(e.target.value)}
+                  onChange={(e) => setManUnit(e.target.value)}
                   maxLength={20}
                   placeholder="克"
                 />
@@ -240,17 +269,17 @@ export function AddIngredientDialog({
               <Select
                 id="man-cat"
                 value={manCategory}
-                onChange={e => setManCategory(e.target.value as IngredientCategory)}
+                onChange={(e) => setManCategory(e.target.value as IngredientCategory)}
               >
-                {CATEGORIES.map(c => (
-                  <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
+                {CATEGORIES.map((c) => (
+                  <option key={c} value={c}>
+                    {CATEGORY_LABELS[c]}
+                  </option>
                 ))}
               </Select>
             </div>
 
-            {error && (
-              <p className="text-sm text-destructive">{error}</p>
-            )}
+            {error && <p className="text-sm text-destructive">{error}</p>}
           </TabsContent>
         </Tabs>
       </DialogContent>

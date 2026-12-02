@@ -9,7 +9,8 @@ export function useDevices() {
 export function useUpsertDevice() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (device: Omit<Device, "id" | "createdAt"> & { id?: DeviceId }) => resourceRepo.upsertDevice(device),
+    mutationFn: (device: Omit<Device, "id" | "createdAt"> & { id?: DeviceId }) =>
+      resourceRepo.upsertDevice(device),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["devices"] }),
   });
 }
@@ -27,13 +28,17 @@ export function useResources() {
 }
 
 export function useResourcesByType(type: string) {
-  return useQuery({ queryKey: ["resources", type], queryFn: () => resourceRepo.getResourcesByType(type) });
+  return useQuery({
+    queryKey: ["resources", type],
+    queryFn: () => resourceRepo.getResourcesByType(type),
+  });
 }
 
 export function useUpsertResource() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (res: Omit<Resource, "id" | "createdAt" | "updatedAt"> & { id?: ResourceId }) => resourceRepo.upsertResource(res),
+    mutationFn: (res: Omit<Resource, "id" | "createdAt" | "updatedAt"> & { id?: ResourceId }) =>
+      resourceRepo.upsertResource(res),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["resources"] }),
   });
 }

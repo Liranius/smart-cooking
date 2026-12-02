@@ -1,0 +1,18 @@
+# Smart Cooking
+
+在仓库根目录使用 pnpm。开发、质量检查及 Git hooks 的安装命令见 [README](README.md#工程检查)，应用结构与领域约束见 [CLAUDE.md](CLAUDE.md)。
+
+- `apps/web` 通过 SQLite Wasm 持久化业务数据。`apps/api` 负责鉴权和 LLM 网关。服务端代填的 DeepSeek 密钥及鉴权配置仅提供给 API 进程。
+- 共享契约分别维护在 `packages/shared-types` 和 `packages/recipe-schema`。变更后运行根级 `pnpm check` 验证消费方。修改页面入口、路由或打包配置时，再运行 `pnpm test:e2e`。
+- 交付时记录实际运行的检查及结果。生成物、缓存、浏览器报告和个人配置由 Git 忽略。
+
+<!-- CODEGRAPH_START -->
+## CodeGraph
+
+In repositories indexed by CodeGraph (a `.codegraph/` directory exists at the repo root), reach for it BEFORE grep/find or reading files when you need to understand or locate code:
+
+- **MCP tool** (when available): `codegraph_explore` answers most code questions in one call — the relevant symbols' verbatim source plus the call paths between them, including dynamic-dispatch hops grep can't follow. Name a file or symbol in the query to read its current line-numbered source. If it's listed but deferred, load it by name via tool search.
+- **Shell** (always works): `codegraph explore "<symbol names or question>"` prints the same output.
+
+If there is no `.codegraph/` directory, skip CodeGraph entirely — indexing is the user's decision.
+<!-- CODEGRAPH_END -->

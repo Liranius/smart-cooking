@@ -10,6 +10,7 @@
     "declaration": true,
     "declarationMap": true,
     "outDir": "dist",
+    "tsBuildInfoFile": "./dist/tsconfig.tsbuildinfo",
     "rootDir": "src"
   },
   "references": [{ "path": "../shared-types" }],

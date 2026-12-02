@@ -6,13 +6,7 @@ import { OpenAIProvider } from "./providers/openai.provider";
 import { ClaudeProvider } from "./providers/claude.provider";
 
 @Module({
-  providers: [
-    PromptService,
-    LlmService,
-    DeepSeekProvider,
-    OpenAIProvider,
-    ClaudeProvider,
-  ],
+  providers: [PromptService, LlmService, DeepSeekProvider, OpenAIProvider, ClaudeProvider],
   exports: [LlmService],
 })
 export class LlmModule {}

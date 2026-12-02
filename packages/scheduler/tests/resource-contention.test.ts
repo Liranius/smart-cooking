@@ -9,20 +9,28 @@ describe("resource contention", () => {
 
   it("throws STEP_RESOURCE_EXCEEDS_CAPACITY when step requires more than capacity", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId });
-    const stove = makeResource({ id: "res-stove" as ResourceId, type: "stove", amount: 1, name: "灶头" });
+    const stove = makeResource({
+      id: "res-stove" as ResourceId,
+      type: "stove",
+      amount: 1,
+      name: "灶头",
+    });
 
     const step = makeStep({
-      id: "s1" as StepId, recipeId: recipe.id,
+      id: "s1" as StepId,
+      recipeId: recipe.id,
       durationSec: 60,
       resources: [{ resourceId: stove.id, count: 3 }], // need 3, only 1 available
       dependsOn: [],
     });
 
-    expect(() => schedule({
-      recipes: [{ recipe, steps: [step] }],
-      resources: [stove],
-      devices: [],
-    })).toThrow(SchedulerError);
+    expect(() =>
+      schedule({
+        recipes: [{ recipe, steps: [step] }],
+        resources: [stove],
+        devices: [],
+      }),
+    ).toThrow(SchedulerError);
 
     try {
       schedule({

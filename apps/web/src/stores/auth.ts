@@ -23,8 +23,7 @@ export const useAuthStore = create<AuthState>((set) => ({
       const user = await authApi.login(data);
       set({ user, loading: false });
     } catch (err) {
-      const message =
-        err instanceof Error ? err.message : "登录失败，请重试";
+      const message = err instanceof Error ? err.message : "登录失败，请重试";
       set({ error: message, loading: false });
       throw err;
     }

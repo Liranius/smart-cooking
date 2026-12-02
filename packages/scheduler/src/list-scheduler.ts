@@ -30,8 +30,11 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   const startSec = input.startSec ?? 0;
 
   // ── Phase 1: Preprocessing ──
-  const stepList: { recipeId: RecipeId; step: typeof input.recipes[0]["steps"][0] }[] = [];
-  const stepByKey = new Map<string, { recipeId: RecipeId; step: typeof input.recipes[0]["steps"][0] }>();
+  const stepList: { recipeId: RecipeId; step: (typeof input.recipes)[0]["steps"][0] }[] = [];
+  const stepByKey = new Map<
+    string,
+    { recipeId: RecipeId; step: (typeof input.recipes)[0]["steps"][0] }
+  >();
   for (const r of input.recipes) {
     for (const s of r.steps) {
       stepList.push({ recipeId: r.recipe.id, step: s });
@@ -149,7 +152,7 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
     for (const done of completed) {
       for (const succKey of graph.successors.get(done.stepId) ?? []) {
         const preds = graph.predecessors.get(succKey) ?? [];
-        if (preds.every(p => completedSteps.has(p))) {
+        if (preds.every((p) => completedSteps.has(p))) {
           const edgeKey = `${done.stepId}→${succKey}`;
           if (tightEdges.has(edgeKey)) {
             tightReady.set(succKey, done.stepId);
@@ -203,9 +206,8 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
     scheduleReadySteps();
   }
 
-  const totalDurationSec = timeline.length > 0
-    ? Math.max(...timeline.map(s => s.endSec)) - startSec
-    : 0;
+  const totalDurationSec =
+    timeline.length > 0 ? Math.max(...timeline.map((s) => s.endSec)) - startSec : 0;
 
   return {
     totalDurationSec,

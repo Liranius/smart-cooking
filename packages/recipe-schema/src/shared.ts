@@ -26,7 +26,7 @@ export const StepDraft = z.object({
     z.object({
       stepId: z.string().regex(/^s\d+$/),
       tight: z.boolean().optional().default(false),
-    })
+    }),
   ),
 });
 export type StepDraft = z.infer<typeof StepDraft>;

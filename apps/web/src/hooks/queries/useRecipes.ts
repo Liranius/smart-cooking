@@ -7,17 +7,26 @@ export function useRecipes() {
 }
 
 export function useRecipe(id: RecipeId) {
-  return useQuery({ queryKey: ["recipes", id], queryFn: () => recipeRepo.getRecipeById(id), enabled: !!id });
+  return useQuery({
+    queryKey: ["recipes", id],
+    queryFn: () => recipeRepo.getRecipeById(id),
+    enabled: !!id,
+  });
 }
 
 export function useRecipeWithDetails(id: RecipeId) {
-  return useQuery({ queryKey: ["recipes", id, "details"], queryFn: () => recipeRepo.getRecipeWithDetails(id), enabled: !!id });
+  return useQuery({
+    queryKey: ["recipes", id, "details"],
+    queryFn: () => recipeRepo.getRecipeWithDetails(id),
+    enabled: !!id,
+  });
 }
 
 export function useSaveRecipe() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (recipe: Parameters<typeof recipeRepo.insertRecipe>[0]) => recipeRepo.insertRecipe(recipe),
+    mutationFn: (recipe: Parameters<typeof recipeRepo.insertRecipe>[0]) =>
+      recipeRepo.insertRecipe(recipe),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["recipes"] }),
   });
 }

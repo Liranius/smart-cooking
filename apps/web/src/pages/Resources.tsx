@@ -13,23 +13,53 @@ import { Badge } from "@/components/ui/badge";
 import { Select } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
-  Dialog, DialogHeader, DialogTitle, DialogDescription,
-  DialogContent, DialogFooter,
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
 } from "@/components/ui/dialog";
-import type { Resource, ResourceId, Device, DeviceId, ResourceType } from "@smart-cooking/shared-types";
+import type {
+  Resource,
+  ResourceId,
+  Device,
+  DeviceId,
+  ResourceType,
+} from "@smart-cooking/shared-types";
 
 const RESOURCE_TYPE_LABELS: Record<ResourceType, string> = {
-  stove: "燃气灶", oven: "烤箱", steamer: "蒸锅", microwave: "微波炉",
-  airFryer: "空气炸锅", riceCooker: "电饭煲",
-  pot: "锅", pan: "炒锅", bowl: "碗", plate: "碟",
-  cuttingBoard: "砧板", knife: "刀",
-  cook: "主厨", other: "其他",
+  stove: "燃气灶",
+  oven: "烤箱",
+  steamer: "蒸锅",
+  microwave: "微波炉",
+  airFryer: "空气炸锅",
+  riceCooker: "电饭煲",
+  pot: "锅",
+  pan: "炒锅",
+  bowl: "碗",
+  plate: "碟",
+  cuttingBoard: "砧板",
+  knife: "刀",
+  cook: "主厨",
+  other: "其他",
 };
 
 const RESOURCE_TYPES: ResourceType[] = [
-  "stove", "oven", "steamer", "microwave", "airFryer", "riceCooker",
-  "pot", "pan", "bowl", "plate", "cuttingBoard", "knife",
-  "cook", "other",
+  "stove",
+  "oven",
+  "steamer",
+  "microwave",
+  "airFryer",
+  "riceCooker",
+  "pot",
+  "pan",
+  "bowl",
+  "plate",
+  "cuttingBoard",
+  "knife",
+  "cook",
+  "other",
 ];
 
 export function ResourcesPage() {
@@ -51,7 +81,12 @@ export function ResourcesPage() {
   // Resource dialog state
   const [resDialog, setResDialog] = useState(false);
   const [editingRes, setEditingRes] = useState<Resource | null>(null);
-  const [resForm, setResForm] = useState({ name: "", type: "other" as ResourceType, amount: 1, deviceId: "" });
+  const [resForm, setResForm] = useState({
+    name: "",
+    type: "other" as ResourceType,
+    amount: 1,
+    deviceId: "",
+  });
 
   // Device dialog state
   const [devDialog, setDevDialog] = useState(false);
@@ -69,7 +104,7 @@ export function ResourcesPage() {
     setSeeding(true);
     try {
       await seedDefaultResources();
-      queryClient.invalidateQueries({ queryKey: ["resources"] });
+      await queryClient.invalidateQueries({ queryKey: ["resources"] });
       setSeedDialog(false);
     } catch (err) {
       console.error("Seed failed:", err);
@@ -130,9 +165,11 @@ export function ResourcesPage() {
   };
 
   // Group resources by type
-  const grouped = RESOURCE_TYPES
-    .filter(t => resources.some(r => r.type === t))
-    .map(t => ({ type: t, label: RESOURCE_TYPE_LABELS[t], items: resources.filter(r => r.type === t) }));
+  const grouped = RESOURCE_TYPES.filter((t) => resources.some((r) => r.type === t)).map((t) => ({
+    type: t,
+    label: RESOURCE_TYPE_LABELS[t],
+    items: resources.filter((r) => r.type === t),
+  }));
 
   if (isLoading) {
     return <div className="text-muted-foreground">加载中...</div>;
@@ -143,17 +180,20 @@ export function ResourcesPage() {
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold">厨房资源</h1>
         <Button size="sm" onClick={openNewResource}>
-          <Plus className="mr-2 h-4 w-4" />添加资源
+          <Plus className="mr-2 h-4 w-4" />
+          添加资源
         </Button>
       </div>
 
       <Tabs value={tab} onValueChange={setTab}>
         <TabsList>
           <TabsTrigger value="resources">
-            <Wrench className="mr-1 h-4 w-4" />资源 ({resources.length})
+            <Wrench className="mr-1 h-4 w-4" />
+            资源 ({resources.length})
           </TabsTrigger>
           <TabsTrigger value="devices">
-            <Cpu className="mr-1 h-4 w-4" />设备 ({devices.length})
+            <Cpu className="mr-1 h-4 w-4" />
+            设备 ({devices.length})
           </TabsTrigger>
         </TabsList>
 
@@ -166,13 +206,13 @@ export function ResourcesPage() {
             </Card>
           ) : (
             <div className="space-y-4">
-              {grouped.map(g => (
+              {grouped.map((g) => (
                 <Card key={g.type}>
                   <CardHeader className="pb-3">
                     <CardTitle className="text-base">{g.label}</CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-2">
-                    {g.items.map(r => (
+                    {g.items.map((r) => (
                       <div
                         key={r.id}
                         className="flex items-center justify-between rounded-md border px-3 py-2"
@@ -182,7 +222,7 @@ export function ResourcesPage() {
                           <Badge variant="secondary">×{r.amount}</Badge>
                           {r.deviceId && (
                             <Badge variant="outline">
-                              {devices.find(d => d.id === r.deviceId)?.name ?? r.deviceId}
+                              {devices.find((d) => d.id === r.deviceId)?.name ?? r.deviceId}
                             </Badge>
                           )}
                         </div>
@@ -191,7 +231,8 @@ export function ResourcesPage() {
                             编辑
                           </Button>
                           <Button
-                            size="sm" variant="ghost"
+                            size="sm"
+                            variant="ghost"
                             onClick={() => setDeleteResourceId(r.id)}
                           >
                             <Trash2 className="h-4 w-4 text-destructive" />
@@ -215,25 +256,20 @@ export function ResourcesPage() {
             </Card>
           ) : (
             <div className="space-y-2">
-              {devices.map(d => (
+              {devices.map((d) => (
                 <div
                   key={d.id}
                   className="flex items-center justify-between rounded-md border px-3 py-2"
                 >
                   <div className="flex items-center gap-3">
                     <span className="font-medium">{d.name}</span>
-                    {d.exclusive && (
-                      <Badge variant="secondary">互斥</Badge>
-                    )}
+                    {d.exclusive && <Badge variant="secondary">互斥</Badge>}
                   </div>
                   <div className="flex gap-1">
                     <Button size="sm" variant="ghost" onClick={() => openEditDevice(d)}>
                       编辑
                     </Button>
-                    <Button
-                      size="sm" variant="ghost"
-                      onClick={() => setDeleteDeviceId(d.id)}
-                    >
+                    <Button size="sm" variant="ghost" onClick={() => setDeleteDeviceId(d.id)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
@@ -243,7 +279,8 @@ export function ResourcesPage() {
           )}
           <div className="mt-4">
             <Button size="sm" variant="outline" onClick={openNewDevice}>
-              <Plus className="mr-2 h-4 w-4" />添加设备
+              <Plus className="mr-2 h-4 w-4" />
+              添加设备
             </Button>
           </div>
         </TabsContent>
@@ -277,50 +314,62 @@ export function ResourcesPage() {
         <form onSubmit={handleSaveResource}>
           <DialogHeader>
             <DialogTitle>{editingRes ? "编辑资源" : "添加资源"}</DialogTitle>
-            <DialogDescription>
-              配置厨房中的工具、容器与设备关联。
-            </DialogDescription>
+            <DialogDescription>配置厨房中的工具、容器与设备关联。</DialogDescription>
           </DialogHeader>
           <DialogContent>
             <div className="space-y-4 mt-4">
               <div className="space-y-2">
                 <Label htmlFor="r-name">名称</Label>
                 <Input
-                  id="r-name" required
+                  id="r-name"
+                  required
                   value={resForm.name}
-                  onChange={e => setResForm(p => ({ ...p, name: e.target.value }))}
+                  onChange={(e) => setResForm((p) => ({ ...p, name: e.target.value }))}
                 />
               </div>
               <div className="space-y-2">
                 <Label htmlFor="r-type">类型</Label>
                 <Select
-                  id="r-type" value={resForm.type}
-                  onChange={e => setResForm(p => ({ ...p, type: e.target.value as ResourceType }))}
+                  id="r-type"
+                  value={resForm.type}
+                  onChange={(e) =>
+                    setResForm((p) => ({ ...p, type: e.target.value as ResourceType }))
+                  }
                 >
-                  {RESOURCE_TYPES.map(t => (
-                    <option key={t} value={t}>{RESOURCE_TYPE_LABELS[t]} ({t})</option>
+                  {RESOURCE_TYPES.map((t) => (
+                    <option key={t} value={t}>
+                      {RESOURCE_TYPE_LABELS[t]} ({t})
+                    </option>
                   ))}
                 </Select>
               </div>
               <div className="space-y-2">
                 <Label htmlFor="r-amount">数量</Label>
                 <Input
-                  id="r-amount" type="number" min={1} max={99} required
+                  id="r-amount"
+                  type="number"
+                  min={1}
+                  max={99}
+                  required
                   value={resForm.amount}
-                  onChange={e => setResForm(p => ({ ...p, amount: parseInt(e.target.value) || 1 }))}
+                  onChange={(e) =>
+                    setResForm((p) => ({ ...p, amount: parseInt(e.target.value) || 1 }))
+                  }
                 />
               </div>
               {devices.length > 0 && (
                 <div className="space-y-2">
                   <Label htmlFor="r-device">关联设备（可选）</Label>
                   <Select
-                    id="r-device" value={resForm.deviceId}
-                    onChange={e => setResForm(p => ({ ...p, deviceId: e.target.value }))}
+                    id="r-device"
+                    value={resForm.deviceId}
+                    onChange={(e) => setResForm((p) => ({ ...p, deviceId: e.target.value }))}
                   >
                     <option value="">无</option>
-                    {devices.map(d => (
+                    {devices.map((d) => (
                       <option key={d.id} value={d.id}>
-                        {d.name}{d.exclusive ? " (互斥)" : ""}
+                        {d.name}
+                        {d.exclusive ? " (互斥)" : ""}
                       </option>
                     ))}
                   </Select>
@@ -353,16 +402,18 @@ export function ResourcesPage() {
               <div className="space-y-2">
                 <Label htmlFor="d-name">名称</Label>
                 <Input
-                  id="d-name" required
+                  id="d-name"
+                  required
                   value={devForm.name}
-                  onChange={e => setDevForm(p => ({ ...p, name: e.target.value }))}
+                  onChange={(e) => setDevForm((p) => ({ ...p, name: e.target.value }))}
                 />
               </div>
               <div className="flex items-center gap-2">
                 <input
-                  id="d-exclusive" type="checkbox"
+                  id="d-exclusive"
+                  type="checkbox"
                   checked={devForm.exclusive}
-                  onChange={e => setDevForm(p => ({ ...p, exclusive: e.target.checked }))}
+                  onChange={(e) => setDevForm((p) => ({ ...p, exclusive: e.target.checked }))}
                 />
                 <Label htmlFor="d-exclusive">互斥设备</Label>
               </div>
@@ -384,15 +435,18 @@ export function ResourcesPage() {
         <Dialog open={true} onOpenChange={() => setDeleteResourceId(null)}>
           <DialogHeader>
             <DialogTitle>确认删除</DialogTitle>
-            <DialogDescription>
-              确定要删除该资源吗？此操作不可撤销。
-            </DialogDescription>
+            <DialogDescription>确定要删除该资源吗？此操作不可撤销。</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteResourceId(null)}>取消</Button>
+            <Button variant="outline" onClick={() => setDeleteResourceId(null)}>
+              取消
+            </Button>
             <Button
               variant="destructive"
-              onClick={() => { deleteResource.mutate(deleteResourceId); setDeleteResourceId(null); }}
+              onClick={() => {
+                deleteResource.mutate(deleteResourceId);
+                setDeleteResourceId(null);
+              }}
               disabled={deleteResource.isPending}
             >
               {deleteResource.isPending ? "删除中..." : "确认删除"}
@@ -406,15 +460,18 @@ export function ResourcesPage() {
         <Dialog open={true} onOpenChange={() => setDeleteDeviceId(null)}>
           <DialogHeader>
             <DialogTitle>确认删除</DialogTitle>
-            <DialogDescription>
-              确定要删除该设备吗？此操作不可撤销。
-            </DialogDescription>
+            <DialogDescription>确定要删除该设备吗？此操作不可撤销。</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteDeviceId(null)}>取消</Button>
+            <Button variant="outline" onClick={() => setDeleteDeviceId(null)}>
+              取消
+            </Button>
             <Button
               variant="destructive"
-              onClick={() => { deleteDevice.mutate(deleteDeviceId); setDeleteDeviceId(null); }}
+              onClick={() => {
+                deleteDevice.mutate(deleteDeviceId);
+                setDeleteDeviceId(null);
+              }}
               disabled={deleteDevice.isPending}
             >
               {deleteDevice.isPending ? "删除中..." : "确认删除"}

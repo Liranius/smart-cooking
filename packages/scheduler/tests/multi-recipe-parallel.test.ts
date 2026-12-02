@@ -9,10 +9,27 @@ describe("multi-recipe parallel", () => {
   it("two recipes with no cross-dependencies run fully parallel", () => {
     const r1 = makeRecipe({ id: "r1" as RecipeId, name: "菜谱A" });
     const r2 = makeRecipe({ id: "r2" as RecipeId, name: "菜谱B" });
-    const stove = makeResource({ id: "res-stove" as ResourceId, type: "stove", amount: 2, name: "灶头" });
+    const stove = makeResource({
+      id: "res-stove" as ResourceId,
+      type: "stove",
+      amount: 2,
+      name: "灶头",
+    });
 
-    const s1 = makeStep({ id: "s1" as StepId, recipeId: r1.id, durationSec: 60, resources: [{ resourceId: stove.id, count: 1 }], dependsOn: [] });
-    const s2 = makeStep({ id: "s2" as StepId, recipeId: r2.id, durationSec: 45, resources: [{ resourceId: stove.id, count: 1 }], dependsOn: [] });
+    const s1 = makeStep({
+      id: "s1" as StepId,
+      recipeId: r1.id,
+      durationSec: 60,
+      resources: [{ resourceId: stove.id, count: 1 }],
+      dependsOn: [],
+    });
+    const s2 = makeStep({
+      id: "s2" as StepId,
+      recipeId: r2.id,
+      durationSec: 45,
+      resources: [{ resourceId: stove.id, count: 1 }],
+      dependsOn: [],
+    });
 
     const result = schedule({
       recipes: [
@@ -32,11 +49,34 @@ describe("multi-recipe parallel", () => {
     const r1 = makeRecipe({ id: "r1" as RecipeId, name: "菜谱A" });
     const r2 = makeRecipe({ id: "r2" as RecipeId, name: "菜谱B" });
     const r3 = makeRecipe({ id: "r3" as RecipeId, name: "菜谱C" });
-    const stove = makeResource({ id: "res-stove" as ResourceId, type: "stove", amount: 2, name: "灶头" });
+    const stove = makeResource({
+      id: "res-stove" as ResourceId,
+      type: "stove",
+      amount: 2,
+      name: "灶头",
+    });
 
-    const s1 = makeStep({ id: "s1" as StepId, recipeId: r1.id, durationSec: 100, resources: [{ resourceId: stove.id, count: 1 }], dependsOn: [] });
-    const s2 = makeStep({ id: "s2" as StepId, recipeId: r2.id, durationSec: 200, resources: [{ resourceId: stove.id, count: 1 }], dependsOn: [] });
-    const s3 = makeStep({ id: "s3" as StepId, recipeId: r3.id, durationSec: 50, resources: [{ resourceId: stove.id, count: 1 }], dependsOn: [] });
+    const s1 = makeStep({
+      id: "s1" as StepId,
+      recipeId: r1.id,
+      durationSec: 100,
+      resources: [{ resourceId: stove.id, count: 1 }],
+      dependsOn: [],
+    });
+    const s2 = makeStep({
+      id: "s2" as StepId,
+      recipeId: r2.id,
+      durationSec: 200,
+      resources: [{ resourceId: stove.id, count: 1 }],
+      dependsOn: [],
+    });
+    const s3 = makeStep({
+      id: "s3" as StepId,
+      recipeId: r3.id,
+      durationSec: 50,
+      resources: [{ resourceId: stove.id, count: 1 }],
+      dependsOn: [],
+    });
 
     const result = schedule({
       recipes: [
@@ -55,7 +95,7 @@ describe("multi-recipe parallel", () => {
     expect(result.totalDurationSec).toBe(200);
     expect(result.timeline).toHaveLength(3);
 
-    const s3Scheduled = result.timeline.find(t => t.stepId === s3.id)!;
+    const s3Scheduled = result.timeline.find((t) => t.stepId === s3.id)!;
     expect(s3Scheduled.startSec).toBe(100);
     expect(s3Scheduled.endSec).toBe(150);
   });

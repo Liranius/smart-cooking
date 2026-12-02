@@ -40,10 +40,11 @@ async function runMigrations(database: NonNullable<typeof db>) {
   // Check current schema version
   let currentVersion = 0;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const row = database.exec("SELECT value FROM _meta WHERE key = 'schema_version'", { rowMode: "object" }) as any[];
+    const row = database.exec("SELECT value FROM _meta WHERE key = 'schema_version'", {
+      rowMode: "object",
+    }) as { value: string }[];
     if (Array.isArray(row) && row.length > 0) {
-      currentVersion = parseInt(row[0].value as string, 10);
+      currentVersion = parseInt(row[0].value, 10);
     }
   } catch {
     currentVersion = 0;
@@ -55,10 +56,9 @@ async function runMigrations(database: NonNullable<typeof db>) {
       database.exec("BEGIN");
       try {
         database.exec(migration.sql);
-        database.exec(
-          "INSERT OR REPLACE INTO _meta(key, value) VALUES('schema_version', ?)",
-          { bind: [String(migration.version)] },
-        );
+        database.exec("INSERT OR REPLACE INTO _meta(key, value) VALUES('schema_version', ?)", {
+          bind: [String(migration.version)],
+        });
         database.exec("COMMIT");
       } catch (err) {
         database.exec("ROLLBACK");

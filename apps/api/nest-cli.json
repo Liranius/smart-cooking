@@ -5,8 +5,6 @@
   "compilerOptions": {
     "tsConfigPath": "tsconfig.build.json",
     "deleteOutDir": true,
-    "assets": [
-      { "include": "**/*.md", "watchAssets": true }
-    ]
+    "assets": [{ "include": "**/*.md", "watchAssets": true }]
   }
 }

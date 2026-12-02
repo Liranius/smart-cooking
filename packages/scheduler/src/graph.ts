@@ -58,7 +58,9 @@ export function buildDepGraph(steps: StepWithRecipe[]): DepGraph {
 
 /** DFS three-color cycle detection. Returns the cycle path if found. */
 export function detectCycle(graph: DepGraph): string[] | null {
-  const WHITE = 0, GRAY = 1, BLACK = 2;
+  const WHITE = 0,
+    GRAY = 1,
+    BLACK = 2;
   const color = new Map<string, number>();
   const parent = new Map<string, string>();
 
@@ -134,7 +136,10 @@ export function computeCriticalPath(graph: DepGraph): Map<string, number> {
   const sorted = topologicalSort(graph);
 
   if (sorted.length !== graph.nodes.size) {
-    throw new SchedulerError("CYCLE_DETECTED", "Cannot compute critical path: graph contains a cycle");
+    throw new SchedulerError(
+      "CYCLE_DETECTED",
+      "Cannot compute critical path: graph contains a cycle",
+    );
   }
 
   const longestPath = new Map<string, number>();

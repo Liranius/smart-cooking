@@ -1,11 +1,23 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { History, Eye, Copy, Clock, Trash2 } from "lucide-react";
-import { useSessions, useSession, useDeleteSession, useBatchDeleteSessions } from "@/hooks/queries/useSessions";
+import {
+  useSessions,
+  useSession,
+  useDeleteSession,
+  useBatchDeleteSessions,
+} from "@/hooks/queries/useSessions";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { useToast } from "@/components/Toast";
 import type { SessionId } from "@smart-cooking/shared-types";
 
@@ -27,9 +39,10 @@ export function HistoryPage() {
   const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
 
   const toggleSelect = (id: SessionId) => {
-    setSelected(prev => {
+    setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
       return next;
     });
   };
@@ -52,8 +65,14 @@ export function HistoryPage() {
         <h1 className="text-2xl font-bold">烹饪历史</h1>
         <div className="flex items-center gap-2">
           {selected.size > 0 && (
-            <Button variant="destructive" size="sm" onClick={() => setConfirmBatchDelete(true)} disabled={batchDelete.isPending}>
-              <Trash2 className="mr-1 h-4 w-4" />删除 ({selected.size})
+            <Button
+              variant="destructive"
+              size="sm"
+              onClick={() => setConfirmBatchDelete(true)}
+              disabled={batchDelete.isPending}
+            >
+              <Trash2 className="mr-1 h-4 w-4" />
+              删除 ({selected.size})
             </Button>
           )}
           <Badge variant="secondary">{sessions.length} 条记录</Badge>
@@ -69,7 +88,7 @@ export function HistoryPage() {
         </Card>
       ) : (
         <div className="space-y-2">
-          {sessions.map(s => {
+          {sessions.map((s) => {
             const isToday = s.date === todayDate;
             const isPast = s.date < todayDate && s.immutable;
 
@@ -86,33 +105,57 @@ export function HistoryPage() {
                   checked={selected.has(s.id)}
                   onChange={() => toggleSelect(s.id)}
                   className="h-4 w-4 shrink-0"
-                  onClick={e => e.stopPropagation()}
+                  onClick={(e) => e.stopPropagation()}
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
                     <p className="font-medium">{formatDate(s.date)}</p>
                     <Badge
-                      variant={s.status === "done" ? "default" : s.status === "cooking" ? "secondary" : "outline"}
+                      variant={
+                        s.status === "done"
+                          ? "default"
+                          : s.status === "cooking"
+                            ? "secondary"
+                            : "outline"
+                      }
                       className="text-xs"
                     >
-                      {s.status === "planning" ? "规划中" : s.status === "cooking" ? "烹饪中" : "已完成"}
+                      {s.status === "planning"
+                        ? "规划中"
+                        : s.status === "cooking"
+                          ? "烹饪中"
+                          : "已完成"}
                     </Badge>
-                    {isPast && <Badge variant="outline" className="text-xs">只读</Badge>}
+                    {isPast && (
+                      <Badge variant="outline" className="text-xs">
+                        只读
+                      </Badge>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     <Clock className="inline h-3 w-3 mr-0.5" />
-                    {formatDuration(s.totalDurationSec)}{" "}
-                    · {s.recipeIds.length} 道菜
+                    {formatDuration(s.totalDurationSec)} · {s.recipeIds.length} 道菜
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" onClick={(e) => { e.stopPropagation(); setDetailId(s.id); }}>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDetailId(s.id);
+                    }}
+                  >
                     <Eye className="h-4 w-4" />
                   </Button>
                   {!isToday && (
                     <Button
-                      variant="ghost" size="icon"
-                      onClick={(e) => { e.stopPropagation(); navigate("/today", { state: { fromSession: s.id } }); }}
+                      variant="ghost"
+                      size="icon"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        navigate("/today", { state: { fromSession: s.id } });
+                      }}
                       title="复制为今日计划"
                     >
                       <Copy className="h-4 w-4" />
@@ -134,8 +177,14 @@ export function HistoryPage() {
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmBatchDelete(false)}>取消</Button>
-            <Button variant="destructive" onClick={handleBatchDelete} disabled={batchDelete.isPending}>
+            <Button variant="outline" onClick={() => setConfirmBatchDelete(false)}>
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={handleBatchDelete}
+              disabled={batchDelete.isPending}
+            >
               {batchDelete.isPending ? "删除中..." : "确认删除"}
             </Button>
           </DialogFooter>
@@ -164,9 +213,13 @@ export function HistoryPage() {
 }
 
 function SessionDetailDialog({
-  id, onClose, onDelete,
+  id,
+  onClose,
+  onDelete,
 }: {
-  id: SessionId; onClose: () => void; onDelete: () => void;
+  id: SessionId;
+  onClose: () => void;
+  onDelete: () => void;
 }) {
   const { data: session, isLoading } = useSession(id);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -175,9 +228,7 @@ function SessionDetailDialog({
     <>
       <Dialog open={true} onOpenChange={onClose}>
         <DialogHeader>
-          <DialogTitle>
-            {session ? formatDate(session.date) : "加载中..."}
-          </DialogTitle>
+          <DialogTitle>{session ? formatDate(session.date) : "加载中..."}</DialogTitle>
         </DialogHeader>
         <DialogContent>
           {isLoading ? (
@@ -185,21 +236,25 @@ function SessionDetailDialog({
           ) : session ? (
             <div className="space-y-4 mt-2">
               <div className="flex gap-2">
-                <Badge variant={
-                  session.status === "done" ? "default" :
-                  session.status === "cooking" ? "secondary" : "outline"
-                }>
-                  {session.status === "planning" ? "规划中" :
-                   session.status === "cooking" ? "烹饪中" : "已完成"}
+                <Badge
+                  variant={
+                    session.status === "done"
+                      ? "default"
+                      : session.status === "cooking"
+                        ? "secondary"
+                        : "outline"
+                  }
+                >
+                  {session.status === "planning"
+                    ? "规划中"
+                    : session.status === "cooking"
+                      ? "烹饪中"
+                      : "已完成"}
                 </Badge>
-                <Badge variant="secondary">
-                  总耗时 {formatDuration(session.totalDurationSec)}
-                </Badge>
+                <Badge variant="secondary">总耗时 {formatDuration(session.totalDurationSec)}</Badge>
                 <Badge variant="outline">{session.recipeIds.length} 道菜</Badge>
               </div>
-              {session.notes && (
-                <p className="text-sm text-muted-foreground">{session.notes}</p>
-              )}
+              {session.notes && <p className="text-sm text-muted-foreground">{session.notes}</p>}
               {session.schedule.length > 0 && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-2">
@@ -224,8 +279,12 @@ function SessionDetailDialog({
           ) : null}
         </DialogContent>
         <DialogFooter className="flex justify-between">
-          <Button variant="destructive" size="sm" onClick={() => setConfirmDelete(true)}>删除</Button>
-          <Button variant="outline" onClick={onClose}>关闭</Button>
+          <Button variant="destructive" size="sm" onClick={() => setConfirmDelete(true)}>
+            删除
+          </Button>
+          <Button variant="outline" onClick={onClose}>
+            关闭
+          </Button>
         </DialogFooter>
       </Dialog>
 
@@ -233,13 +292,21 @@ function SessionDetailDialog({
         <Dialog open={true} onOpenChange={() => setConfirmDelete(false)}>
           <DialogHeader>
             <DialogTitle>确认删除</DialogTitle>
-            <DialogDescription>
-              确定要删除这条烹饪记录吗？此操作不可撤销。
-            </DialogDescription>
+            <DialogDescription>确定要删除这条烹饪记录吗？此操作不可撤销。</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setConfirmDelete(false)}>取消</Button>
-            <Button variant="destructive" onClick={() => { setConfirmDelete(false); onDelete(); }}>确认删除</Button>
+            <Button variant="outline" onClick={() => setConfirmDelete(false)}>
+              取消
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                setConfirmDelete(false);
+                onDelete();
+              }}
+            >
+              确认删除
+            </Button>
           </DialogFooter>
         </Dialog>
       )}

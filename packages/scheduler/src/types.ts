@@ -1,5 +1,12 @@
 import type {
-  Recipe, Step, Resource, Device, RecipeId, StepId, ResourceId, ScheduledStep,
+  Recipe,
+  Step,
+  Resource,
+  Device,
+  RecipeId,
+  StepId,
+  ResourceId,
+  ScheduledStep,
 } from "@smart-cooking/shared-types";
 
 /** 调度算法的输入 */

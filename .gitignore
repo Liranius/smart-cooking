@@ -6,8 +6,10 @@ coverage
 .DS_Store
 *.log
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+playwright-report/
+test-results/
 .idea
 .vscode/*
 !.vscode/extensions.json

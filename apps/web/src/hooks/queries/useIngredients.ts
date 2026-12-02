@@ -7,13 +7,19 @@ export function useIngredients() {
 }
 
 export function useIngredient(id: IngredientId) {
-  return useQuery({ queryKey: ["ingredients", id], queryFn: () => ingredientRepo.getIngredientById(id), enabled: !!id });
+  return useQuery({
+    queryKey: ["ingredients", id],
+    queryFn: () => ingredientRepo.getIngredientById(id),
+    enabled: !!id,
+  });
 }
 
 export function useUpsertIngredient() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (ing: Omit<Ingredient, "id" | "usageCount" | "createdAt"> & { id?: IngredientId }) => ingredientRepo.upsertIngredient(ing),
+    mutationFn: (
+      ing: Omit<Ingredient, "id" | "usageCount" | "createdAt"> & { id?: IngredientId },
+    ) => ingredientRepo.upsertIngredient(ing),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["ingredients"] }),
   });
 }

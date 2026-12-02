@@ -31,8 +31,8 @@ describe("tight dependency constraints", () => {
       devices: [],
     });
 
-    const s1Entry = result.timeline.find(s => s.stepId === s1.id)!;
-    const s2Entry = result.timeline.find(s => s.stepId === s2.id)!;
+    const s1Entry = result.timeline.find((s) => s.stepId === s1.id)!;
+    const s2Entry = result.timeline.find((s) => s.stepId === s2.id)!;
     expect(s2Entry.startSec).toBe(s1Entry.endSec);
   });
 
@@ -72,8 +72,8 @@ describe("tight dependency constraints", () => {
       devices: [],
     });
 
-    const s1Entry = result.timeline.find(s => s.stepId === s1.id)!;
-    const s2Entry = result.timeline.find(s => s.stepId === s2.id)!;
+    const s1Entry = result.timeline.find((s) => s.stepId === s1.id)!;
+    const s2Entry = result.timeline.find((s) => s.stepId === s2.id)!;
     // s2 must start immediately after s1 (no interleaving from s3)
     expect(s2Entry.startSec).toBe(s1Entry.endSec);
   });
@@ -129,7 +129,7 @@ describe("tight dependency constraints", () => {
       ]),
     );
     // s2 should still be scheduled (not fail)
-    const s2Entry = result.timeline.find(s => s.stepId === s2.id);
+    const s2Entry = result.timeline.find((s) => s.stepId === s2.id);
     expect(s2Entry).toBeDefined();
   });
 
@@ -150,7 +150,7 @@ describe("tight dependency constraints", () => {
       recipeId: recipeA.id,
       durationSec: 10,
       resources: [{ resourceId: stove.id, count: 1 }],
-      dependsOn: [{ stepId: s1.id }], // non-tight
+      dependsOn: [{ stepId: s1.id, tight: false }], // non-tight
     });
     // s3 has equal CP priority but is enqueued first; it will be scheduled
     // between s1 and s2 because s2 doesn't have the tight constraint
@@ -171,8 +171,8 @@ describe("tight dependency constraints", () => {
       devices: [],
     });
 
-    const s1Entry = result.timeline.find(s => s.stepId === s1.id)!;
-    const s2Entry = result.timeline.find(s => s.stepId === s2.id)!;
+    const s1Entry = result.timeline.find((s) => s.stepId === s1.id)!;
+    const s2Entry = result.timeline.find((s) => s.stepId === s2.id)!;
     // Dependency is still respected
     expect(s2Entry.startSec).toBeGreaterThanOrEqual(s1Entry.endSec);
     // But something was scheduled between them (not tight)
@@ -211,9 +211,9 @@ describe("tight dependency constraints", () => {
       devices: [],
     });
 
-    const s1Entry = result.timeline.find(s => s.stepId === s1.id)!;
-    const s2Entry = result.timeline.find(s => s.stepId === s2.id)!;
-    const s3Entry = result.timeline.find(s => s.stepId === s3.id)!;
+    const s1Entry = result.timeline.find((s) => s.stepId === s1.id)!;
+    const s2Entry = result.timeline.find((s) => s.stepId === s2.id)!;
+    const s3Entry = result.timeline.find((s) => s.stepId === s3.id)!;
 
     expect(s2Entry.startSec).toBe(s1Entry.endSec);
     expect(s3Entry.startSec).toBe(s2Entry.endSec);
@@ -236,6 +236,7 @@ describe("tight dependency constraints", () => {
       recipeId: recipe.id,
       durationSec: 30,
       resources: [{ resourceId: stove.id, count: 1 }],
+      // @ts-expect-error Stored recipes created before tight dependencies omit this field.
       dependsOn: [{ stepId: s1.id }], // no tight flag (backward compatible)
     });
 
@@ -247,8 +248,8 @@ describe("tight dependency constraints", () => {
 
     expect(result.timeline).toHaveLength(2);
     expect(result.totalDurationSec).toBe(60 + 30);
-    const s1Entry = result.timeline.find(s => s.stepId === s1.id)!;
-    const s2Entry = result.timeline.find(s => s.stepId === s2.id)!;
+    const s1Entry = result.timeline.find((s) => s.stepId === s1.id)!;
+    const s2Entry = result.timeline.find((s) => s.stepId === s2.id)!;
     expect(s2Entry.startSec).toBeGreaterThanOrEqual(s1Entry.endSec);
   });
 });

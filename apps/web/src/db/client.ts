@@ -7,10 +7,7 @@ let workerPromise: Promise<WorkerApi> | null = null;
 
 async function getWorker(): Promise<WorkerApi> {
   if (!workerPromise) {
-    const worker = new Worker(
-      new URL("./sqlite.worker.ts", import.meta.url),
-      { type: "module" },
-    );
+    const worker = new Worker(new URL("./sqlite.worker.ts", import.meta.url), { type: "module" });
     const raw = Comlink.wrap<WorkerApi>(worker);
     workerPromise = (async () => {
       await raw.init();

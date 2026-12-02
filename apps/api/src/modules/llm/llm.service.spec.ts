@@ -54,9 +54,9 @@ describe("LlmService", () => {
       availableResources: [{ resourceId: "r1", name: "灶头", type: "stove" }],
     };
 
-    await expect(
-      service.parseRecipe(input, { provider: "openai" }),
-    ).rejects.toThrow("API key required");
+    await expect(service.parseRecipe(input, { provider: "openai" })).rejects.toThrow(
+      "API key required",
+    );
   });
 
   it("uses DEEPSEEK_API_KEY from env for deepseek provider", async () => {
@@ -66,7 +66,9 @@ describe("LlmService", () => {
         dishName: "测试菜",
         servings: 2,
         description: "好吃",
-        ingredients: [{ name: "盐", amount: 1, unit: "克", optional: false, category: "seasoning" }],
+        ingredients: [
+          { name: "盐", amount: 1, unit: "克", optional: false, category: "seasoning" },
+        ],
         steps: [
           {
             tempId: "s1",
@@ -121,7 +123,9 @@ describe("LlmService", () => {
         recipeName: "测试菜（经典）",
         dishName: "测试菜",
         servings: 2,
-        ingredients: [{ name: "盐", amount: 1, unit: "克", optional: false, category: "seasoning" }],
+        ingredients: [
+          { name: "盐", amount: 1, unit: "克", optional: false, category: "seasoning" },
+        ],
         steps: [
           {
             tempId: "s1",

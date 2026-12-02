@@ -6,10 +6,10 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo && tsc -p tsconfig.test.json",
     "test": "vitest run",
     "lint": "eslint .",
-    "clean": "rm -rf dist coverage"
+    "clean": "node ../../scripts/clean.mjs dist coverage"
   },
   "dependencies": {
     "@smart-cooking/shared-types": "workspace:*"

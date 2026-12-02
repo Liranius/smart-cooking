@@ -6,8 +6,8 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "typecheck": "tsc --noEmit",
-    "clean": "rm -rf dist"
+    "typecheck": "tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo",
+    "clean": "node ../../scripts/clean.mjs dist"
   },
   "dependencies": {
     "@smart-cooking/shared-types": "workspace:*",

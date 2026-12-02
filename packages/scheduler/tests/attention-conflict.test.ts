@@ -8,19 +8,39 @@ describe("attention conflict", () => {
 
   it("two needsAttention steps with one cook resource run serially", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "需要看火菜谱" });
-    const cook = makeResource({ id: "res-cook" as ResourceId, type: "cook", amount: 1, name: "主厨" });
-    const stove = makeResource({ id: "res-stove" as ResourceId, type: "stove", amount: 2, name: "灶头" });
+    const cook = makeResource({
+      id: "res-cook" as ResourceId,
+      type: "cook",
+      amount: 1,
+      name: "主厨",
+    });
+    const stove = makeResource({
+      id: "res-stove" as ResourceId,
+      type: "stove",
+      amount: 2,
+      name: "灶头",
+    });
 
     const s1 = makeStep({
-      id: "s1" as StepId, recipeId: recipe.id, durationSec: 120,
+      id: "s1" as StepId,
+      recipeId: recipe.id,
+      durationSec: 120,
       needsAttention: true,
-      resources: [{ resourceId: stove.id, count: 1 }, { resourceId: cook.id, count: 1 }],
+      resources: [
+        { resourceId: stove.id, count: 1 },
+        { resourceId: cook.id, count: 1 },
+      ],
       dependsOn: [],
     });
     const s2 = makeStep({
-      id: "s2" as StepId, recipeId: recipe.id, durationSec: 90,
+      id: "s2" as StepId,
+      recipeId: recipe.id,
+      durationSec: 90,
       needsAttention: true,
-      resources: [{ resourceId: stove.id, count: 1 }, { resourceId: cook.id, count: 1 }],
+      resources: [
+        { resourceId: stove.id, count: 1 },
+        { resourceId: cook.id, count: 1 },
+      ],
       dependsOn: [],
     });
 
@@ -42,19 +62,36 @@ describe("attention conflict", () => {
 
   it("steps without needsAttention don't consume cook, can run in parallel with attention steps", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "混搭菜谱" });
-    const cook = makeResource({ id: "res-cook" as ResourceId, type: "cook", amount: 1, name: "主厨" });
-    const stove = makeResource({ id: "res-stove" as ResourceId, type: "stove", amount: 2, name: "灶头" });
+    const cook = makeResource({
+      id: "res-cook" as ResourceId,
+      type: "cook",
+      amount: 1,
+      name: "主厨",
+    });
+    const stove = makeResource({
+      id: "res-stove" as ResourceId,
+      type: "stove",
+      amount: 2,
+      name: "灶头",
+    });
 
     // s1: needs attention (uses cook) for 100s
     const s1 = makeStep({
-      id: "s1" as StepId, recipeId: recipe.id, durationSec: 100,
+      id: "s1" as StepId,
+      recipeId: recipe.id,
+      durationSec: 100,
       needsAttention: true,
-      resources: [{ resourceId: stove.id, count: 1 }, { resourceId: cook.id, count: 1 }],
+      resources: [
+        { resourceId: stove.id, count: 1 },
+        { resourceId: cook.id, count: 1 },
+      ],
       dependsOn: [],
     });
     // s2: doesn't need attention (no cook) for 150s — can run in parallel
     const s2 = makeStep({
-      id: "s2" as StepId, recipeId: recipe.id, durationSec: 150,
+      id: "s2" as StepId,
+      recipeId: recipe.id,
+      durationSec: 150,
       needsAttention: false,
       resources: [{ resourceId: stove.id, count: 1 }],
       dependsOn: [],

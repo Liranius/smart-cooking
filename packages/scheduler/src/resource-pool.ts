@@ -10,7 +10,7 @@ export class ResourcePool {
   private remaining = new Map<ResourceId, number>();
   private capacity = new Map<ResourceId, number>();
   private deviceState = new Map<DeviceId, ResourceId | null>(); // device → active resource type
-  private deviceMap = new Map<ResourceId, Device>();            // resource → its device (if any)
+  private deviceMap = new Map<ResourceId, Device>(); // resource → its device (if any)
   private allocations = new Map<StepId, AllocationRecord>();
 
   constructor(resources: Resource[], devices: Device[]) {
@@ -18,7 +18,7 @@ export class ResourcePool {
       this.remaining.set(r.id, r.amount);
       this.capacity.set(r.id, r.amount);
       if (r.deviceId) {
-        const device = devices.find(d => d.id === r.deviceId);
+        const device = devices.find((d) => d.id === r.deviceId);
         if (device?.exclusive) {
           this.deviceMap.set(r.id, device);
           if (!this.deviceState.has(device.id)) {
@@ -49,7 +49,7 @@ export class ResourcePool {
 
   /** 分配，必须先 canAllocate */
   allocate(stepId: StepId, refs: StepResourceRef[]): void {
-    const knownRefs = refs.filter(r => this.remaining.has(r.resourceId));
+    const knownRefs = refs.filter((r) => this.remaining.has(r.resourceId));
     for (const ref of knownRefs) {
       const current = this.remaining.get(ref.resourceId)!;
       this.remaining.set(ref.resourceId, current - ref.count);
@@ -95,7 +95,7 @@ export class ResourcePool {
   private isResourceStillInUse(resourceId: ResourceId, excludingStepId: StepId): boolean {
     for (const [sid, record] of this.allocations) {
       if (sid === excludingStepId) continue;
-      if (record.refs.some(r => r.resourceId === resourceId)) return true;
+      if (record.refs.some((r) => r.resourceId === resourceId)) return true;
     }
     return false;
   }

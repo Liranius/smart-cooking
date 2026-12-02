@@ -1,13 +1,15 @@
 import { useState, useEffect } from "react";
 import { useTodayStore } from "@/stores/today";
-import {
-  ChefHat, Plus, Trash2, Play, CheckCircle, ArrowRight,
-  Clock, Loader2,
-} from "lucide-react";
+import { ChefHat, Plus, Trash2, Play, CheckCircle, ArrowRight, Clock, Loader2 } from "lucide-react";
 import { useResources } from "@/hooks/queries/useResources";
 import { useRecipes } from "@/hooks/queries/useRecipes";
 import { useIngredients } from "@/hooks/queries/useIngredients";
-import { useTodaySession, useCreateSession, useUpdateSession, useUpdateSessionStatus } from "@/hooks/queries/useSessions";
+import {
+  useTodaySession,
+  useCreateSession,
+  useUpdateSession,
+  useUpdateSessionStatus,
+} from "@/hooks/queries/useSessions";
 import { useLlmSettings } from "@/hooks/queries/useAppSettings";
 import { recipeApi, ApiRequestError } from "@/api/client";
 import { schedule, SchedulerError } from "@smart-cooking/scheduler";
@@ -16,24 +18,34 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Dialog, DialogHeader, DialogTitle, DialogDescription, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import {
+  Dialog,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogContent,
+  DialogFooter,
+} from "@/components/ui/dialog";
 import { RecipeCard } from "@/components/RecipeCard";
 import { CookGanttChart } from "@/components/GanttChart";
 import { useToast } from "@/components/Toast";
 import {
-  insertRecipe, insertRecipeIngredients, insertSteps,
+  insertRecipe,
+  insertRecipeIngredients,
+  insertSteps,
   getRecipeWithDetails,
 } from "@/db/repositories/recipe.repo";
 import { upsertIngredient } from "@/db/repositories/ingredient.repo";
 import { newRecipeId, newStepId } from "@/db/mappers";
 import type {
   Device,
-  RecipeId, StepId, ResourceId, StepDependency,
+  RecipeId,
+  StepId,
+  ResourceId,
+  StepDependency,
   IngredientId,
 } from "@smart-cooking/shared-types";
 import type { ParseRecipeOutput } from "@smart-cooking/recipe-schema";
-
-type Phase = "input" | "recipes" | "schedule" | "execute";
 
 const todayDate = new Date().toISOString().slice(0, 10);
 
@@ -50,14 +62,14 @@ export function TodayPage() {
   const updateSession = useUpdateSession();
   const updateStatus = useUpdateSessionStatus();
   // ── Persistent session state (Zustand) ──
-  const phase = useTodayStore(s => s.phase);
-  const dishNames = useTodayStore(s => s.dishNames);
-  const selectedRecipeIds = useTodayStore(s => s.selectedRecipeIds);
-  const generatedRecipes = useTodayStore(s => s.generatedRecipes);
-  const preferencesMap = useTodayStore(s => s.preferencesMap);
-  const timeline = useTodayStore(s => s.timeline);
-  const totalDuration = useTodayStore(s => s.totalDuration);
-  const completedSteps = useTodayStore(s => s.completedSteps);
+  const phase = useTodayStore((s) => s.phase);
+  const dishNames = useTodayStore((s) => s.dishNames);
+  const selectedRecipeIds = useTodayStore((s) => s.selectedRecipeIds);
+  const generatedRecipes = useTodayStore((s) => s.generatedRecipes);
+  const preferencesMap = useTodayStore((s) => s.preferencesMap);
+  const timeline = useTodayStore((s) => s.timeline);
+  const totalDuration = useTodayStore((s) => s.totalDuration);
+  const completedSteps = useTodayStore((s) => s.completedSteps);
 
   // ── Transient UI state (local) ──
   const [generating, setGenerating] = useState(false);
@@ -86,8 +98,8 @@ export function TodayPage() {
 
   // ── Phase 1: Generate recipes ──
   const handleGenerateRecipes = async () => {
-    const names = dishNames.filter(n => n.trim());
-    const selected = savedRecipes.filter(r => selectedRecipeIds.includes(r.id));
+    const names = dishNames.filter((n) => n.trim());
+    const selected = savedRecipes.filter((r) => selectedRecipeIds.includes(r.id));
 
     if (names.length === 0 && selected.length === 0) {
       toast("请输入至少一道菜名或选择已存菜谱", "destructive");
@@ -95,9 +107,9 @@ export function TodayPage() {
     }
 
     // Skip dish names and saved recipes already in generatedRecipes
-    const existingDishNames = new Set(generatedRecipes.map(r => r.dishName));
-    const newNames = names.filter(n => !existingDishNames.has(n.trim()));
-    const newSelected = selected.filter(r => !existingDishNames.has(r.dishName));
+    const existingDishNames = new Set(generatedRecipes.map((r) => r.dishName));
+    const newNames = names.filter((n) => !existingDishNames.has(n.trim()));
+    const newSelected = selected.filter((r) => !existingDishNames.has(r.dishName));
 
     if (newNames.length === 0 && newSelected.length === 0) {
       toast("所有菜名已生成过菜谱，无需重复生成", "destructive");
@@ -148,7 +160,7 @@ export function TodayPage() {
           dishName: recipe.dishName,
           description: recipe.description,
           servings: recipe.servings,
-          ingredients: details.ingredients.map(ri => ({
+          ingredients: details.ingredients.map((ri) => ({
             name: ri.ingredient.name,
             amount: ri.amount,
             unit: ri.unit,
@@ -164,7 +176,7 @@ export function TodayPage() {
     }
 
     // Generate new recipes via LLM for typed dish names
-    const resForLlm = resources.map(r => ({
+    const resForLlm = resources.map((r) => ({
       resourceId: r.id,
       name: r.name,
       type: r.type,
@@ -172,12 +184,11 @@ export function TodayPage() {
 
     for (const name of newNames) {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const result = await recipeApi.parse(llmConfig, {
+        const result = await recipeApi.parse(llmConfig, {
           dishName: name.trim(),
           servings: 2,
           availableResources: resForLlm,
-          availableIngredients: ingredients.map(i => i.name),
+          availableIngredients: ingredients.map((i) => i.name),
         });
         results.push(result as ParseRecipeOutput);
       } catch (err) {
@@ -187,7 +198,9 @@ export function TodayPage() {
     }
 
     // Preserve existing generated recipes, append new ones
-    useTodayStore.setState({ generatedRecipes: [...useTodayStore.getState().generatedRecipes, ...results] });
+    useTodayStore.setState({
+      generatedRecipes: [...useTodayStore.getState().generatedRecipes, ...results],
+    });
     setGenerating(false);
     if (results.length > 0) {
       useTodayStore.setState({ phase: "recipes" });
@@ -217,14 +230,15 @@ export function TodayPage() {
       apiKey: llmSettings?.apiKey,
       baseUrl: llmSettings?.baseUrl,
     };
-    const resForLlm = resources.map(r => ({
-      resourceId: r.id, name: r.name, type: r.type,
+    const resForLlm = resources.map((r) => ({
+      resourceId: r.id,
+      name: r.name,
+      type: r.type,
     }));
 
     const prefs = preferencesMap[idx];
 
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const result = await recipeApi.refine(llmConfig, {
         originalRecipe: recipe,
         adjustedIngredients: recipe.ingredients,
@@ -253,7 +267,10 @@ export function TodayPage() {
     useTodayStore.setState({ generatedRecipes: updated });
   };
 
-  const handleAddIngredient = (recipeIdx: number, ingredient: ParseRecipeOutput["ingredients"][number]) => {
+  const handleAddIngredient = (
+    recipeIdx: number,
+    ingredient: ParseRecipeOutput["ingredients"][number],
+  ) => {
     const updated = [...generatedRecipes];
     const recipe = { ...updated[recipeIdx] };
     recipe.ingredients = [...recipe.ingredients, ingredient];
@@ -320,8 +337,7 @@ export function TodayPage() {
   const handleGenerateSchedule = () => {
     try {
       const result = schedule({
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        recipes: generatedRecipes.map(r => ({
+        recipes: generatedRecipes.map((r) => ({
           recipe: {
             id: r.dishName as RecipeId,
             name: r.recipeName,
@@ -339,7 +355,7 @@ export function TodayPage() {
             description: s.description,
             durationSec: s.durationSec,
             needsAttention: s.needsAttention,
-            resources: (s.resources as Array<{ resourceId: string; count: number }>).map(sr => ({
+            resources: (s.resources as Array<{ resourceId: string; count: number }>).map((sr) => ({
               resourceId: sr.resourceId as ResourceId,
               count: sr.count,
             })),
@@ -354,7 +370,7 @@ export function TodayPage() {
       useTodayStore.setState({ totalDuration: result.totalDurationSec });
 
       if (result.warnings.length > 0) {
-        result.warnings.forEach(w => toast(w.kind));
+        result.warnings.forEach((w) => toast(w.kind));
       }
 
       useTodayStore.setState({ phase: "schedule" });
@@ -365,8 +381,8 @@ export function TodayPage() {
           id: todaySession.id,
           updates: {
             totalDurationSec: result.totalDurationSec,
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            schedule: result.timeline.map(s => ({
+
+            schedule: result.timeline.map((s) => ({
               id: s.id,
               sessionId: todaySession.id,
               stepId: s.stepId,
@@ -395,7 +411,9 @@ export function TodayPage() {
   };
 
   const handleCompleteStep = (stepId: string) => {
-    useTodayStore.setState({ completedSteps: new Set(useTodayStore.getState().completedSteps).add(stepId) });
+    useTodayStore.setState({
+      completedSteps: new Set(useTodayStore.getState().completedSteps).add(stepId),
+    });
   };
 
   const handleFinish = () => {
@@ -431,8 +449,8 @@ export function TodayPage() {
       }
 
       // Check for duplicate recipe name
-      const existingNames = new Set(savedRecipes.map(r => r.name));
-      let finalName = saveName.trim();
+      const existingNames = new Set(savedRecipes.map((r) => r.name));
+      const finalName = saveName.trim();
       if (!duplicateDetected && existingNames.has(finalName)) {
         // Warn user and pre-fill with a suffixed alternative
         let suffix = 2;
@@ -454,9 +472,9 @@ export function TodayPage() {
       });
 
       // Save ingredients mapping using IDs from upserts
-      const recipeIngredients = saveRecipe.ingredients.map(i => ({
+      const recipeIngredients = saveRecipe.ingredients.map((i) => ({
         recipeId,
-        ingredientId: ingIdByName.get(i.name) ?? "unknown" as IngredientId,
+        ingredientId: ingIdByName.get(i.name) ?? ("unknown" as IngredientId),
         amount: i.amount,
         unit: i.unit,
         optional: i.optional,
@@ -476,11 +494,11 @@ export function TodayPage() {
           description: s.description,
           durationSec: s.durationSec,
           needsAttention: s.needsAttention,
-          resources: (s.resources as Array<{ resourceId: string; count: number }>).map(r => ({
+          resources: (s.resources as Array<{ resourceId: string; count: number }>).map((r) => ({
             resourceId: r.resourceId as ResourceId,
             count: r.count,
           })),
-          dependsOn: (s.dependsOn as Array<{ stepId: string; tight: boolean }>).map(d => ({
+          dependsOn: (s.dependsOn as Array<{ stepId: string; tight: boolean }>).map((d) => ({
             stepId: stepIdMap.get(d.stepId) ?? (d.stepId as StepId),
             tight: d.tight,
           })),
@@ -496,8 +514,11 @@ export function TodayPage() {
   };
 
   // ── Build step info map for Gantt ──
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const stepInfoMap = new Map<string, { description: string; recipeName: string; needsAttention: boolean }>();
+
+  const stepInfoMap = new Map<
+    string,
+    { description: string; recipeName: string; needsAttention: boolean }
+  >();
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   generatedRecipes.forEach((r: any) => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -518,7 +539,7 @@ export function TodayPage() {
 
   // Sort timeline by startSec for execution
   const sortedTimeline = [...timeline].sort((a, b) => a.startSec - b.startSec);
-if (resLoading) return <div className="text-muted-foreground">加载中...</div>;
+  if (resLoading) return <div className="text-muted-foreground">加载中...</div>;
 
   return (
     <div className="space-y-6">
@@ -540,9 +561,7 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
               <ChefHat className="h-4 w-4" />
               输入菜名
             </CardTitle>
-            <CardDescription>
-              输入今天想做的菜，或从菜谱库中选择。
-            </CardDescription>
+            <CardDescription>输入今天想做的菜，或从菜谱库中选择。</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             {dishNames.map((name, i) => (
@@ -550,7 +569,7 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
                 <Input
                   placeholder={`菜名 ${i + 1}`}
                   value={name}
-                  onChange={e => {
+                  onChange={(e) => {
                     const updated = [...dishNames];
                     updated[i] = e.target.value;
                     useTodayStore.setState({ dishNames: updated });
@@ -558,8 +577,11 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
                 />
                 {dishNames.length > 1 && (
                   <Button
-                    variant="ghost" size="icon"
-                    onClick={() => useTodayStore.setState({ dishNames: dishNames.filter((_, j) => j !== i) })}
+                    variant="ghost"
+                    size="icon"
+                    onClick={() =>
+                      useTodayStore.setState({ dishNames: dishNames.filter((_, j) => j !== i) })
+                    }
                   >
                     <Trash2 className="h-4 w-4 text-muted-foreground" />
                   </Button>
@@ -568,10 +590,12 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
             ))}
             <div className="flex gap-2">
               <Button
-                variant="outline" size="sm"
+                variant="outline"
+                size="sm"
                 onClick={() => useTodayStore.setState({ dishNames: [...dishNames, ""] })}
               >
-                <Plus className="mr-1 h-3 w-3" />添加菜名
+                <Plus className="mr-1 h-3 w-3" />
+                添加菜名
               </Button>
             </div>
 
@@ -579,14 +603,14 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
               <div className="pt-2 border-t">
                 <p className="text-sm text-muted-foreground mb-2">从已存菜谱选择：</p>
                 <div className="flex flex-wrap gap-2">
-                  {savedRecipes.map(r => (
+                  {savedRecipes.map((r) => (
                     <button
                       key={r.id}
                       onClick={() => {
                         const prev = useTodayStore.getState().selectedRecipeIds;
                         useTodayStore.setState({
                           selectedRecipeIds: prev.includes(r.id)
-                            ? prev.filter(id => id !== r.id)
+                            ? prev.filter((id) => id !== r.id)
                             : [...prev, r.id],
                         });
                       }}
@@ -603,13 +627,12 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
               </div>
             )}
 
-            <Button
-              className="w-full mt-2"
-              onClick={handleGenerateRecipes}
-              disabled={generating}
-            >
+            <Button className="w-full mt-2" onClick={handleGenerateRecipes} disabled={generating}>
               {generating ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />生成菜谱中...</>
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  生成菜谱中...
+                </>
               ) : (
                 "生成菜谱"
               )}
@@ -619,38 +642,42 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
       )}
 
       {/* ── Phase 2: Recipe cards ── */}
-      {(phase === "recipes" || phase === "schedule" || phase === "execute") && generatedRecipes.length > 0 && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">已生成菜谱</h2>
-            {phase === "recipes" && (
-              <Button onClick={handleGenerateSchedule}>
-                <ArrowRight className="mr-2 h-4 w-4" />生成烹饪工序
-              </Button>
-            )}
-          </div>
+      {(phase === "recipes" || phase === "schedule" || phase === "execute") &&
+        generatedRecipes.length > 0 && (
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-semibold">已生成菜谱</h2>
+              {phase === "recipes" && (
+                <Button onClick={handleGenerateSchedule}>
+                  <ArrowRight className="mr-2 h-4 w-4" />
+                  生成烹饪工序
+                </Button>
+              )}
+            </div>
 
-          {generatedRecipes.map((recipe, i) => (
-            <RecipeCard
-              key={i}
-              recipe={recipe}
-              index={i}
-              preferences={preferencesMap[i] || ""}
-              onSetPreferences={(prefs) => handleSetPreferences(i, prefs)}
-              onIngredientToggle={(ingIdx) => handleIngredientToggle(i, ingIdx)}
-              onRegenerate={() => handleRegenerate(i)}
-              onSave={() => handleOpenSave(recipe)}
-              onRemove={() => handleRemoveRecipe(i)}
-              isRegenerating={regeneratingIdx === i}
-              onAddIngredient={(ingredient) => handleAddIngredient(i, ingredient)}
-              onRemoveIngredient={(ingIdx) => handleRemoveIngredient(i, ingIdx)}
-              onUpdateIngredientAmount={(ingIdx, amount) => handleUpdateIngredientAmount(i, ingIdx, amount)}
-              ingredients={ingredients}
-              onSaveToLibrary={handleSaveToLibrary}
-            />
-          ))}
-        </div>
-      )}
+            {generatedRecipes.map((recipe, i) => (
+              <RecipeCard
+                key={i}
+                recipe={recipe}
+                index={i}
+                preferences={preferencesMap[i] || ""}
+                onSetPreferences={(prefs) => handleSetPreferences(i, prefs)}
+                onIngredientToggle={(ingIdx) => handleIngredientToggle(i, ingIdx)}
+                onRegenerate={() => handleRegenerate(i)}
+                onSave={() => handleOpenSave(recipe)}
+                onRemove={() => handleRemoveRecipe(i)}
+                isRegenerating={regeneratingIdx === i}
+                onAddIngredient={(ingredient) => handleAddIngredient(i, ingredient)}
+                onRemoveIngredient={(ingIdx) => handleRemoveIngredient(i, ingIdx)}
+                onUpdateIngredientAmount={(ingIdx, amount) =>
+                  handleUpdateIngredientAmount(i, ingIdx, amount)
+                }
+                ingredients={ingredients}
+                onSaveToLibrary={handleSaveToLibrary}
+              />
+            ))}
+          </div>
+        )}
 
       {/* ── Phase 3: Schedule (Gantt chart) ── */}
       {(phase === "schedule" || phase === "execute") && timeline.length > 0 && (
@@ -698,10 +725,12 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
                       </span>
                       {phase === "execute" && !done && (
                         <Button
-                          size="sm" variant="outline"
+                          size="sm"
+                          variant="outline"
                           onClick={() => handleCompleteStep(stepKey)}
                         >
-                          <CheckCircle className="mr-1 h-3 w-3" />完成
+                          <CheckCircle className="mr-1 h-3 w-3" />
+                          完成
                         </Button>
                       )}
                     </li>
@@ -713,15 +742,13 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
 
           {phase === "schedule" && (
             <Button className="w-full" size="lg" onClick={handleStartCooking}>
-              <Play className="mr-2 h-5 w-5" />开始烹饪
+              <Play className="mr-2 h-5 w-5" />
+              开始烹饪
             </Button>
           )}
 
           {phase === "execute" && (
-            <Button
-              className="w-full" size="lg" variant="default"
-              onClick={handleFinish}
-            >
+            <Button className="w-full" size="lg" variant="default" onClick={handleFinish}>
               烹饪完成
             </Button>
           )}
@@ -732,9 +759,7 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
       <Dialog open={saveDialog} onOpenChange={setSaveDialog}>
         <DialogHeader>
           <DialogTitle>另存为菜谱</DialogTitle>
-          <DialogDescription>
-            将生成的菜谱保存到菜谱库，方便以后复用。
-          </DialogDescription>
+          <DialogDescription>将生成的菜谱保存到菜谱库，方便以后复用。</DialogDescription>
         </DialogHeader>
         <DialogContent>
           <div className="space-y-4 mt-4">
@@ -748,7 +773,7 @@ if (resLoading) return <div className="text-muted-foreground">加载中...</div>
               <Input
                 id="save-name"
                 value={saveName}
-                onChange={e => setSaveName(e.target.value)}
+                onChange={(e) => setSaveName(e.target.value)}
                 placeholder="花菜炒肉（经典）"
               />
             </div>
