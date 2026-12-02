@@ -1,80 +1,69 @@
 #!/usr/bin/env bash
-# Smart Cooking - Server Bootstrap (Debian 12)
-# 一次性初始化, 幂等. 用法: sudo bash server-bootstrap.sh
+# Debian 12. Run as root from a reviewed checkout with the dedicated public key.
 set -euo pipefail
-
-readonly NODE_VERSION="24"
-readonly DEPLOY_USER="${DEPLOY_USER:-$(logname 2>/dev/null || echo "$SUDO_USER")}"
-readonly WEB_DIR="/var/www/html/smart-cooking"
-readonly API_DIR="/opt/smart-cooking/api"
-readonly LOG_DIR="/var/log/smart-cooking"
-readonly RELEASES_DIR="/opt/smart-cooking/releases"
-readonly NGINX_SNIPPET_DIR="/etc/nginx/snippets/apps"
-readonly NGINX_SNIPPET="${NGINX_SNIPPET_DIR}/smart-cooking.conf"
-readonly NGINX_DEFAULT="/etc/nginx/sites-available/default"
-
-log()  { echo -e "\033[0;32m[bootstrap]\033[0m $*"; }
-warn() { echo -e "\033[0;33m[bootstrap]\033[0m $*"; }
-
-# 1. 系统包
-log "Installing system packages..."
-apt-get update -qq
-apt-get install -y --no-install-recommends curl ca-certificates rsync
-
-# 2. Node.js
-node_is_supported() {
-  command -v node >/dev/null 2>&1 &&
-    node -e 'const [major, minor] = process.versions.node.split(".").map(Number); process.exit(major === 24 && minor >= 21 ? 0 : 1)'
-}
-
-if node_is_supported; then
-  log "Node.js v${NODE_VERSION} already installed: $(node -v)"
-else
-  log "Installing Node.js v${NODE_VERSION}..."
-  curl -fsSL "https://deb.nodesource.com/setup_${NODE_VERSION}.x" | bash -
-  apt-get install -y nodejs
-  if ! node_is_supported; then
-    warn "Node.js 24.21.0 or later in the 24.x line is required; found $(node -v)."
-    exit 1
-  fi
+umask 022
+[[ $EUID -eq 0 ]]
+key=${1:?provide the Smart Cooking deployment public key file}
+read -r algorithm public_key _ < "$key"
+[[ $algorithm == ssh-ed25519 && $public_key =~ ^[A-Za-z0-9+/=]+$ ]]
+ssh-keygen -lf "$key" >/dev/null
+src=$(dirname "$(realpath "$0")")
+base=/opt/smart-cooking
+tools=/usr/local/libexec/smart-cooking
+node_version=$(<"$src/../../.node-version")
+[[ $node_version =~ ^24\.[0-9]+\.[0-9]+$ ]]
+node_root="$base/node-v$node_version"
+stage=$(mktemp -d)
+trap 'rm -rf -- "$stage"' EXIT
+install -d -m 0755 "$base" "$base/releases" "$tools" /etc/nginx/snippets/apps
+if [[ ! -x "$node_root/bin/node" ]]; then
+  case $(uname -m) in x86_64) arch=x64 ;; aarch64) arch=arm64 ;; *) exit 1 ;; esac
+  archive="node-v$node_version-linux-$arch.tar.xz"
+  (cd "$stage" && curl -fsSLO "https://nodejs.org/dist/v$node_version/$archive" &&
+   curl -fsS "https://nodejs.org/dist/v$node_version/SHASUMS256.txt" | grep -F "  $archive" | sha256sum -c -)
+  install -d -m 0755 "$node_root"
+  tar -xJf "$stage/$archive" --strip-components=1 --no-same-owner -C "$node_root"
 fi
-
-# 3. pnpm + pm2
-log "Installing pnpm + pm2..."
-npm install -g pnpm@12.4.2 pm2@latest
-
-# 4. 目录
-log "Creating directories..."
-mkdir -p "${WEB_DIR}" "${API_DIR}" "${LOG_DIR}" "${RELEASES_DIR}" "${NGINX_SNIPPET_DIR}"
-chown -R "${DEPLOY_USER}:${DEPLOY_USER}" "${WEB_DIR}" "${API_DIR}" "${LOG_DIR}" "${RELEASES_DIR}"
-
-# 5. PM2 开机自启
-log "Setting up PM2 startup..."
-env PATH="$PATH:/usr/bin" pm2 startup systemd \
-    -u "${DEPLOY_USER}" --hp "/home/${DEPLOY_USER}" >/dev/null
-
-# 6. Nginx include 提示
-if ! grep -q "snippets/apps" "${NGINX_DEFAULT}" 2>/dev/null; then
-  warn "═══════════════════════════════════════════════════════════════"
-  warn "  ACTION REQUIRED: 编辑 ${NGINX_DEFAULT}"
-  warn "  在 server { ... } 块内添加:"
-  warn ""
-  warn "      include /etc/nginx/snippets/apps/*.conf;"
-  warn ""
-  warn "  然后执行: sudo nginx -t && sudo systemctl reload nginx"
-  warn "═══════════════════════════════════════════════════════════════"
+export PATH="$node_root/bin:$PATH"
+[[ $(node -p 'process.versions.node') == "$node_version" ]]
+pnpm_version=$(node -p 'require(process.argv[1]).packageManager.split("@")[1]' "$src/../../package.json")
+if [[ ! -x "$node_root/bin/pm2-runtime" || ! -x "$node_root/bin/pnpm" || $(pnpm --version) != "$pnpm_version" ]]; then
+  npm install -g --prefix "$node_root" --ignore-scripts --no-audit --no-fund "pnpm@$pnpm_version" pm2@7.1.2
 fi
+ln -sfnT "$node_root" "$base/runtime"
 
-cat <<'EOF'
-
-下一步:
-  1. 编辑 /etc/nginx/sites-available/default, 加 include /etc/nginx/snippets/apps/*.conf;
-  2. 在 GitHub 仓库 Secrets 配置:
-       SSH_HOST, SSH_USER, SSH_PRIVATE_KEY, DEEPSEEK_API_KEY  (你已配置)
-       OWNER_USERNAME (自定)
-       OWNER_PASSWORD_HASH  → npx argon2-cli hash 'YourPwd'
-       JWT_SECRET           → openssl rand -base64 48
-  3. push main, GitHub Actions 自动部署
-
-EOF
-log "Bootstrap complete."
+if ! id smart-cooking >/dev/null 2>&1; then
+  useradd --system --create-home --home-dir /var/lib/smart-cooking --shell /usr/sbin/nologin smart-cooking
+fi
+deploy_user=${DEPLOY_SSH_USER:?set the dedicated SSH deployment account}
+[[ $deploy_user =~ ^[a-z_][a-z0-9_-]{0,30}$ && $deploy_user != root && $deploy_user != smart-cooking ]]
+deploy_home="/var/lib/$deploy_user"
+if ! id "$deploy_user" >/dev/null 2>&1; then
+  useradd --system --no-create-home --home-dir "$deploy_home" --shell /bin/sh "$deploy_user"
+fi
+[[ $(getent passwd "$deploy_user" | cut -d: -f6) == "$deploy_home" ]]
+install -d -m 0755 -o root -g root "$deploy_home" "$deploy_home/.ssh"
+install -d -m 0750 -o root -g smart-cooking /etc/smart-cooking
+envfile=/etc/smart-cooking/production.env
+if [[ ! -e "$envfile" && -f "$base/api/.env" && ! -L "$base/api/.env" ]]; then
+  # Open the existing credential as the service user to avoid following a privileged path.
+  runuser -u smart-cooking -- cat "$base/api/.env" > "$stage/production.env"
+  install -m 0640 -o root -g smart-cooking "$stage/production.env" "$envfile"
+fi
+install -d -m 0755 "$base/api" /var/www/html/smart-cooking
+install -d -m 0750 -o smart-cooking -g smart-cooking /var/log/smart-cooking
+install -m 0755 "$src/receive.py" "$src/remote-apply.sh" "$src/apply-nginx.sh" "$tools/"
+install -m 0644 "$src/check-api.mjs" "$tools/"
+unit=/etc/systemd/system/smart-cooking-api.service
+if [[ -f "$unit" && ! -e "$base/before-ci.service" ]] && ! cmp -s "$unit" "$src/smart-cooking-api.service"; then
+  cp -p "$unit" "$base/before-ci.service"
+fi
+install -m 0644 "$src/smart-cooking-api.service" "$unit"
+systemctl daemon-reload
+systemctl enable smart-cooking-api.service
+printf '%s ALL=(root) NOPASSWD: %s/receive.py ""\n' "$deploy_user" "$tools" > "$stage/sudoers"
+visudo -cf "$stage/sudoers"
+install -m 0440 "$stage/sudoers" /etc/sudoers.d/"$deploy_user"
+printf 'restrict,command="/usr/bin/timeout 12m /usr/bin/sudo -n %s/receive.py" %s %s\n' "$tools" "$algorithm" "$public_key" > "$stage/authorized_keys"
+install -m 0644 "$stage/authorized_keys" "$deploy_home/.ssh/authorized_keys"
+echo "Deployment receiver installed. Configure $envfile before the first release."

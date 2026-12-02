@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: Successful main push CI run to deploy
+        description: Successful CI push run for the current main commit
         type: string
         required: true
 
@@ -23,10 +23,13 @@ concurrency:
 jobs:
   deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://www.liranius.com/smart-cooking/
     if: >-
-      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'push' &&
-      github.event.workflow_run.conclusion == 'success') ||
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success'))
     timeout-minutes: 15
     steps:
       - name: Select the verified release
@@ -39,40 +42,18 @@ jobs:
           sha=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID" --jq \
             'select(.path == ".github/workflows/ci.yml" and .event == "push" and .head_branch == "main" and .conclusion == "success") | .head_sha')
           test -n "$sha"
+          test "$sha" = "$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
-          echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ steps.release.outputs.sha }}
           persist-credentials: false
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: web-dist
-          path: dist/web
-          run-id: ${{ steps.release.outputs.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        with:
-          name: api-dist
-          path: dist/api
-          run-id: ${{ steps.release.outputs.run_id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Setup SSH
-        run: |
-          mkdir -p ~/.ssh
-          echo "${{ secrets.SSH_PRIVATE_KEY }}" > ~/.ssh/id_ed25519
-          chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H ${{ secrets.SSH_HOST }} >> ~/.ssh/known_hosts
-
-      - name: Deploy
+      - name: Publish verified artifacts
         env:
-          SSH_USER: ${{ secrets.SSH_USER }}
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id || inputs.run_id }}
           SSH_HOST: ${{ secrets.SSH_HOST }}
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-          OWNER_USERNAME: ${{ secrets.OWNER_USERNAME }}
-          OWNER_PASSWORD_HASH: ${{ secrets.OWNER_PASSWORD_HASH }}
-          JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
         run: bash infra/deploy/deploy.sh

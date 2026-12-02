@@ -1,0 +1,20 @@
+[Unit]
+Description=Smart Cooking API (PM2)
+After=network.target
+
+[Service]
+Type=simple
+User=smart-cooking
+Group=smart-cooking
+WorkingDirectory=/opt/smart-cooking/api
+Environment=HOME=/var/lib/smart-cooking
+Environment=PATH=/opt/smart-cooking/runtime/bin:/usr/local/bin:/usr/bin:/bin
+Environment=NODE_ENV=production
+ExecStart=/opt/smart-cooking/runtime/bin/pm2-runtime start pm2.config.cjs
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+UMask=0027
+
+[Install]
+WantedBy=multi-user.target

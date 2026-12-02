@@ -43,6 +43,7 @@ jobs:
         run: pnpm audit --prod --audit-level high
       - run: bash scripts/check-node-range.sh "${{ steps.incompatible.outputs.bin }}"
       - run: bash scripts/check-nginx-apply.sh
+      - run: bash scripts/check-release-activation.sh
       - run: bash scripts/check-lint-rules.sh
       - run: bash scripts/check-git-hooks.sh
       - run: pnpm --filter @smart-cooking/web exec playwright install --with-deps chromium

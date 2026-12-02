@@ -98,16 +98,17 @@ smart-cooking/
 
 ## 部署
 
-1. 服务器初始化：`sudo bash infra/deploy/server-bootstrap.sh`
-2. 配置 GitHub Secrets（见 [docs/SECRETS.md](docs/SECRETS.md)）
-3. 通过 PR 合入 `main`。该分支的 CI 完成检查，并在隔离目录安装和启动 API 发布包后，部署工作流使用同一次 CI 生成的 Web 和 API 产物。手动重发时须指定成功的 `main` 推送 CI 运行编号。
+1. 在 Debian 12 上准备 Python 3、OpenSSH、sudo、curl、tar、xz、Nginx 与 systemd。确认 HTTPS 虚拟主机已包含 `/etc/nginx/snippets/apps/*.conf`。管理员从受审查的源码执行 `sudo env DEPLOY_SSH_USER="$DEPLOY_SSH_USER" bash infra/deploy/server-bootstrap.sh /path/to/deploy.pub`，安装应用运行时、服务和受限发布账号。更改服务器接收程序时重新执行此命令。
+2. 配置服务器的生产环境文件和 GitHub 的 `production` 环境，详见[生产部署凭据](docs/SECRETS.md)。API 和 Web 的线上目录与 `/opt/smart-cooking/releases` 须位于支持 Linux 目录交换的同一文件系统。
+3. PR 合入 `main` 后，成功的 CI 自动触发 Deploy。它发布同一次 CI 的 Web 和 API 产物，验证公网登录入口和健康接口。手动重发可执行 `gh workflow run deploy.yml --ref main -f run_id=<当前 main 成功的 push CI 编号>`。
+4. 激活检查失败会还原上一版 API、Web 和 Nginx 配置。最近三次成功发布的备份保存在 `/opt/smart-cooking/releases/ci-*`，其中 `.published` 记录发布 SHA，`api/` 和 `web/` 保存切换前的内容。
 
 ## 故障排查
 
-| 问题       | 检查                                                       |
-| ---------- | ---------------------------------------------------------- |
-| API 502    | `pm2 logs smart-cooking-api` 查看后端日志                  |
-| 页面空白   | DevTools → Application → Service Worker → Unregister, 刷新 |
-| 数据库异常 | 设置页 → 导出备份 → 重新导入                               |
-| LLM 超时   | 检查 `DEEPSEEK_API_KEY` 环境变量，或切换 provider          |
-| Nginx 502  | `sudo nginx -t && sudo systemctl reload nginx`             |
+| 问题       | 检查                                                                                         |
+| ---------- | -------------------------------------------------------------------------------------------- |
+| API 502    | `systemctl status smart-cooking-api` 和 `journalctl -u smart-cooking-api` 查看服务状态与日志 |
+| 页面空白   | DevTools → Application → Service Worker → Unregister, 刷新                                   |
+| 数据库异常 | 设置页 → 导出备份 → 重新导入                                                                 |
+| LLM 超时   | 检查 `DEEPSEEK_API_KEY` 环境变量，或切换 provider                                            |
+| Nginx 502  | `sudo nginx -t && sudo systemctl reload nginx`                                               |
