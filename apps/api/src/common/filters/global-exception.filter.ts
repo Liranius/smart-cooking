@@ -6,7 +6,7 @@ import {
   HttpStatus,
   Logger,
 } from "@nestjs/common";
-import { Request, Response } from "express";
+import type { Request, Response } from "express";
 import { LlmValidationError } from "@smart-cooking/recipe-schema";
 import { APIError as OpenAIError } from "openai";
 import { APIError as AnthropicError } from "@anthropic-ai/sdk";

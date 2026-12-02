@@ -44,6 +44,8 @@ pnpm dev
 
 根命令先构建共享包，再启动 Nest 和 Vite。打开 `http://localhost:5173/smart-cooking/`，用 `http://127.0.0.1:3001/health` 检查 API，按 Ctrl+C 停止服务。API 从 `apps/api` 读取 `.env.local` 和 `.env`。修改共享包后重新运行 `pnpm build` 或重启根开发命令。
 
+工作区启用严格 peer 依赖检查。API 显式声明与 Express 4 匹配的请求和响应类型。`pnpm-workspace.yaml` 允许 argon2 和 esbuild 安装原生组件，关闭 Nest 的安装提示与 Lefthook 自动安装。首次开发安装后用 `pnpm hooks:install` 启用仓库 hook。升级含安装脚本的依赖时，用冻结安装、实际登录和 Web 构建复验。
+
 ## 工程检查
 
 在仓库根目录运行以下命令。安装 Chromium 后，检查和浏览器冒烟均可使用本地依赖与测试数据执行。

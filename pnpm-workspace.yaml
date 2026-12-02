@@ -4,7 +4,7 @@ packages:
 nodeLinker: hoisted
 engineStrict: true
 autoInstallPeers: true
-strictPeerDependencies: false
+strictPeerDependencies: true
 allowBuilds:
   argon2: true
   esbuild: true
