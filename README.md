@@ -54,6 +54,7 @@ pnpm dev
 | `pnpm format:check` / `pnpm format` | 按既有 Prettier 规则检查 / 改写源码与配置。Markdown（含 LLM 提示词）、锁文件和生成物沿用仓库的排除范围。 |
 | `pnpm lint` / `pnpm lint:fix` | 根 ESLint 配置覆盖应用、共享包和工程脚本。React 另查 Hooks 与未处理的 Promise。`lint:fix` 会修改可自动修复的问题。 |
 | `pnpm typecheck` / `pnpm test` | 检查应用、共享包及测试类型。Vitest 执行 API、调度算法和 Web 客户端用例。 |
+| `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。 |
 | `pnpm test:e2e` | 构建 Web 和 API，在专用端口 4173、43198 启动预览与测试 API。Chromium 验证未登录跳转、真实 Cookie 登录、受保护接口，以及 SQLite 食材写入后刷新读回。测试使用独立凭据，无需真实 LLM 密钥。 |
 | `pnpm check:ci` | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。 |
 
