@@ -3,7 +3,7 @@
 # 一次性初始化, 幂等. 用法: sudo bash server-bootstrap.sh
 set -euo pipefail
 
-readonly NODE_VERSION="20"
+readonly NODE_VERSION="24"
 readonly DEPLOY_USER="${DEPLOY_USER:-$(logname 2>/dev/null || echo "$SUDO_USER")}"
 readonly WEB_DIR="/var/www/html/smart-cooking"
 readonly API_DIR="/opt/smart-cooking/api"
@@ -32,7 +32,7 @@ fi
 
 # 3. pnpm + pm2
 log "Installing pnpm + pm2..."
-npm install -g pnpm@9 pm2@latest
+npm install -g pnpm@12.4.2 pm2@latest
 
 # 4. 目录
 log "Creating directories..."

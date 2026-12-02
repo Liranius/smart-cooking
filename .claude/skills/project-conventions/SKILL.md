@@ -16,7 +16,7 @@ user-invocable: false
 
 | Concern | Locked Choice | Notes |
 |---------|-------------|-------|
-| Package manager | pnpm 9 workspace + Turborepo | No npm/yarn |
+| Package manager | pnpm 12 workspace + Turborepo | No npm/yarn |
 | Frontend | React 18 + Vite 5 + TypeScript (ESM) | `base: '/smart-cooking/'` |
 | Styling | Tailwind CSS + shadcn/ui | `darkMode: 'class'` |
 | State | Zustand (client) + TanStack Query (server) | No Redux |

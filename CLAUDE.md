@@ -4,12 +4,12 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository overview
 
-Smart Cooking is a **pnpm 9 monorepo** (Turborepo) containing a cooking-planning PWA. The frontend holds all business data in SQLite Wasm (OPFS); the NestJS backend is a stateless LLM gateway.
+Smart Cooking is a **pnpm 12 monorepo** (Turborepo) containing a cooking-planning PWA. The frontend holds all business data in SQLite Wasm (OPFS); the NestJS backend is a stateless LLM gateway.
 
 ```
 apps/
 ├── web/   # React 18 + Vite 5 + TypeScript (ESM)
-└── api/   # NestJS 10 + Node 20 (CommonJS)
+└── api/   # NestJS 10 + Node 24 (CommonJS)
 packages/
 ├── shared-types/   # TS interfaces — the contract between web and api
 ├── recipe-schema/  # Zod schemas for LLM I/O parsing

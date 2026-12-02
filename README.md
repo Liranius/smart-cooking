@@ -25,14 +25,14 @@ https://www.liranius.com/smart-cooking/
 | 状态 | Zustand + TanStack Query |
 | 本地 DB | @sqlite.org/sqlite-wasm (OPFS SAHPool VFS) |
 | PWA | vite-plugin-pwa (Workbox) |
-| 后端 | NestJS 10 + Node 20 |
+| 后端 | NestJS 10 + Node 24 |
 | 鉴权 | JWT (httpOnly cookie) + argon2 |
 | LLM | DeepSeek / OpenAI / Claude |
 | 部署 | Nginx + PM2 + GitHub Actions |
 
 ## 快速开始（开发）
 
-开发和 CI 使用 `.node-version` 中的 Node 版本和 `package.json` 中固定的 pnpm 9.15.0。使用 fnm 时，在仓库根目录执行 `fnm install`、`fnm use`。如使用 Corepack 提供 pnpm，先执行 `corepack enable`。
+开发和 CI 使用 `.node-version` 中的 Node 版本和 `package.json` 中固定的 pnpm 12.4.2。使用 fnm 时，在仓库根目录执行 `fnm install`、`fnm use`。使用 `npm install -g pnpm@12.4.2` 安装包管理器。首次部署或从 Node 20 升级时，先在服务器准备 Node 24.21+（24.x）和相同版本的 pnpm。
 
 ```bash
 # 在仓库根目录执行。Windows PowerShell 也支持 cp。
@@ -59,7 +59,7 @@ pnpm dev
 
 `pnpm hooks:install` 在当前仓库安装 Lefthook。提交前对整个工作目录运行只读的格式和 Lint 检查，错误会阻止提交，部分暂存的文件由开发者自行修复、暂存。GitHub Actions 对 `develop` 和 `main` 的推送及目标为这两个分支的 PR 运行 `check:ci`，浏览器失败时保留 trace。
 
-工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。本项目沿用 pnpm 9、Turborepo、Prettier 与共享 ESLint 配置，保留 NestJS 和 React 现有规则。工具链或共享契约变更后使用 `pnpm check:ci` 复核所有消费方。
+工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。本项目沿用 pnpm 12、Turborepo、Prettier 与共享 ESLint 配置，保留 NestJS 和 React 现有规则。工具链或共享契约变更后使用 `pnpm check:ci` 复核所有消费方。
 
 ## 项目结构
 
