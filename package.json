@@ -25,7 +25,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "hooks:install": "lefthook install",
-    "test:e2e": "turbo run build --filter=@smart-cooking/web && pnpm --filter @smart-cooking/web test:e2e",
+    "test:e2e": "turbo run build --filter=@smart-cooking/web --filter=@smart-cooking/api && pnpm --filter @smart-cooking/web test:e2e",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build",
     "check:ci": "pnpm check && pnpm --filter @smart-cooking/web test:e2e",
     "clean": "turbo run clean && node scripts/clean.mjs node_modules"

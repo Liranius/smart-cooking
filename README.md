@@ -54,7 +54,7 @@ pnpm dev
 | `pnpm format:check` / `pnpm format` | 按既有 Prettier 规则检查 / 改写源码与配置。Markdown（含 LLM 提示词）、锁文件和生成物沿用仓库的排除范围。 |
 | `pnpm lint` / `pnpm lint:fix` | 根 ESLint 配置覆盖应用、共享包和工程脚本。React 另查 Hooks 与未处理的 Promise。`lint:fix` 会修改可自动修复的问题。 |
 | `pnpm typecheck` / `pnpm test` | 检查应用、共享包及测试类型。Vitest 执行 API、调度算法和 Web 客户端用例。 |
-| `pnpm test:e2e` | 构建 Web，再启动专用预览服务，使用 Chromium 检查未登录用户能从部署子路径进入登录表单。测试模拟认证接口，端口 4173 需空闲。 |
+| `pnpm test:e2e` | 构建 Web 和 API，在专用端口 4173、43198 启动预览与测试 API。Chromium 验证未登录跳转、真实 Cookie 登录、受保护接口，以及 SQLite 食材写入后刷新读回。测试使用独立凭据，无需真实 LLM 密钥。 |
 | `pnpm check:ci` | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。 |
 
 `pnpm hooks:install` 在当前仓库安装 Lefthook。提交前对整个工作目录运行只读的格式和 Lint 检查，错误会阻止提交，部分暂存的文件由开发者自行修复、暂存。GitHub Actions 对 `develop` 和 `main` 的推送及目标为这两个分支的 PR 运行 `check:ci`，浏览器失败时保留 trace。
