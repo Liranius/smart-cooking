@@ -9,7 +9,7 @@ readonly NGINX_SNIPPET="/etc/nginx/snippets/apps/smart-cooking.conf"
 readonly RELEASES_KEEP=3
 
 cd "$RELEASE_DIR/api"
-pnpm install --prod --frozen-lockfile --ignore-scripts
+bash infra/deploy/prepare-api.sh
 
 # API 切换
 if [ -d "$API_DIR" ]; then

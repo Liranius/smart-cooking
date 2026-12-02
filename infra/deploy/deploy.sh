@@ -9,10 +9,7 @@ trap "rm -rf $STAGE" EXIT
 mkdir -p "$STAGE/api" "$STAGE/web" "$STAGE/nginx"
 
 # api 产物
-cp -r dist/api/dist "$STAGE/api/dist"
-cp dist/api/package.json "$STAGE/api/"
-cp dist/api/pm2.config.cjs "$STAGE/api/"
-cp dist/api/pnpm-lock.yaml "$STAGE/" 2>/dev/null || true
+tar -xzf dist/api/api.tar.gz -C "$STAGE/api"
 
 # web 产物
 cp -r dist/web/. "$STAGE/web/"

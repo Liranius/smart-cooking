@@ -23,6 +23,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @smart-cooking/web exec playwright install --with-deps chromium
       - run: pnpm check:ci
+      - name: Verify the API release archive
+        run: |
+          bash infra/deploy/package-api.sh "$RUNNER_TEMP/api.tar.gz"
+          release=$(mktemp -d)
+          tar -xzf "$RUNNER_TEMP/api.tar.gz" -C "$release"
+          (cd "$release" && bash infra/deploy/prepare-api.sh)
+          node infra/deploy/check-api.mjs "$release"
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
@@ -41,11 +48,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: api-dist
-          path: |
-            apps/api/dist
-            apps/api/package.json
-            apps/api/pm2.config.cjs
-            pnpm-lock.yaml
-            pnpm-workspace.yaml
-            package.json
+          path: ${{ runner.temp }}/api.tar.gz
+          if-no-files-found: error
           retention-days: 7
