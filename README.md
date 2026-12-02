@@ -32,7 +32,7 @@ https://www.liranius.com/smart-cooking/
 
 ## 快速开始（开发）
 
-开发和 CI 使用 `.node-version` 中的 Node 版本和 `package.json` 中固定的 pnpm 12.4.2。使用 fnm 时，在仓库根目录执行 `fnm install`、`fnm use`。使用 `npm install -g pnpm@12.4.2` 安装包管理器。首次部署或从 Node 20 升级时，先在服务器准备 Node 24.21+（24.x）和相同版本的 pnpm。
+开发和 CI 使用 `.node-version` 中的 Node 版本和 `package.json` 中固定的 pnpm 12.4.2。Windows 可用 `winget install Schniz.fnm` 安装 fnm，然后在 PowerShell 执行 `fnm env --shell powershell | Out-String | Invoke-Expression`。Bash 执行 `eval "$(fnm env --shell bash)"`。在仓库根目录执行 `fnm install`、`fnm use` 切换到项目版本。使用 `npm install -g pnpm@12.4.2` 安装包管理器。首次部署或从 Node 20 升级时，先在服务器准备 Node 24.21+（24.x）和相同版本的 pnpm。
 
 ```bash
 # 在仓库根目录执行。Windows PowerShell 也支持 cp。
@@ -64,7 +64,7 @@ pnpm dev
 
 `pnpm hooks:install` 在当前仓库安装 Lefthook。提交前对整个工作目录运行只读的格式和 Lint 检查，错误会阻止提交，部分暂存的文件由开发者自行修复、暂存。GitHub Actions 对 `develop` 和 `main` 的推送及目标为这两个分支的 PR 运行 `check:ci`，浏览器失败时保留 trace。
 
-工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。工具链升级和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
+工程约定参考 `ai-workflow-research/docs/全栈工程` v1.14 的 monorepo、前端通用、React 和 Vite 规范。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。指定工具、保留的选型、GitHub 扫描状态和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
 
 ## 项目结构
 
