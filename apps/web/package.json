@@ -8,6 +8,7 @@
     "build": "tsc -b && pnpm build:only",
     "build:only": "vite build",
     "preview": "vite preview",
+    "icons:generate": "node artwork/generate-icons.mjs",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
     "lint": "pnpm -w run lint:code apps/web && pnpm -w run lint:style",
     "test": "vitest run",
