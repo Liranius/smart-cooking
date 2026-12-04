@@ -24,7 +24,7 @@
     "@nestjs/swagger": "^7.4.0",
     "@smart-cooking/recipe-schema": "workspace:*",
     "@smart-cooking/shared-types": "workspace:*",
-    "argon2": "^0.41.0",
+    "argon2": "^0.45.2",
     "cookie-parser": "^1.4.6",
     "joi": "^17.13.9",
     "mustache": "^4.2.0",
@@ -43,7 +43,7 @@
     "@types/express": "4.17.25",
     "@types/mustache": "^4.2.5",
     "@types/node": "^20.17.0",
-    "@types/passport-jwt": "^4.0.1",
+    "@types/passport-jwt": "^4.0.2",
     "ts-node": "^10.9.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.0"
