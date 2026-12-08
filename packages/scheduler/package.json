@@ -15,7 +15,8 @@
     "@smart-cooking/shared-types": "workspace:*"
   },
   "devDependencies": {
+    "@types/node": "^20.17.0",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.0"
+    "vitest": "^4.1.12"
   }
 }

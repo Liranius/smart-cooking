@@ -6,14 +6,13 @@ engineStrict: true
 autoInstallPeers: true
 strictPeerDependencies: true
 overrides:
-  "@nestjs/platform-express@10>multer": 2.5.0
-  "@nestjs/platform-express@10>body-parser": 1.20.9
-  "@nestjs/platform-express@10>express": 4.22.3
-  "@nestjs/config@3>lodash": 4.18.1
-  "@nestjs/swagger@7>lodash": 4.18.1
-  "@nestjs/swagger@7>js-yaml": 4.3.2
+  # TODO: Remove each pin once the parent resolves safe glob/minimatch versions.
+  # See docs/engineering-maintenance.md#glob-兼容覆盖
+  "@nestjs/cli@11.0.24>glob": 14.0.8
+  "workbox-build@7.4.1>glob": 14.0.8
 allowBuilds:
   argon2: true
   esbuild: true
   "@nestjs/core": false
+  "@scarf/scarf": false
   lefthook: false

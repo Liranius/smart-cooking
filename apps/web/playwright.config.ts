@@ -1,6 +1,10 @@
 import { defineConfig } from "@playwright/test";
 
-const baseURL = "http://127.0.0.1:4173/smart-cooking/";
+const previewPort = Number(process.env.SMART_COOKING_E2E_PORT ?? 4173);
+if (!Number.isInteger(previewPort) || previewPort < 1 || previewPort > 65535) {
+  throw new Error("Invalid SMART_COOKING_E2E_PORT");
+}
+const baseURL = `http://127.0.0.1:${previewPort}/smart-cooking/`;
 const apiOrigin = "http://127.0.0.1:43198";
 
 export default defineConfig({
@@ -28,7 +32,7 @@ export default defineConfig({
       timeout: 30_000,
     },
     {
-      command: "pnpm preview --host 127.0.0.1 --port 4173 --strictPort",
+      command: `pnpm preview --host 127.0.0.1 --port ${previewPort} --strictPort`,
       env: { SMART_COOKING_API_ORIGIN: apiOrigin },
       url: baseURL,
       reuseExistingServer: false,

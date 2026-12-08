@@ -1,5 +1,21 @@
 import { expect, test, type APIRequestContext } from "@playwright/test";
 
+test("生产服务工作线程预缓存页面入口和 SQLite 运行资源", async ({ page }) => {
+  await page.goto("./login");
+  const paths = await page.evaluate<string[]>(`(async () => {
+    await navigator.serviceWorker.ready;
+    const entries = await Promise.all((await caches.keys()).map(async key => (await caches.open(key)).keys()));
+    return entries.flat().map(request => new URL(request.url).pathname);
+  })()`);
+  expect(paths).toEqual(
+    expect.arrayContaining([
+      "/smart-cooking/index.html",
+      expect.stringMatching(/\/assets\/sqlite\.worker-[^/]+\.js$/),
+      expect.stringMatching(/\/assets\/sqlite3-[^/]+\.wasm$/),
+    ]),
+  );
+});
+
 async function expectPng(request: APIRequestContext, src: string, sizes: string) {
   const image = await request.get(src);
   expect(image.ok()).toBe(true);
