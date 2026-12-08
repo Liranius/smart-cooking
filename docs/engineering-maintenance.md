@@ -1,6 +1,6 @@
 # 工程维护记录
 
-维护人 Liranius。工程基线来自 `ai-workflow-research/docs/全栈工程` 总览 v1.14 和 monorepo 工程规范 v1.15。2026-12-02 已复查，下次例行复查为 2027-03-02。此后每季度复查一次。遇到安全修复、运行时支持周期变化、依赖主版本升级或下表中的条件时提前复查，并在同一 PR 记录决定及验证结果。
+维护人 Liranius。2026-12-08 按 engineering-standards 1.0.0 将仓库治理和工作区基线从总览 v1.14、monorepo v1.15 复核至 v1.18。保留 React + Vite 与 NestJS，Vue 和 Nx 专项不适用，下次例行复查为 2027-03-02。此后每季度复查一次。遇到安全修复、运行时支持周期变化、依赖主版本升级或下表中的条件时提前复查，并在同一 PR 记录决定及验证结果。
 
 ## 工具链对照
 
@@ -13,19 +13,34 @@
 | 多包与发布              | pnpm workspace + Turborepo 负责共享包构建顺序和缓存。Nx 是规范并列的候选。私有应用以 CI 归档部署，未启用面向库发布的 Changesets。                                                                                                                                                                                                                       | 任务图、缓存输入或对外发布方式变化。                                                                  |
 | 本地 hook 与提交信息    | Lefthook 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.2.2 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                                     | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
 | 平台门禁                | 选 GitHub Actions。单人维护，PR、严格的必需 `quality-gate`、已解决讨论、线性历史及 rebase 合并。审批人数为 0。                                                                                                                                                                                                                                          | 协作者或集成方式变化时复核规则、权限和审查人数。                                                      |
-| 测试与浏览器            | Vitest 和 Chromium Playwright 阻断合并。支持验收覆盖 Chromium 上的 SQLite OPFS、备份恢复、登录和生产 manifest。蓝图中的 Safari 兼容目标尚无 WebKit 或实机验收。                                                                                                                                                                                         | 扩大支持浏览器或调整 SQLite VFS、Service Worker、跨源隔离响应头。                                     |
+| 测试与浏览器            | Vitest 和 Chromium Playwright 阻断合并。SQLite、备份恢复、会话、菜谱、编排、错误反馈和生产 manifest 均有浏览器断言。WebKit 持久化专项独立运行。                                                                                                                                                                                                         | 扩大支持浏览器或调整 VFS、Service Worker、跨源隔离响应头时运行两个浏览器入口。                        |
 | 依赖风险、秘密与 SAST   | GitHub 已启用 Dependabot 漏洞告警、Secret Scanning 和 Push Protection。每周一运行全量 `pnpm audit` 并保留 JSON 30 天。CI 用 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 分别扫描 JS/TS、Actions 和 Python，覆盖 PR、推送和每周复扫。每周创建版本更新 PR，自动安全更新关闭。                                            | 维护者核查 GitHub Security 告警和审计产物。更新 Actions 时核对发布标签对应的完整 SHA。                |
 | 其他按需能力            | 浏览器导入边界由 Oxlint 阻断。Stylelint 17.15.0 搭配 standard 40.0.0 检查 Web CSS，仅对 Tailwind 的 `@tailwind` 和 `@apply` 放宽相应 at-rule 校验。dependency-cruiser、Knip、体积和性能预算、axe、Sentry 及其 MCP 均未接入项目门禁。UI 回归由现有浏览器用例覆盖。                                                                                       | 出现跨包依赖违规、无用代码积累、有明确性能或可访问性目标、需要定位线上故障时，分别评估。              |
-| AI 与知识管理           | 项目保留 AGENTS、Claude 约定与设计文档。AI 审查按任务使用；专用 CI reviewer、Basic Memory、界面设计 skill 和会话用量统计均未作为项目必需步骤。                                                                                                                                                                                                          | 出现重复审查、设计知识或跨会话检索需求时评估。                                                        |
+| 必选的项目知识          | 本地 Basic Memory 0.24.1、项目维护技能和来源复核已接入。根目录显式声明 js-yaml、Vitest 和 Node 类型，调度包单独声明测试使用的 Node 类型。部署和应用构建不依赖知识运行时。                                                                                                                                                                               | 见[项目知识](project-knowledge.md)。升级运行时、换工作树或调整 MCP / hooks 后复验。                   |
+
+## 验收清单
+
+以下记录对应 2026-12-08 的验收。维护人为 Liranius。复验由上表的条件触发，PR 的实际结果以对应提交的 GitHub 检查为准。合入 `main` 后会自动发布。
+
+| 能力                  | 采用状态与配置                                                  | 验证和结果                                                                                                                       | 适用范围与后续处理                                            |
+| --------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| 运行时、依赖与类型    | 必选，已配置。根清单、锁文件与各包 tsconfig                     | 冻结安装、`pnpm typecheck` 和 Node 版本拒绝与恢复检查通过                                                                        | 升级依赖时复查下方声明检查例外及 glob 覆盖                    |
+| 多包与发布            | 已采用 Turbo、共享包构建和 API 归档                             | 四个包独立类型检查、共享类型破坏、单测和浏览器失败传播及恢复通过                                                                 | 归档安装、资源哈希和健康检查由 CI 复验                        |
+| 格式与 React Lint     | 必选，已配置。见根 Oxc 和 Stylelint 配置                        | `pnpm format:check`、`pnpm lint` 和隔离故障测试通过                                                                              | 原始提示词、第三方技能的例外见下表                            |
+| 本地 hook 与提交信息  | 必选，已配置。见 `lefthook.yml` 和 `commitlint.config.mjs`      | 部分暂存、重命名、删除、非法样式及非法消息拦截通过                                                                               | 每个新检出执行 `pnpm hooks:install`                           |
+| 平台门禁              | 必选，已配置。见 `.github/workflows/ci.yml` 和规则集 `28574768` | [验收 PR](https://github.com/Liranius/smart-cooking/pull/8) 验证失效、缺失、取消、非法提交及恢复                                 | 变更门禁后按[远端记录](#远端质量门禁验收)复验                 |
+| 测试与浏览器          | 已采用 Vitest、Playwright                                       | 本地 `pnpm check:ci` 和 `pnpm test:webkit` 通过                                                                                  | CI 使用 Chromium。Windows WebKit 单独验收，未覆盖 Safari 实机 |
+| 依赖风险、秘密与 SAST | 已配置 GitHub 扫描与定时审计                                    | [主分支依赖审计](https://github.com/Liranius/smart-cooking/actions/runs/48047177333)通过，依赖、代码扫描和秘密扫描开放告警均为零 | 更新 PR 另行审查，安全自动更新开关保持关闭                    |
+| 项目知识              | 必选，已配置。见 `.codex/` 和项目维护技能                       | 绑定、检索、原生 MCP 读回和桌面端启动注入通过，详见[复核记录](project-knowledge.md#复核记录)                                     | 新工作树重新绑定，钩子定义变化后逐项审阅                      |
 
 ## 已接受的例外
 
 | 范围                                                                          | 原因和影响                                                                                                   | 复查与移除条件                                                                                                                                                                                   |
 | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `apps/web/tsconfig.node.json` 的 `skipLibCheck`                               | Playwright 等依赖的声明引用 DOM 类型。工具配置只载入 ES 和 Node 全局，以便识别脚本中误用的 `document`。      | 升级浏览器工具后，在 Web 目录执行 `pnpm exec tsc -p tsconfig.node.json --skipLibCheck false`。在保留 Node 环境边界的情况下通过即可删除。Web 页面、Web 单测和四个共享包的产品源码均启用声明检查。 |
-| `apps/web/src/pages/Today.tsx` 的单行 `no-explicit-any` 抑制                  | 今日菜谱页面在生成、载入、保存和编排之间转换步骤及其依赖 ID。旧代码在这些转换处放宽了形状检查。              | 调整草稿、生成结果或步骤契约时补齐对应输入类型，逐行撤销，并验证旧菜谱载入、保存和编排。                                                                                                         |
 | `packages/scheduler/tests/tight-dependency.test.ts` 的单行 `@ts-expect-error` | 该用例刻意构造缺少 `tight` 字段的旧数据，验证存量菜谱调度。生产类型要求此字段。                              | 修改持久化格式或结束对旧格式的支持时复查。运行 `pnpm --filter @smart-cooking/scheduler test` 和该包的类型检查。                                                                                  |
 | Oxfmt 排除 `apps/api/src/modules/llm/prompts/*.md`                            | 提示词模板作为运行时输入，自动排版可改变发送给模型的文本。普通项目文档纳入格式检查，文档内代码示例保留原文。 | 修改提示词加载方式时复查。锁文件由 pnpm 生成，构建产物、依赖、个人配置等的完整排除范围见根 `.oxfmtrc.json`。                                                                                     |
+| Oxfmt 排除 `.agents/skills/bm-*/**`                                           | 保留上游五个官方技能、图标和许可的原始内容。项目自有技能、知识脚本、测试、笔记和 schema 继续检查。           | 更新时对照[来源和许可](../THIRD_PARTY_NOTICES.md)逐文件校验。停止分发原文或上游内容可无差异格式化时移除，再运行 `pnpm format:check`。                                                            |
 
 ### Dependabot 配套升级
 
@@ -42,6 +57,29 @@
 ### 共享契约与导航
 
 菜谱契约升级到 Zod 4。共享包的 TS 配置纳入 DOM 标准声明，以解析 Zod 声明中的 `URL` 类型。升级 Zod 或 TypeScript 时复核该类型依赖。React Router 7 的导航返回值已在调用处处理。
+
+## 2026-12-08 复核
+
+- 在 `develop` 的 `769505e` 工作区接入项目知识、补齐调度包的 Node 类型依赖。今日烹饪页面按共享契约转换步骤与依赖 ID，撤销五处 `no-explicit-any` 抑制。保存后重新载入菜谱、紧邻步骤和多菜同名步骤 ID 均纳入浏览器回归。
+- SQLite Worker 优先沿用 OPFS 文件或 SAH 池。旧版打开失败可能留下零字节主文件，仅在没有恢复日志和已有池时允许改用快照。不会删除原文件。锁冲突、权限错误、数据库损坏时拒绝写入，页面提供重新加载入口。
+- Windows Playwright WebKit 的持久化配置可打开 OPFS 目录，但 Worker 使用同步访问句柄报 `NotSupportedError`，探测异步写入也未能读回字节。无可用同步句柄时，SQLite 以完整快照存入 IndexedDB。已建快照继续沿用，SAH 池与快照各自只允许一个页面持有。每次变更在副本上执行，事务完成后才替换当前连接。写入成本随数据库大小增加。
+- Vite 开发和预览服务器在处理缓存验证前设置 COOP 和 COEP，避免 WebKit 在 304 响应后阻止 Worker 加载。用 `pnpm test:webkit` 验证刷新、浏览器重启、零字节旧文件、并发与损坏保护。Windows WebKit 的非持久化上下文可能拒绝打开 OPFS 目录。尚未验证 macOS WebKit 和 Safari 实机。
+- GitHub 规则集 `28574768` 同时匹配 main 和 develop，严格要求 GitHub Actions 的 `quality-gate`，只允许 rebase，需解决审查讨论，绕过名单为空。[安全修复 PR #5](https://github.com/Liranius/smart-cooking/pull/5) 通过 CI、质量门禁和 CodeQL 后，使用 rebase 合入 main 的 `af4eb64`。[主分支检查](https://github.com/Liranius/smart-cooking/actions/runs/48047068757)、[全量审计](https://github.com/Liranius/smart-cooking/actions/runs/48047177333)和[生产发布](https://github.com/Liranius/smart-cooking/actions/runs/48047382080)通过。GitHub 开放依赖告警从 92 条降为 0。登录页、入口脚本和健康接口均返回 HTTP 200。此 PR 仅发布安全修复及相关配置，未包含本地存储和知识管理改动。
+- 合入后 4 个 Dependabot 更新任务均成功。[npm 更新任务](https://github.com/Liranius/smart-cooking/actions/runs/48047084778)自动关闭旧 PR #3 并创建 [PR #7](https://github.com/Liranius/smart-cooking/pull/7)，新的 [CI 和质量门禁](https://github.com/Liranius/smart-cooking/actions/runs/48047756232)均通过。
+- [定时依赖审计](https://github.com/Liranius/smart-cooking/actions/runs/47794430519)在升级前失败。本地复现 4 项严重、35 项高危、32 项中危和 10 项低危告警，其中生产依赖有 4 项中危。升级 Vitest、Vite、PWA 插件、Turborepo 及 Nest 工具链，刷新受影响的传递依赖后，`pnpm audit --json` 和 `pnpm audit --prod --json` 各级均为 0。未忽略任何告警。
+- Nest 11 使用 Express 5，移除原 Nest 10 组合的 6 条生产依赖覆盖。禁止执行 Swagger UI 引入的 Scarf 安装统计脚本。API 和调度包测试已通过完整声明检查，删除两处 `skipLibCheck` 例外。Web 工具配置移除此选项时，Playwright 仍因缺少 DOM 类型报 TS2304，保留上表记录。
+- Windows 本地 `pnpm check:ci` 通过，包含 48 项 Vitest 用例、生产构建和 15 项 Chromium 用例。独立 `pnpm test:e2e` 复跑 15 项通过，`pnpm test:webkit` 两项通过。烹饪页在数据库写入后才开放下一步或提示完成，避免刷新后历史时长为零。测试覆盖登录失败、会话 Cookie 的路径和 HttpOnly 属性、登出、PWA 预缓存和浏览器数据库，在模型网关边界模拟菜谱响应。隔离 Git 仓库中通过冻结安装、锁文件失配拒绝、Node 24.20.0 拒绝与 24.21.0 恢复、Lint 故障注入、Git 钩子和 Nginx 配置回滚检查。API 归档的提示词哈希、生产安装与健康检查通过。WSL Ubuntu 中的模拟发布切换和故障回滚通过。
+- 干净安装后，Web、API、调度、菜谱契约四个子包的独立类型检查均曾因共享包声明缺失报 TS2307。`scripts/build-dependencies.mjs` 对直接调用补齐上游构建，根 Turbo 任务沿用 `^build`。隔离仓库中逐个清空生成物后复验通过。子包单测失败、共享类型破坏、浏览器断言失败均能中止对应命令，修正后复跑通过。使用 PR 同款 commitlint 命令验证了中间非法提交会被拒绝。[历史失败的 PR 检查](https://github.com/Liranius/smart-cooking/actions/runs/47329763495)显示，依赖审计失败后，`ci` 和 `quality-gate` 均失败。
+- `pnpm test:knowledge` 在 Windows 上创建临时仓库并多次启动 Git 与 Node。跨提交复核用例两次耗时约 6 秒，超过 Vitest 默认的 5 秒。去掉无用的 Git 查询，并仅为该命令设置每条用例 15 秒的时限。应用测试时限和所有断言不变。用 `pnpm test:knowledge` 和 `pnpm check:ci` 复验，待减少子进程后实测能稳定在 5 秒内再移除此参数。
+
+### 远端质量门禁验收
+
+2026-12-08 在 [PR #8](https://github.com/Liranius/smart-cooking/pull/8) 中验证规则集 `28574768`。目标为 `main` 的 `af4eb64`。PR 已移出草稿，未启用自动合并。各轮均核对当前提交、GitHub Actions 作业和 GitHub 的合并状态。未修改受保护分支或规则集。
+
+- 分支落后一个提交时，[CI 和门禁均成功](https://github.com/Liranius/smart-cooking/actions/runs/48050396194)，GitHub 仍返回 `BEHIND`。同步基线后，提交 `72cefe6` 使用 `[skip ci]` 跳过工作流，缺少当前提交的必需检查，状态为 `BLOCKED`。
+- 仅在验收分支给上游作业设置跳过条件，保留门禁原文。[上游跳过](https://github.com/Liranius/smart-cooking/actions/runs/48050866929)和恢复原工作流后的[运行中取消](https://github.com/Liranius/smart-cooking/actions/runs/48050956881)均令 `quality-gate` 失败，状态为 `BLOCKED`。
+- [逐提交检查](https://github.com/Liranius/smart-cooking/actions/runs/48051087975)在末条提交 `9520fd7` 合法时仍指出 `f22aeaf` 缺少类型和主题，`ci` 和 `quality-gate` 均失败，状态为 `BLOCKED`。
+- 保持文件树一致，用当前基线上的规范提交 `17f0eb4` 替换故障历史。[恢复运行](https://github.com/Liranius/smart-cooking/actions/runs/48051290873)的 `ci` 和 `quality-gate` 均成功，状态转为 `CLEAN`。确认放行后关闭 PR，删除专用远端分支。未调用合并接口，`main` 仍为 `af4eb64`。
 
 ## 工具链与门禁复验
 

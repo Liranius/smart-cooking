@@ -1,6 +1,6 @@
-# Vibe Coding 工程化落地方案
+# Vibe Coding 工程化落地方案（历史备忘录）
 
-> 备忘录，随实践迭代更新。传统 CI/CD / 容器化 / 分支策略是底盘，本文关注在此基础上叠加的 AI-native 协作层。
+> 本文保留早期协作设想，勾选状态和时间安排仅反映当时的规划。当前开发命令见 [README](../README.md#工程检查)，采用决定、验收结果和待复核条件见[工程维护记录](engineering-maintenance.md)。项目知识按[知识维护说明](project-knowledge.md)管理。
 
 ---
 
@@ -13,7 +13,7 @@
 - [ ] **AI 编码助手**：Claude Code / Codex CLI 等，统一团队工具避免碎片化
 - [ ] **自动格式化**：Oxfmt hook（`PostToolUse` on `Edit|Write`），每次编辑自动执行 —— 已配置于 `.claude/settings.json`
 - [ ] **敏感文件保护**：hook 拦截 `.env` 文件的直接编辑 —— 已配置于 `.claude/settings.json`
-- [ ] **类型检查**：`pnpm typecheck`（`tsc -b` 增量构建），养成每次修改后运行的肌肉记忆
+- [ ] **类型检查**：通过 `pnpm typecheck` 检查工作区各包及根目录测试
 - [ ] **单元测试**：Vitest，配合 AI 生成边界用例，不能只依赖 AI 生成的 happy path 测试
 
 ### 工作流
@@ -44,14 +44,14 @@
 
 ### 质量门分层
 
-| 层次       | 负责者   | 检查内容                               | 落地手段                    |
-| ---------- | -------- | -------------------------------------- | --------------------------- |
-| 语法/格式  | 机器     | 缩进、引号、分号                       | Oxfmt hook 自动             |
-| 类型/规则  | 机器     | 类型错误、lint 违规                    | CI: `tsc -b` + Oxlint       |
-| 安全/边界  | AI agent | SQL 注入、XSS、未处理异常              | CI: security-reviewer agent |
-| 契约一致性 | AI agent | `shared-types` 变更是否同步 Zod schema | CI: 专项 agent 检查         |
-| 架构一致性 | 人       | AI 代码是否遵循项目分层和模式          | CR 焦点                     |
-| 知识传递   | 人       | diff 中是否有需写入 CLAUDE.md 的新约定 | CR 焦点                     |
+| 层次       | 负责者   | 检查内容                               | 落地手段                      |
+| ---------- | -------- | -------------------------------------- | ----------------------------- |
+| 语法/格式  | 机器     | 缩进、引号、分号                       | Oxfmt hook 自动               |
+| 类型/规则  | 机器     | 类型错误、lint 违规                    | `pnpm typecheck`、`pnpm lint` |
+| 安全/边界  | AI agent | SQL 注入、XSS、未处理异常              | CI: security-reviewer agent   |
+| 契约一致性 | AI agent | `shared-types` 变更是否同步 Zod schema | CI: 专项 agent 检查           |
+| 架构一致性 | 人       | AI 代码是否遵循项目分层和模式          | CR 焦点                       |
+| 知识传递   | 人       | diff 中是否有需写入 CLAUDE.md 的新约定 | CR 焦点                       |
 
 - [ ] **分层 CR 实践**：人不再审查格式和语法（机器做了），聚焦于 AI 生成代码的架构融合度和隐性知识传递
 - [ ] **Agent-driven CI**：在 CI 流水线中集成 AI reviewer agent，自动检测安全漏洞和边界缺失
