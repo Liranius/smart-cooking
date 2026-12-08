@@ -19,13 +19,13 @@ https://www.liranius.com/smart-cooking/
 
 | 层      | 选型                               |
 | ------- | ---------------------------------- |
-| 前端    | React 18 + Vite 5 + TypeScript     |
+| 前端    | React 18 + Vite 7 + TypeScript     |
 | 样式    | Tailwind CSS + shadcn/ui           |
 | 路由    | React Router v7                    |
 | 状态    | Zustand + TanStack Query           |
 | 本地 DB | @sqlite.org/sqlite-wasm (OPFS VFS) |
 | PWA     | vite-plugin-pwa (Workbox)          |
-| 后端    | NestJS 10 + Node 24                |
+| 后端    | NestJS 11 + Node 24                |
 | 鉴权    | JWT (httpOnly cookie) + argon2     |
 | LLM     | DeepSeek / OpenAI / Claude         |
 | 部署    | Nginx + PM2 + GitHub Actions       |
@@ -44,7 +44,7 @@ pnpm dev
 
 根命令先构建共享包，再启动 Nest 和 Vite。打开 `http://localhost:5173/smart-cooking/`，用 `http://127.0.0.1:3001/health` 检查 API，按 Ctrl+C 停止服务。API 从 `apps/api` 读取 `.env.local` 和 `.env`。修改共享包后重新运行 `pnpm build` 或重启根开发命令。
 
-工作区启用严格 peer 依赖检查。API 显式声明与 Express 4 匹配的请求和响应类型。`pnpm-workspace.yaml` 允许 argon2 和 esbuild 安装原生组件，关闭 Nest 的安装提示与 Lefthook 自动安装。首次开发安装后用 `pnpm hooks:install` 启用仓库 hook。升级含安装脚本的依赖时，用冻结安装、实际登录和 Web 构建复验。
+工作区启用严格 peer 依赖检查。API 显式声明与 Express 5 匹配的请求和响应类型。`pnpm-workspace.yaml` 允许 argon2 和 esbuild 安装原生组件，关闭 Nest 的安装提示、Scarf 安装统计和 Lefthook 自动安装。首次开发安装后用 `pnpm hooks:install` 启用仓库 hook。升级含安装脚本的依赖时，用冻结安装、实际登录和 Web 构建复验。
 
 根目录启动时，shell 的 `PORT` 同时设置 API 端口和 Vite 代理目标，默认 `3001`。可用 `SMART_COOKING_API_ORIGIN` 单独指定开发或预览的 API 地址。此变量只由 Vite 进程读取。单独在 `apps/api/.env` 改端口时，需把匹配的代理地址传给 Vite。
 
@@ -62,9 +62,9 @@ pnpm dev
 | `pnpm test:e2e`                               | 构建 Web 和 API，在专用端口 4173、43198 启动预览与测试 API。Chromium 验证未登录跳转、真实 Cookie 登录、受保护接口，SQLite 食材持久化、跨会话备份恢复、损坏备份回滚及 PWA 图标。测试使用独立凭据，无需真实 LLM 密钥。 |
 | `pnpm check:ci`                               | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                                                    |
 
-`pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及生产依赖审计。
+`pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及全量依赖审计。
 
-Dependabot 在 GitHub Security 中报告依赖漏洞。北京时间每周一 09:17 运行全量 `pnpm audit`，报告保留 30 天。CI 中的 `pnpm audit --prod --audit-level high` 拦截生产 high 和 critical。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript、GitHub Actions 和 Python 发布接收程序。
+Dependabot 在 GitHub Security 中报告依赖漏洞。每周检查 npm 和 GitHub Actions 更新，Oxlint 与 oxlint-tsgolint 的补丁和次版本更新优先归入同一个 PR。北京时间每周一 09:17 运行全量 `pnpm audit`，报告保留 30 天。CI 中的 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript、GitHub Actions 和 Python 发布接收程序。
 
 工程约定参考 `ai-workflow-research/docs/全栈工程` 总览 v1.14、monorepo 工程规范 v1.15 及前端通用、React、Vite 适配。GitHub 对 `main` 和 `develop` 要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。指定工具、保留的选型、GitHub 扫描状态和兼容例外见[工程维护记录](docs/engineering-maintenance.md)。
 

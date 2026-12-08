@@ -17,14 +17,14 @@ user-invocable: false
 | Concern            | Locked Choice                                | Notes                       |
 | ------------------ | -------------------------------------------- | --------------------------- |
 | Package manager    | pnpm 12 workspace + Turborepo                | No npm/yarn                 |
-| Frontend           | React 18 + Vite 5 + TypeScript (ESM)         | `base: '/smart-cooking/'`   |
+| Frontend           | React 18 + Vite 7 + TypeScript (ESM)         | `base: '/smart-cooking/'`   |
 | Styling            | Tailwind CSS + shadcn/ui                     | `darkMode: 'class'`         |
 | State              | Zustand (client) + TanStack Query (server)   | No Redux                    |
 | Forms              | React Hook Form + Zod                        |                             |
 | Routing            | React Router v6                              | `basename="/smart-cooking"` |
 | PWA                | vite-plugin-pwa (Workbox)                    |                             |
 | DB                 | @sqlite.org/sqlite-wasm, OPFS VFS            | No IndexedDB abstraction    |
-| Backend            | NestJS 10 (CommonJS!)                        | Only CJS package in repo    |
+| Backend            | NestJS 11 (CommonJS!)                        | Only CJS package in repo    |
 | Auth               | JWT httpOnly cookie + argon2                 | Single-user only            |
 | Backend validation | Zod                                          | NOT class-validator         |
 | LLM SDK            | openai SDK (compat mode) + @anthropic-ai/sdk |                             |

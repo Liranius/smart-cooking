@@ -1,12 +1,27 @@
-import { defineConfig } from "vite";
+import { defineConfig, type PreviewServer, type ViteDevServer } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 import path from "path";
+
+// Vite's static middleware can send a 304 before applying server.headers.
+// WebKit checks COEP again when it revalidates a cached worker script.
+function setIsolationHeaders(server: ViteDevServer | PreviewServer) {
+  server.middlewares.use((_request, response, next) => {
+    response.setHeader("Cross-Origin-Opener-Policy", "same-origin");
+    response.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
+    next();
+  });
+}
 
 export default defineConfig({
   base: "/smart-cooking/",
   plugins: [
     react(),
+    {
+      name: "cross-origin-isolation",
+      configureServer: setIsolationHeaders,
+      configurePreviewServer: setIsolationHeaders,
+    },
     VitePWA({
       registerType: "autoUpdate",
       scope: "/smart-cooking/",
@@ -63,10 +78,6 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    headers: {
-      "Cross-Origin-Opener-Policy": "same-origin",
-      "Cross-Origin-Embedder-Policy": "require-corp",
-    },
     proxy: {
       "/smart-cooking/api": {
         target:

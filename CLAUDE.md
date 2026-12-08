@@ -8,8 +8,8 @@ Smart Cooking is a **pnpm 12 monorepo** (Turborepo) containing a cooking-plannin
 
 ```
 apps/
-├── web/   # React 18 + Vite 5 + TypeScript (ESM)
-└── api/   # NestJS 10 + Node 24 (CommonJS)
+├── web/   # React 18 + Vite 7 + TypeScript (ESM)
+└── api/   # NestJS 11 + Node 24 (CommonJS)
 packages/
 ├── shared-types/   # TS interfaces — the contract between web and api
 ├── recipe-schema/  # Zod schemas for LLM I/O parsing
