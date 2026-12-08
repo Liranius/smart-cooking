@@ -4,15 +4,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -b && pnpm build:only",
+    "dev": "node ../../scripts/build-dependencies.mjs && vite",
+    "build": "node ../../scripts/build-dependencies.mjs && tsc -b && pnpm build:only",
     "build:only": "vite build",
     "preview": "vite preview",
     "icons:generate": "node artwork/generate-icons.mjs",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
+    "typecheck": "node ../../scripts/build-dependencies.mjs && tsc --noEmit && tsc -p tsconfig.node.json && tsc -p tsconfig.test.json",
     "lint": "pnpm -w run lint:code apps/web && pnpm -w run lint:style",
-    "test": "vitest run",
-    "test:e2e": "playwright test",
+    "test": "node ../../scripts/build-dependencies.mjs && vitest run",
+    "test:e2e": "pnpm -w run test:e2e",
     "clean": "node ../../scripts/clean.mjs dist node_modules"
   },
   "dependencies": {

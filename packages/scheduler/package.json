@@ -6,8 +6,8 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "typecheck": "tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo && tsc -p tsconfig.test.json",
-    "test": "vitest run",
+    "typecheck": "node ../../scripts/build-dependencies.mjs && tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo && tsc -p tsconfig.test.json",
+    "test": "node ../../scripts/build-dependencies.mjs && vitest run",
     "lint": "pnpm -w run lint:code packages/scheduler",
     "clean": "node ../../scripts/clean.mjs dist coverage"
   },

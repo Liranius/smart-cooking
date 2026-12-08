@@ -1,6 +1,12 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": [".node-version", "pnpm-workspace.yaml", "tsconfig.json", "**/.env.*local"],
+  "globalDependencies": [
+    ".node-version",
+    "pnpm-workspace.yaml",
+    "tsconfig.json",
+    "scripts/build-dependencies.mjs",
+    "**/.env.*local"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

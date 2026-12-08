@@ -4,13 +4,13 @@
   "private": true,
   "type": "commonjs",
   "scripts": {
-    "dev": "nest start --watch",
+    "dev": "node ../../scripts/build-dependencies.mjs && nest start --watch",
     "start:dev": "pnpm dev",
     "start:prod": "node dist/main.js",
-    "build": "nest build",
-    "typecheck": "tsc --noEmit",
+    "build": "node ../../scripts/build-dependencies.mjs && nest build",
+    "typecheck": "node ../../scripts/build-dependencies.mjs && tsc --noEmit",
     "lint": "pnpm -w run lint:code apps/api",
-    "test": "vitest run",
+    "test": "node ../../scripts/build-dependencies.mjs && vitest run",
     "clean": "node ../../scripts/clean.mjs dist node_modules"
   },
   "dependencies": {
