@@ -37,17 +37,30 @@ import {
 } from "@/db/repositories/recipe.repo";
 import { upsertIngredient } from "@/db/repositories/ingredient.repo";
 import { newRecipeId, newStepId } from "@/db/mappers";
-import type {
-  Device,
-  RecipeId,
-  StepId,
-  ResourceId,
-  StepDependency,
-  IngredientId,
-} from "@smart-cooking/shared-types";
+import type { RecipeId, StepId, ResourceId, Step, IngredientId } from "@smart-cooking/shared-types";
 import type { ParseRecipeOutput } from "@smart-cooking/recipe-schema";
 
 const todayDate = new Date().toISOString().slice(0, 10);
+
+function toSteps(
+  drafts: ParseRecipeOutput["steps"],
+  recipeId: RecipeId,
+  resolveId: (tempId: string) => StepId,
+): Step[] {
+  return drafts.map((step) => ({
+    id: resolveId(step.tempId),
+    recipeId,
+    orderIndex: Number(step.tempId.slice(1)),
+    description: step.description,
+    durationSec: step.durationSec,
+    needsAttention: step.needsAttention,
+    resources: step.resources.map(({ resourceId, count }) => ({
+      resourceId: resourceId as ResourceId,
+      count,
+    })),
+    dependsOn: step.dependsOn.map(({ stepId, tight }) => ({ stepId: resolveId(stepId), tight })),
+  }));
+}
 
 export function TodayPage() {
   const { toast } = useToast();
@@ -57,7 +70,7 @@ export function TodayPage() {
   const { data: savedRecipes = [] } = useRecipes();
   const { data: ingredients = [] } = useIngredients();
   const { data: llmSettings } = useLlmSettings();
-  const { data: todaySession } = useTodaySession(todayDate);
+  const { data: todaySession, isPending: loadingSession } = useTodaySession(todayDate);
   const createSession = useCreateSession();
   const updateSession = useUpdateSession();
   const updateStatus = useUpdateSessionStatus();
@@ -73,6 +86,13 @@ export function TodayPage() {
 
   // ── Transient UI state (local) ──
   const [generating, setGenerating] = useState(false);
+  const planningBusy =
+    generating || loadingSession || createSession.isPending || updateSession.isPending;
+  const newSession = () => ({
+    date: todayDate,
+    resourcesSnapshot: { resources: [...resources], devices: [] },
+    recipeIds: [],
+  });
   const [regeneratingIdx, setRegeneratingIdx] = useState<number | null>(null);
 
   // Save recipe dialog
@@ -132,28 +152,18 @@ export function TodayPage() {
         if (!details) continue;
 
         // Map real step IDs to tempIds (s1, s2, ...)
-        const stepIdToTempId = new Map<string, string>();
-        const steps = details.steps.map((step, idx) => {
-          const tempId = `s${idx + 1}`;
-          stepIdToTempId.set(step.id, tempId);
-          return {
-            tempId,
-            description: step.description,
-            durationSec: step.durationSec,
-            needsAttention: step.needsAttention,
-            resources: step.resources,
-            dependsOn: step.dependsOn,
-          };
-        });
-
-        // Remap dependsOn from real step IDs to tempIds
-        // oxlint-disable-next-line typescript/no-explicit-any
-        for (const step of steps as any[]) {
-          step.dependsOn = step.dependsOn.map((dep: { stepId: string; tight: boolean }) => ({
-            stepId: stepIdToTempId.get(dep.stepId) ?? dep.stepId,
-            tight: dep.tight,
-          }));
-        }
+        const stepIdToTempId = new Map(details.steps.map((step, i) => [step.id, `s${i + 1}`]));
+        const steps = details.steps.map((step, i) => ({
+          tempId: `s${i + 1}`,
+          description: step.description,
+          durationSec: step.durationSec,
+          needsAttention: step.needsAttention,
+          resources: step.resources,
+          dependsOn: step.dependsOn.map(({ stepId, tight }) => ({
+            stepId: stepIdToTempId.get(stepId) ?? stepId,
+            tight,
+          })),
+        }));
 
         results.push({
           recipeName: recipe.name,
@@ -168,7 +178,7 @@ export function TodayPage() {
             category: ri.ingredient.category,
           })),
           steps,
-        } as ParseRecipeOutput);
+        });
       } catch (err) {
         const msg = err instanceof Error ? err.message : "加载已存菜谱失败";
         toast(`"${recipe.name}": ${msg}`, "destructive");
@@ -206,15 +216,7 @@ export function TodayPage() {
       useTodayStore.setState({ phase: "recipes" });
       // Auto-create session
       if (!todaySession) {
-        const snapshot = {
-          resources: [...resources],
-          devices: [] as Device[],
-        };
-        createSession.mutate({
-          date: todayDate,
-          resourcesSnapshot: snapshot,
-          recipeIds: [],
-        });
+        createSession.mutate(newSession());
       }
       toast(`成功生成 ${results.length} 道菜谱`);
     }
@@ -334,7 +336,7 @@ export function TodayPage() {
   };
 
   // ── Phase 3: Generate schedule ──
-  const handleGenerateSchedule = () => {
+  const handleGenerateSchedule = async () => {
     try {
       const result = schedule({
         recipes: generatedRecipes.map((r) => ({
@@ -347,52 +349,37 @@ export function TodayPage() {
             createdAt: Date.now(),
             updatedAt: Date.now(),
           },
-          // oxlint-disable-next-line typescript/no-explicit-any
-          steps: r.steps.map((s: any) => ({
-            id: s.tempId as StepId,
-            recipeId: r.dishName as RecipeId,
-            orderIndex: parseInt(s.tempId.slice(1)),
-            description: s.description,
-            durationSec: s.durationSec,
-            needsAttention: s.needsAttention,
-            resources: (s.resources as Array<{ resourceId: string; count: number }>).map((sr) => ({
-              resourceId: sr.resourceId as ResourceId,
-              count: sr.count,
-            })),
-            dependsOn: s.dependsOn as StepDependency[],
-          })),
+          steps: toSteps(r.steps, r.dishName as RecipeId, (id) => id as StepId),
         })),
         resources,
         devices: [],
       });
 
-      useTodayStore.setState({ timeline: result.timeline });
-      useTodayStore.setState({ totalDuration: result.totalDurationSec });
-
       if (result.warnings.length > 0) {
         result.warnings.forEach((w) => toast(w.kind));
       }
 
-      useTodayStore.setState({ phase: "schedule" });
-
-      // Update session
-      if (todaySession) {
-        updateSession.mutate({
-          id: todaySession.id,
-          updates: {
-            totalDurationSec: result.totalDurationSec,
-
-            schedule: result.timeline.map((s) => ({
-              id: s.id,
-              sessionId: todaySession.id,
-              stepId: s.stepId,
-              recipeId: s.recipeId,
-              startSec: s.startSec,
-              endSec: s.endSec,
-            })),
-          },
-        });
-      }
+      // A failed first write can be retried without regenerating the recipes.
+      const session = todaySession ?? (await createSession.mutateAsync(newSession()));
+      await updateSession.mutateAsync({
+        id: session.id,
+        updates: {
+          totalDurationSec: result.totalDurationSec,
+          schedule: result.timeline.map((s) => ({
+            id: s.id,
+            sessionId: session.id,
+            stepId: s.stepId,
+            recipeId: s.recipeId,
+            startSec: s.startSec,
+            endSec: s.endSec,
+          })),
+        },
+      });
+      useTodayStore.setState({
+        timeline: result.timeline,
+        totalDuration: result.totalDurationSec,
+        phase: "schedule",
+      });
     } catch (err) {
       if (err instanceof SchedulerError) {
         toast(`调度错误: ${err.code} - ${err.message}`, "destructive");
@@ -403,10 +390,14 @@ export function TodayPage() {
   };
 
   // ── Phase 4: Execute ──
-  const handleStartCooking = () => {
-    useTodayStore.setState({ phase: "execute" });
-    if (todaySession) {
-      updateStatus.mutate({ id: todaySession.id, status: "cooking" });
+  const changeStatus = async (status: "cooking" | "done") => {
+    if (!todaySession) return;
+    try {
+      await updateStatus.mutateAsync({ id: todaySession.id, status });
+      if (status === "cooking") useTodayStore.setState({ phase: "execute" });
+      else toast("烹饪完成！");
+    } catch {
+      toast("烹饪状态保存失败，请重试", "destructive");
     }
   };
 
@@ -414,13 +405,6 @@ export function TodayPage() {
     useTodayStore.setState({
       completedSteps: new Set(useTodayStore.getState().completedSteps).add(stepId),
     });
-  };
-
-  const handleFinish = () => {
-    if (todaySession) {
-      updateStatus.mutate({ id: todaySession.id, status: "done" });
-    }
-    toast("烹饪完成！");
   };
 
   // ── Save recipe to cookbook ──
@@ -482,27 +466,11 @@ export function TodayPage() {
       await insertRecipeIngredients(recipeId, recipeIngredients);
 
       // Save steps
-      const stepIdMap = new Map<string, StepId>();
-      // oxlint-disable-next-line typescript/no-explicit-any
-      const steps = saveRecipe.steps.map((s: any) => {
-        const id = newStepId();
-        stepIdMap.set(s.tempId, id);
-        return {
-          id,
-          recipeId,
-          orderIndex: parseInt(s.tempId.slice(1)),
-          description: s.description,
-          durationSec: s.durationSec,
-          needsAttention: s.needsAttention,
-          resources: (s.resources as Array<{ resourceId: string; count: number }>).map((r) => ({
-            resourceId: r.resourceId as ResourceId,
-            count: r.count,
-          })),
-          dependsOn: (s.dependsOn as Array<{ stepId: string; tight: boolean }>).map((d) => ({
-            stepId: stepIdMap.get(d.stepId) ?? (d.stepId as StepId),
-            tight: d.tight,
-          })),
-        };
+      const stepIdMap = new Map(saveRecipe.steps.map((step) => [step.tempId, newStepId()]));
+      const steps = toSteps(saveRecipe.steps, recipeId, (tempId) => {
+        const id = stepIdMap.get(tempId);
+        if (!id) throw new Error(`未知步骤 ${tempId}`);
+        return id;
       });
       await insertSteps(recipeId, steps);
 
@@ -519,10 +487,8 @@ export function TodayPage() {
     string,
     { description: string; recipeName: string; needsAttention: boolean }
   >();
-  // oxlint-disable-next-line typescript/no-explicit-any
-  generatedRecipes.forEach((r: any) => {
-    // oxlint-disable-next-line typescript/no-explicit-any
-    r.steps.forEach((s: any) => {
+  generatedRecipes.forEach((r) => {
+    r.steps.forEach((s) => {
       const info = {
         description: s.description,
         recipeName: r.recipeName,
@@ -567,6 +533,7 @@ export function TodayPage() {
             {dishNames.map((name, i) => (
               <div key={i} className="flex gap-2">
                 <Input
+                  aria-label={`菜名 ${i + 1}`}
                   placeholder={`菜名 ${i + 1}`}
                   value={name}
                   onChange={(e) => {
@@ -577,6 +544,7 @@ export function TodayPage() {
                 />
                 {dishNames.length > 1 && (
                   <Button
+                    aria-label={`删除菜名 ${i + 1}`}
                     variant="ghost"
                     size="icon"
                     onClick={() =>
@@ -627,7 +595,7 @@ export function TodayPage() {
               </div>
             )}
 
-            <Button className="w-full mt-2" onClick={handleGenerateRecipes} disabled={generating}>
+            <Button className="w-full mt-2" onClick={handleGenerateRecipes} disabled={planningBusy}>
               {generating ? (
                 <>
                   <Loader2 className="mr-2 h-4 w-4 animate-spin" />
@@ -648,7 +616,7 @@ export function TodayPage() {
             <div className="flex items-center justify-between">
               <h2 className="text-lg font-semibold">已生成菜谱</h2>
               {phase === "recipes" && (
-                <Button onClick={handleGenerateSchedule}>
+                <Button onClick={handleGenerateSchedule} disabled={planningBusy}>
                   <ArrowRight className="mr-2 h-4 w-4" />
                   生成烹饪工序
                 </Button>
@@ -693,11 +661,11 @@ export function TodayPage() {
             <CardHeader className="pb-3">
               <CardTitle className="text-base flex items-center gap-2">
                 <Clock className="h-4 w-4" />
-                烹饪步骤清单
+                <span id="cooking-steps-title">烹饪步骤清单</span>
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <ol className="space-y-2">
+              <ol aria-labelledby="cooking-steps-title" className="space-y-2">
                 {sortedTimeline.map((s, i) => {
                   const stepKey = `${s.recipeId}::${s.stepId}`;
                   const info = stepInfoMap.get(stepKey);
@@ -741,14 +709,25 @@ export function TodayPage() {
           </Card>
 
           {phase === "schedule" && (
-            <Button className="w-full" size="lg" onClick={handleStartCooking}>
+            <Button
+              className="w-full"
+              size="lg"
+              disabled={!todaySession || updateStatus.isPending}
+              onClick={() => changeStatus("cooking")}
+            >
               <Play className="mr-2 h-5 w-5" />
               开始烹饪
             </Button>
           )}
 
           {phase === "execute" && (
-            <Button className="w-full" size="lg" variant="default" onClick={handleFinish}>
+            <Button
+              className="w-full"
+              size="lg"
+              variant="default"
+              disabled={!todaySession || updateStatus.isPending}
+              onClick={() => changeStatus("done")}
+            >
               烹饪完成
             </Button>
           )}

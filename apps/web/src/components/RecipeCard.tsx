@@ -80,11 +80,11 @@ export function RecipeCard({
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
-          <CardTitle className="text-base">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle className="text-base break-words min-w-0">
             菜谱 {index + 1}: {recipe.recipeName}
           </CardTitle>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <div className="flex rounded-md border border-input overflow-hidden">
               <Button
                 size="sm"

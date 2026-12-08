@@ -38,19 +38,24 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   return (
     <ToastContext.Provider value={{ toasts, toast, dismiss }}>
       {children}
-      <div className="fixed bottom-4 right-4 z-50 flex flex-col gap-2">
+      <div className="pointer-events-none fixed bottom-16 md:bottom-4 right-4 z-50 flex w-[min(300px,100vw-2rem)] flex-col gap-2">
         {toasts.map((t) => (
           <div
             key={t.id}
+            role={t.variant === "destructive" ? "alert" : "status"}
             className={cn(
-              "flex items-center gap-2 rounded-lg border px-4 py-3 shadow-lg min-w-[300px] animate-in slide-in-from-right",
+              "flex items-center gap-2 rounded-lg border px-4 py-3 shadow-lg break-words animate-in slide-in-from-right",
               t.variant === "destructive"
                 ? "bg-destructive text-destructive-foreground border-destructive"
                 : "bg-card text-card-foreground border-border",
             )}
           >
-            <span className="flex-1 text-sm">{t.message}</span>
-            <button onClick={() => dismiss(t.id)} className="opacity-70 hover:opacity-100">
+            <span className="min-w-0 flex-1 text-sm">{t.message}</span>
+            <button
+              aria-label="关闭提示"
+              onClick={() => dismiss(t.id)}
+              className="pointer-events-auto opacity-70 hover:opacity-100"
+            >
               <X className="h-4 w-4" />
             </button>
           </div>
