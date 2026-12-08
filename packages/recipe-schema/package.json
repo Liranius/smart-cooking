@@ -7,7 +7,7 @@
   "types": "./dist/index.d.ts",
   "scripts": {
     "build": "tsc -b",
-    "typecheck": "tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo",
+    "typecheck": "node ../../scripts/build-dependencies.mjs && tsc --noEmit --tsBuildInfoFile tsconfig.check.tsbuildinfo",
     "clean": "node ../../scripts/clean.mjs dist"
   },
   "dependencies": {

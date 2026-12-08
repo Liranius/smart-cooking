@@ -26,10 +26,10 @@
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "hooks:install": "lefthook install",
-    "test:e2e": "turbo run build --filter=@smart-cooking/web --filter=@smart-cooking/api && pnpm --filter @smart-cooking/web test:e2e",
+    "test:e2e": "turbo run build --filter=@smart-cooking/web --filter=@smart-cooking/api && pnpm --filter @smart-cooking/web exec playwright test",
     "test:webkit": "turbo run build --filter=@smart-cooking/web --filter=@smart-cooking/api && pnpm --filter @smart-cooking/web exec playwright test --browser=webkit --grep @opfs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && turbo run build --filter=!@smart-cooking/web && pnpm --filter @smart-cooking/web build:only",
-    "check:ci": "pnpm check && pnpm --filter @smart-cooking/web test:e2e",
+    "check:ci": "pnpm check && pnpm --filter @smart-cooking/web exec playwright test",
     "clean": "turbo run clean && node scripts/clean.mjs node_modules",
     "lint:code": "pnpm build:shared && oxlint --type-aware",
     "lint:style": "stylelint \"apps/web/**/*.css\""
