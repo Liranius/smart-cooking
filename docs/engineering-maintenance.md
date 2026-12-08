@@ -8,7 +8,7 @@
 
 | 范围                    | 项目决定与执行状态                                                                                                                                                                                                                                                                                                                                      | 复查条件                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 必选的格式与 React Lint | Oxfmt 0.81.0、Oxlint 1.96.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook、CI 和 Claude 编辑后格式化入口共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 验证两条 Hooks 规则、悬空 Promise、浏览器误用 Node 导入及全局变量。                                                                        | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
+| 必选的格式与 React Lint | Oxfmt 0.81.0、Oxlint 1.96.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook、CI 和 Claude 编辑后格式化入口共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 分别验证 TS 和 TSX 的悬空 Promise，并检查两条 React Hooks 规则、浏览器误用 Node 导入及全局变量。                                           | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
 | 运行时、依赖与类型      | Node 24.21.0、fnm、pnpm workspace、冻结锁文件与独立 tsc。项目固定 pnpm 12.4.2，样板为 11.1.3。Oxc 类型感知引擎与产品编译器职责独立。当前组合为 React 18、Vite 7、Vitest 4、TypeScript 5.9 和 Nest 11。根工具精确固定 Oxc 和 Lefthook，既有业务依赖允许兼容范围，由冻结锁文件确定安装结果。pnpm 保留 hoisted 布局，严格检查 peer，原生安装脚本按包许可。 | 运行时越界必须阻止安装、run 和 exec。升级编译器或框架时复验装饰器、模块解析、Wasm、PWA 构建及消费方。 |
 | 多包与发布              | pnpm workspace + Turborepo 负责共享包构建顺序和缓存。Nx 是规范并列的候选。私有应用以 CI 归档部署，未启用面向库发布的 Changesets。                                                                                                                                                                                                                       | 任务图、缓存输入或对外发布方式变化。                                                                  |
 | 本地 hook 与提交信息    | Lefthook 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.3.0 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                                     | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
@@ -30,7 +30,7 @@
 | 本地 hook 与提交信息  | 必选，已配置。见 `lefthook.yml` 和 `commitlint.config.mjs`      | 部分暂存、重命名、删除、非法样式及非法消息拦截通过                                                                               | 每个新检出执行 `pnpm hooks:install`                           |
 | 平台门禁              | 必选，已配置。见 `.github/workflows/ci.yml` 和规则集 `28574768` | [验收 PR](https://github.com/Liranius/smart-cooking/pull/8) 验证失效、缺失、取消、非法提交及恢复                                 | 变更门禁后按[远端记录](#远端质量门禁验收)复验                 |
 | 测试与浏览器          | 已采用 Vitest、Playwright                                       | 本地 `pnpm check:ci` 和 `pnpm test:webkit` 通过                                                                                  | CI 使用 Chromium。Windows WebKit 单独验收，未覆盖 Safari 实机 |
-| 依赖风险、秘密与 SAST | 已配置 GitHub 扫描与定时审计                                    | [主分支依赖审计](https://github.com/Liranius/smart-cooking/actions/runs/48047177333)通过，依赖、代码扫描和秘密扫描开放告警均为零 | 更新 PR 另行审查，安全自动更新开关保持关闭                    |
+| 依赖风险、秘密与 SAST | 已配置 GitHub 扫描与定时审计                                    | [主分支依赖审计](https://github.com/Liranius/smart-cooking/actions/runs/48062683279)通过，依赖、代码扫描和秘密扫描开放告警均为零 | 更新 PR 另行审查，安全自动更新开关保持关闭                    |
 | 项目知识              | 必选，已配置。见 `.codex/` 和项目维护技能                       | 绑定、检索、原生 MCP 读回和桌面端启动注入通过，详见[复核记录](project-knowledge.md#复核记录)                                     | 新工作树重新绑定，钩子定义变化后逐项审阅                      |
 
 ## 已接受的例外
@@ -72,9 +72,17 @@
 - 合入后 4 个 Dependabot 更新任务均成功。[npm 更新任务](https://github.com/Liranius/smart-cooking/actions/runs/48047084778)自动关闭旧 PR #3 并创建 [PR #7](https://github.com/Liranius/smart-cooking/pull/7)，新的 [CI 和质量门禁](https://github.com/Liranius/smart-cooking/actions/runs/48047756232)均通过。
 - [定时依赖审计](https://github.com/Liranius/smart-cooking/actions/runs/47794430519)在升级前失败。本地复现 4 项严重、35 项高危、32 项中危和 10 项低危告警，其中生产依赖有 4 项中危。升级 Vitest、Vite、PWA 插件、Turborepo 及 Nest 工具链，刷新受影响的传递依赖后，`pnpm audit --json` 和 `pnpm audit --prod --json` 各级均为 0。未忽略任何告警。
 - Nest 11 使用 Express 5，移除原 Nest 10 组合的 6 条生产依赖覆盖。禁止执行 Swagger UI 引入的 Scarf 安装统计脚本。API 和调度包测试已通过完整声明检查，删除两处 `skipLibCheck` 例外。Web 工具配置移除此选项时，Playwright 仍因缺少 DOM 类型报 TS2304，保留上表记录。
-- Windows 本地 `pnpm check:ci` 通过，包含 48 项 Vitest 用例、生产构建和 15 项 Chromium 用例。独立 `pnpm test:e2e` 复跑 15 项通过，`pnpm test:webkit` 两项通过。烹饪页在数据库写入后才开放下一步或提示完成，避免刷新后历史时长为零。测试覆盖登录失败、会话 Cookie 的路径和 HttpOnly 属性、登出、PWA 预缓存和浏览器数据库，在模型网关边界模拟菜谱响应。隔离 Git 仓库中通过冻结安装、锁文件失配拒绝、Node 24.20.0 拒绝与 24.21.0 恢复、Lint 故障注入、Git 钩子和 Nginx 配置回滚检查。API 归档的提示词哈希、生产安装与健康检查通过。WSL Ubuntu 中的模拟发布切换和故障回滚通过。
+- 在 `26bd7e7` 上无缓存运行 `pnpm check:ci`，54 项 Vitest 用例、生产构建和 15 项 Chromium 用例全部通过。独立 `pnpm test:e2e` 复跑 15 项通过，`pnpm test:webkit` 两项通过。烹饪页在数据库写入后才开放下一步或提示完成，避免刷新后历史时长为零。测试覆盖登录失败、会话 Cookie 的路径和 HttpOnly 属性、登出、PWA 预缓存和浏览器数据库，在模型网关边界模拟菜谱响应。隔离 Git 仓库中通过冻结安装、锁文件失配拒绝、Node 24.20.0 拒绝与 24.21.0 恢复、Lint 故障注入、Git 钩子和 Nginx 配置回滚检查。API 归档的提示词哈希、生产安装与健康检查通过。WSL Ubuntu 中的模拟发布切换和故障回滚通过。
 - 干净安装后，Web、API、调度、菜谱契约四个子包的独立类型检查均曾因共享包声明缺失报 TS2307。`scripts/build-dependencies.mjs` 对直接调用补齐上游构建，根 Turbo 任务沿用 `^build`。隔离仓库中逐个清空生成物后复验通过。子包单测失败、共享类型破坏、浏览器断言失败均能中止对应命令，修正后复跑通过。使用 PR 同款 commitlint 命令验证了中间非法提交会被拒绝。[历史失败的 PR 检查](https://github.com/Liranius/smart-cooking/actions/runs/47329763495)显示，依赖审计失败后，`ci` 和 `quality-gate` 均失败。
 - `pnpm test:knowledge` 在 Windows 上创建临时仓库并多次启动 Git 与 Node。跨提交复核用例两次耗时约 6 秒，超过 Vitest 默认的 5 秒。去掉无用的 Git 查询，并仅为该命令设置每条用例 15 秒的时限。应用测试时限和所有断言不变。用 `pnpm test:knowledge` 和 `pnpm check:ci` 复验，待减少子进程后实测能稳定在 5 秒内再移除此参数。
+
+### 合入结果与故障样本
+
+[PR #9](https://github.com/Liranius/smart-cooking/pull/9)、[PR #6](https://github.com/Liranius/smart-cooking/pull/6)、[PR #7](https://github.com/Liranius/smart-cooking/pull/7) 和 [PR #4](https://github.com/Liranius/smart-cooking/pull/4) 依次合入，主分支到达 `26bd7e7`。[CI 和质量门禁](https://github.com/Liranius/smart-cooking/actions/runs/48062611734)、[CodeQL](https://github.com/Liranius/smart-cooking/actions/runs/48062612112)、[依赖审计](https://github.com/Liranius/smart-cooking/actions/runs/48062683279)及[生产发布](https://github.com/Liranius/smart-cooking/actions/runs/48063031361)通过。登录页与发布产物一致，健康检查通过。全量 1,013 个依赖和生产范围 220 个依赖均未发现已知漏洞，GitHub 依赖、代码和密钥扫描开放告警均为零。
+
+本轮在该基线上新增一项知识基点回归。无缓存运行 `pnpm test`，调度 18 项、Web 2 项、API 12 项、知识工具 23 项，共 55 项通过。完整工程与安全检查以本轮 PR 的最新提交为准。
+
+在冻结安装的隔离副本中运行 `bash scripts/check-lint-rules.sh`。普通 `.ts` 文件中未处理的 Promise 必须单独触发一次 `no-floating-promises`，返回该 Promise 后必须通过。仅在样本中对普通 TS 显式关闭该规则，脚本以 1 退出。恢复配置后，普通 TS 和原有 TSX 样本均通过验收，脚本以 0 退出并清理样本。修改浏览器文件匹配范围或升级 Oxlint 时复验。
 
 ### 远端质量门禁验收
 
