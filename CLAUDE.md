@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository overview
 
-Smart Cooking is a **pnpm 12 monorepo** (Turborepo) containing a cooking-planning PWA. The frontend holds all business data in SQLite Wasm (OPFS); the NestJS backend is a stateless LLM gateway.
+Smart Cooking is a **pnpm 12 monorepo** (Turborepo) containing a cooking-planning PWA. The frontend holds all business data in SQLite Wasm. The NestJS backend is a stateless LLM gateway.
 
 ```
 apps/
@@ -17,7 +17,7 @@ packages/
 └── sqlite-schema/  # SQLite DDL strings + row types
 ```
 
-**Core design rule**: business data lives only in the browser (SQLite Wasm + OPFS). The backend has no database, no ORM — it only authenticates, proxies LLM calls, and injects the DeepSeek API key.
+**Core design rule**: business data lives only in the browser (SQLite Wasm). The backend has no database, no ORM — it only authenticates, proxies LLM calls, and injects the DeepSeek API key.
 
 ## Common commands
 
@@ -25,17 +25,17 @@ packages/
 # Install
 pnpm install --frozen-lockfile
 
-# Build all packages (required before typecheck/lint/test in dependent packages)
+# Build all packages. Root checks and filtered package commands build their own prerequisites.
 pnpm build          # turbo run build
 
 # Type-check all
-pnpm typecheck      # turbo run typecheck
+pnpm typecheck      # workspace packages and root knowledge tests
 
 # Lint all
 pnpm lint           # root type-aware Oxlint config, including workspace packages
 
 # Test all
-pnpm test           # turbo run test
+pnpm test           # workspace suites and root knowledge tests
 
 # Full CI check, including production-preview browser smoke
 # First install Chromium as described in README.md.
@@ -91,7 +91,7 @@ apps/web/src/
 ```
 
 - Vite is configured with `base: '/smart-cooking/'` and React Router uses `basename="/smart-cooking"`.
-- SQLite runs in a Web Worker via **Comlink**; the OPFS VFS writes to origin-private storage for persistence.
+- SQLite runs in a Web Worker via **Comlink**. Use the original OPFS layout for existing databases. When synchronous handles are unsupported, the worker can persist a SQLite image in IndexedDB. Wait for transaction completion before acknowledging a change. Never switch stores on a lock, access error or corrupt database.
 - All data export/import uses standard SQLite format (`.sqlite3` files).
 
 ### Scheduler package (pure functions)
@@ -101,16 +101,18 @@ Located in `packages/scheduler/src/`:
 - `list-scheduler.ts` — RCPSP List Scheduling with Critical Path priority
 - `graph.ts` — dependency graph construction and critical path calculation
 - `resource-pool.ts` — resource availability tracking (supports mutually exclusive equipment like microwave/oven combos)
-- `types.ts` / `validators.ts` / `errors.ts` — types, Zod validators, error classes
+- `types.ts` / `validators.ts` / `errors.ts` — types, resource validation and error classes
 
-The scheduler is framework-agnostic: it takes structured recipe data and returns a timeline. It has no side effects and no dependencies on any other package.
+The scheduler is a pure function of recipes and resources. Its only workspace dependency is `@smart-cooking/shared-types`, imported with `import type`.
+
+For durable project knowledge, follow [project-knowledge](.agents/skills/project-knowledge/SKILL.md) and [the local setup and review guide](docs/project-knowledge.md). Keep the existing environment file protection enabled.
 
 ## Code conventions
 
 - **EditorConfig**: 2-space indent, LF line endings, UTF-8, trailing whitespace trimmed (except markdown)
 - **Oxlint + Oxfmt** use the root `.oxlintrc.json` and `.oxfmtrc.json`. See `docs/engineering-maintenance.md` for tool choices and exceptions.
 - **TypeScript**: strict mode, project references (`tsconfig.json` with `"references"`), `tsc -b` for incremental builds
-- **Testing**: Vitest across all packages (no Jest). Test files in `tests/` or `*.test.ts`.
+- **Testing** uses Vitest for the API, Web client, scheduler and knowledge tools. Playwright runs `apps/web/e2e/*.pw.ts` against production builds.
 - **Imports**: workspace packages referenced as `"workspace:*"` in package.json, imported by their `@smart-cooking/*` name
 - **NestJS API**: use Zod (not class-validator) for request validation; `joi` only for environment variable validation in `config/`
 - **Vibe coding engineering**: team engineering practices for AI-assisted development are documented in `docs/VIBE_CODING_ENGINEERING.md` — covers personal workflow, team quality gates, CI agents, knowledge infrastructure, and onboarding
