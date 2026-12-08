@@ -60,6 +60,8 @@
 
 ## 2026-12-08 复核
 
+在 [PR #4](https://github.com/Liranius/smart-cooking/pull/4) 中将 OpenAI SDK 从 6.49.0 升至 7.71.0。[v7 的最低要求](https://github.com/openai/openai-node/releases/tag/v7.0.0)为 Node 22，项目的 Node 24.21.0 满足要求。OpenAI 和 DeepSeek 适配器共用该 SDK。对两个版本分别核对了请求与 JSON 响应、401 错误和发出请求前取消的行为，未发现需要调整的调用。新增[适配器回归测试](../apps/api/src/modules/llm/providers/openai-compatible.spec.ts)，仅模拟网络响应，未使用真实密钥或调用外部模型。升级 SDK 主版本或更换请求接口时复验。
+
 在 [PR #7](https://github.com/Liranius/smart-cooking/pull/7) 中复核 12 项常规依赖更新。Argon2 从 0.41.1 升至 0.45.2 后，原有登录测试哈希仍能验证正确密码，错误密码与错误用户名均被拒绝。Playwright 1.65.2 在 Web 工具配置中关闭 `skipLibCheck` 后，其声明仍因缺少 DOM 类型报 TS2304。保留原有例外及移除条件。
 
 - 在 `develop` 的 `769505e` 工作区接入项目知识、补齐调度包的 Node 类型依赖。今日烹饪页面按共享契约转换步骤与依赖 ID，撤销五处 `no-explicit-any` 抑制。保存后重新载入菜谱、紧邻步骤和多菜同名步骤 ID 均纳入浏览器回归。
