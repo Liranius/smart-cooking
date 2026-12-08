@@ -176,6 +176,12 @@ importers:
       '@commitlint/config-conventional':
         specifier: 21.2.2
         version: 21.2.2
+      '@types/node':
+        specifier: ^20.17.0
+        version: 20.19.40
+      js-yaml:
+        specifier: 4.3.2
+        version: 4.3.2
       lefthook:
         specifier: 2.1.14
         version: 2.1.14
@@ -200,6 +206,9 @@ importers:
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+      vitest:
+        specifier: ^4.1.12
+        version: 4.1.12(@types/node@20.19.40)(vite@7.3.8(@types/node@20.19.40)(jiti@2.7.0)(terser@5.51.4))
 
   apps/api:
     dependencies:

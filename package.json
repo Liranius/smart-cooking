@@ -18,8 +18,14 @@
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
-    "test": "turbo run test",
-    "typecheck": "turbo run typecheck",
+    "test": "turbo run test && pnpm test:knowledge",
+    "test:knowledge": "vitest run --dir tests --testTimeout=15000",
+    "typecheck": "turbo run typecheck && tsc -p tests/tsconfig.json",
+    "knowledge:setup": "node scripts/knowledge.mjs setup",
+    "knowledge:doctor": "node scripts/knowledge.mjs doctor",
+    "knowledge:cli": "node scripts/knowledge.mjs cli",
+    "knowledge:check": "node scripts/knowledge-review.mjs check",
+    "knowledge:find": "node scripts/knowledge-review.mjs find",
     "build:shared": "turbo run build --filter=\"./packages/*\"",
     "lint": "pnpm lint:code && pnpm lint:style",
     "lint:fix": "pnpm build:shared && oxlint --type-aware --fix && pnpm lint:style --fix",
@@ -37,6 +43,8 @@
   "devDependencies": {
     "@commitlint/cli": "21.2.2",
     "@commitlint/config-conventional": "21.2.2",
+    "@types/node": "^20.17.0",
+    "js-yaml": "4.3.2",
     "lefthook": "2.1.14",
     "oxfmt": "0.68.0",
     "oxlint": "1.96.0",
@@ -44,6 +52,7 @@
     "stylelint": "17.15.0",
     "stylelint-config-standard": "40.0.0",
     "turbo": "^2.9.14",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^4.1.12"
   }
 }
