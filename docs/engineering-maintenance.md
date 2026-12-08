@@ -85,6 +85,15 @@
 - [逐提交检查](https://github.com/Liranius/smart-cooking/actions/runs/48051087975)在末条提交 `9520fd7` 合法时仍指出 `f22aeaf` 缺少类型和主题，`ci` 和 `quality-gate` 均失败，状态为 `BLOCKED`。
 - 保持文件树一致，用当前基线上的规范提交 `17f0eb4` 替换故障历史。[恢复运行](https://github.com/Liranius/smart-cooking/actions/runs/48051290873)的 `ci` 和 `quality-gate` 均成功，状态转为 `CLEAN`。确认放行后关闭 PR，删除专用远端分支。未调用合并接口，`main` 仍为 `af4eb64`。
 
+### setup-node 7.2.0 升级后的门禁复验
+
+2026-12-08 在 [PR #10](https://github.com/Liranius/smart-cooking/pull/10) 复验 [PR #6](https://github.com/Liranius/smart-cooking/pull/6) 更新后的工作流。目标为 `main` 的 `26bd7e7`。规则集 `28574768` 仍严格要求 GitHub Actions 提供 `quality-gate`，绕过名单为空。验收时已移出草稿并关闭自动合并，逐轮按当前提交核对作业、必需检查和 GitHub 合并状态。
+
+- [落后基线](https://github.com/Liranius/smart-cooking/actions/runs/48065403069)的 `4f9cc6d` 两个作业均成功，合并状态仍为 `BEHIND`。同步基线后，`ad3e4ae` 用 `[skip ci]` 跳过工作流，当前提交没有检查结果，状态为 `BLOCKED`。
+- 只在临时分支跳过上游作业，随后恢复原工作流并取消运行中的 CI。[跳过](https://github.com/Liranius/smart-cooking/actions/runs/48065953673)和[取消](https://github.com/Liranius/smart-cooking/actions/runs/48066064185)均使 `quality-gate` 失败，状态为 `BLOCKED`。
+- 末条提交 `3d926cc` 合规，[逐提交校验](https://github.com/Liranius/smart-cooking/actions/runs/48066186817)仍检出前一条 `9f58d81` 缺少类型和主题。`ci` 和 `quality-gate` 均失败，状态为 `BLOCKED`。
+- 保持文件树相同，以合规历史替换验收分支的故障提交。[恢复轮](https://github.com/Liranius/smart-cooking/actions/runs/48066408610)的 `4a04df2` 两个作业均成功，状态恢复为 `CLEAN`。已关闭 PR 并删除临时分支，未合并，未修改规则集和受保护分支。
+
 ## 工具链与门禁复验
 
 - 升级 Node、pnpm 或原生依赖时，核对 `.node-version`、根 `package.json`、服务器初始化脚本和安装脚本许可。执行冻结安装、`bash scripts/check-node-range.sh <不兼容版本的 Node 可执行文件所在目录>` 和 `pnpm check:ci`。CI 还会在独立目录解包、安装生产依赖并通过发布入口请求 `/health`。
