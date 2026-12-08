@@ -9,7 +9,24 @@ async function getWorker(): Promise<Comlink.Remote<WorkerApi>> {
     const worker = new Worker(new URL("./sqlite.worker.ts", import.meta.url), { type: "module" });
     const raw = Comlink.wrap<WorkerApi>(worker);
     workerPromise = (async () => {
-      await raw.init();
+      // Comlink cannot reply when the browser blocks the worker script itself.
+      const startup = new AbortController();
+      const failed = new Promise<never>((_, reject) => {
+        worker.addEventListener(
+          "error",
+          (event) => reject(new Error(event.message || "SQLite worker failed to load")),
+          { signal: startup.signal },
+        );
+      });
+      try {
+        await Promise.race([raw.init(), failed]);
+      } catch (error) {
+        console.error("SQLite initialization failed", error);
+        worker.terminate();
+        throw error;
+      } finally {
+        startup.abort();
+      }
       return raw;
     })();
   }

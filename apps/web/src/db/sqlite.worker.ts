@@ -1,6 +1,7 @@
 import * as Comlink from "comlink";
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import sqliteWasmUrl from "@sqlite.org/sqlite-wasm/sqlite3.wasm?url";
+import { hasSnapshot, openSnapshotStore, supportsSyncAccess } from "./sqlite-snapshot";
 import { migrations } from "@smart-cooking/sqlite-schema";
 
 type Sqlite = Awaited<ReturnType<typeof sqlite3InitModule>>;
@@ -11,7 +12,8 @@ const versionQuery = "SELECT value FROM _meta WHERE key = 'schema_version'";
 function migrate(db: Database) {
   db.exec("CREATE TABLE IF NOT EXISTS _meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)");
   const version = Number(db.selectValue(versionQuery) ?? 0);
-  for (const migration of migrations.filter((entry) => entry.version > version)) {
+  const pendingMigrations = migrations.filter((entry) => entry.version > version);
+  for (const migration of pendingMigrations) {
     db.transaction(() => {
       db.exec(migration.sql);
       db.exec("INSERT OR REPLACE INTO _meta (key, value) VALUES ('schema_version', ?)", {
@@ -19,55 +21,110 @@ function migrate(db: Database) {
       });
     });
   }
+  return pendingMigrations.length > 0;
+}
+
+function deserialize(sqlite: Sqlite, db: Database, data: Uint8Array) {
+  const { capi } = sqlite;
+  const ptr = capi.sqlite3_malloc(data.byteLength);
+  if (!ptr) throw new Error("Cannot allocate memory for the backup");
+  sqlite.wasm.heap8u().set(data, ptr);
+  // SQLite owns the buffer, including on deserialize failure.
+  db.checkRc(
+    capi.sqlite3_deserialize(
+      db,
+      "main",
+      ptr,
+      data.length,
+      data.length,
+      capi.SQLITE_DESERIALIZE_FREEONCLOSE | capi.SQLITE_DESERIALIZE_RESIZEABLE,
+    ),
+  );
+  db.exec("PRAGMA trusted_schema=OFF");
+}
+
+function loadImage(sqlite: Sqlite, db: Database, data: Uint8Array) {
+  deserialize(sqlite, db, data);
+  if (
+    db.selectValue("PRAGMA integrity_check") !== "ok" ||
+    db.selectValue("SELECT count(*) FROM sqlite_schema WHERE type IN ('view','trigger')") !== 0
+  ) {
+    throw new Error("Invalid Smart Cooking backup");
+  }
+  const version = Number(db.selectValue(versionQuery));
+  if (!migrations.some((entry) => entry.version === version)) {
+    throw new Error("Unsupported backup schema version");
+  }
+  return migrate(db);
+}
+
+async function optionalHandle<T extends FileSystemHandle>(handle: Promise<T>) {
+  try {
+    return await handle;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "NotFoundError") return undefined;
+    throw error;
+  }
+}
+
+type Storage = { db: Database; save?: (image: Uint8Array) => Promise<void> };
+
+async function openPersistentDb(sqlite: Sqlite): Promise<Storage> {
+  const root = await navigator.storage.getDirectory();
+  const file = "smart-cooking.sqlite";
+  const directory = ".smart-cooking-sahpool";
+  const main = await optionalHandle(root.getFileHandle(file));
+  const pool = await optionalHandle(root.getDirectoryHandle(directory));
+  const openFile = () => ({ db: new sqlite.oo1.OpfsDb(`/${file}`, "c") });
+  // An earlier failed WebKit open can leave a zero-byte file. Never bypass data,
+  // a recovery journal or an existing pool on a lock, permissions or I/O error.
+  if (main && (await main.getFile()).size > 0) return openFile();
+  if (!pool) {
+    for (const suffix of ["-journal", "-wal", "-shm"]) {
+      if (await optionalHandle(root.getFileHandle(file + suffix))) {
+        if (!main) throw new Error("SQLite recovery files exist without the main database");
+        return openFile();
+      }
+    }
+  }
+  const snapshot = !pool && ((await hasSnapshot()) || !(await supportsSyncAccess(root)));
+  if (!snapshot && !pool && (main || typeof sqlite.oo1.OpfsDb === "function")) return openFile();
+
+  // Both the SAH pool and a cached SQLite image require one writer per origin.
+  return new Promise<Storage>((resolve, reject) => {
+    void navigator.locks
+      .request(directory, { ifAvailable: true }, async (lock) => {
+        if (!lock) throw new Error("The local database is open in another tab");
+        if (snapshot) {
+          const { image, save } = await openSnapshotStore();
+          const db = new sqlite.oo1.DB(":memory:", "c");
+          const migrated = image ? loadImage(sqlite, db, image) : migrate(db);
+          if (!image || migrated) await save(sqlite.capi.sqlite3_js_db_export(db));
+          resolve({ db, save });
+        } else {
+          const vfs = await sqlite.installOpfsSAHPoolVfs({ directory });
+          resolve({ db: new vfs.OpfsSAHPoolDb(`/${file}`) });
+        }
+        // Terminating this dedicated worker releases both the lock and the handles.
+        await new Promise<void>(() => {});
+      })
+      .catch(reject);
+  });
 }
 
 async function openDatabase() {
   const sqlite = await sqlite3InitModule({ locateFile: () => sqliteWasmUrl });
-  let db: Database;
-  try {
-    // Keep the existing OPFS VFS and filename so installed clients retain their data.
-    db = new sqlite.oo1.OpfsDb("/smart-cooking.sqlite", "c");
-  } catch {
-    console.warn("OPFS unavailable; using an in-memory database");
-    db = new sqlite.oo1.DB(":memory:", "c");
-  }
-  migrate(db);
-  return { sqlite, db };
+  const storage = await openPersistentDb(sqlite);
+  if (!storage.save) migrate(storage.db);
+  return { sqlite, ...storage };
 }
 
 const connection = openDatabase();
 
 function restore(sqlite: Sqlite, db: Database, data: Uint8Array) {
   const backup = new sqlite.oo1.DB(":memory:", "c");
-  const { capi } = sqlite;
   try {
-    const ptr = capi.sqlite3_malloc(data.byteLength);
-    if (!ptr) throw new Error("Cannot allocate memory for the backup");
-    sqlite.wasm.heap8u().set(data, ptr);
-    // SQLite owns the buffer, including on deserialize failure.
-    backup.checkRc(
-      capi.sqlite3_deserialize(
-        backup,
-        "main",
-        ptr,
-        data.length,
-        data.length,
-        capi.SQLITE_DESERIALIZE_FREEONCLOSE | capi.SQLITE_DESERIALIZE_RESIZEABLE,
-      ),
-    );
-    backup.exec("PRAGMA trusted_schema=OFF");
-    if (
-      backup.selectValue("PRAGMA integrity_check") !== "ok" ||
-      backup.selectValue("SELECT count(*) FROM sqlite_schema WHERE type IN ('view','trigger')") !==
-        0
-    ) {
-      throw new Error("Invalid Smart Cooking backup");
-    }
-    const version = Number(backup.selectValue(versionQuery));
-    if (!migrations.some((entry) => entry.version === version)) {
-      throw new Error("Unsupported backup schema version");
-    }
-    migrate(backup);
+    loadImage(sqlite, backup, data);
     // Select identifiers from the installed schema. No imported SQL runs against the live database.
     const tables = db
       .selectValues(
@@ -93,23 +150,51 @@ function restore(sqlite: Sqlite, db: Database, data: Uint8Array) {
   }
 }
 
+// Comlink can dispatch another call while IndexedDB is committing. Serialize
+// mutations and publish the new SQLite connection only after a successful commit.
+let pending = Promise.resolve();
+function write(change: (db: Database, sqlite: Sqlite) => void) {
+  const result = pending.then(async () => {
+    const current = await connection;
+    const { sqlite, db, save } = current;
+    if (!save) return change(db, sqlite);
+
+    const next = new sqlite.oo1.DB(":memory:", "c");
+    try {
+      deserialize(sqlite, next, sqlite.capi.sqlite3_js_db_export(db));
+      change(next, sqlite);
+      await save(sqlite.capi.sqlite3_js_db_export(next));
+    } catch (error) {
+      next.close();
+      throw error;
+    }
+    current.db = next;
+    db.close();
+  });
+  pending = result.catch(() => {});
+  return result;
+}
+
 const workerApi = {
   async init() {
     await connection;
   },
-  async exec(sql: string, params: SqlParams = []) {
-    (await connection).db.exec(sql, { bind: params });
+  exec(sql: string, params: SqlParams = []) {
+    return write((db) => {
+      db.exec(sql, { bind: params });
+    });
   },
   async query(sql: string, params: SqlParams = []) {
+    await pending;
     return (await connection).db.selectObjects(sql, params);
   },
   async exportDb() {
+    await pending;
     const { sqlite, db } = await connection;
     return sqlite.capi.sqlite3_js_db_export(db);
   },
-  async importDb(data: Uint8Array) {
-    const { sqlite, db } = await connection;
-    restore(sqlite, db, data);
+  importDb(data: Uint8Array) {
+    return write((db, sqlite) => restore(sqlite, db, data));
   },
 };
 

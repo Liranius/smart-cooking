@@ -1,4 +1,6 @@
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { db } from "@/db/client";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
 import {
@@ -28,6 +30,15 @@ export function Layout() {
   const { user, logout } = useAuthStore();
   const { theme, setTheme } = useThemeStore();
   const navigate = useNavigate();
+  const storage = useQuery({
+    queryKey: ["local-storage-ready"],
+    queryFn: async () => {
+      await db.init();
+      return true;
+    },
+    staleTime: Infinity,
+    retry: false,
+  });
 
   const handleLogout = async () => {
     await logout();
@@ -112,7 +123,18 @@ export function Layout() {
       {/* Main content */}
       <main className="main-content flex-1 overflow-auto">
         <div className="mx-auto max-w-4xl p-4 md:p-6 lg:p-8 pb-20 md:pb-8">
-          <Outlet />
+          {storage.isError ? (
+            <div role="alert" className="space-y-3">
+              <p>无法打开本地数据库。请关闭其他烹饪页面，确认浏览器允许本站存储数据后重试。</p>
+              <button className="underline" onClick={() => window.location.reload()}>
+                重新加载
+              </button>
+            </div>
+          ) : storage.isPending ? (
+            <p role="status">正在打开本地数据库…</p>
+          ) : (
+            <Outlet />
+          )}
         </div>
       </main>
 
