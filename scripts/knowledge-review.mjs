@@ -285,6 +285,16 @@ export function checkKnowledge(cwd, { since, all = false, limit = 10, offset = 0
         "--end-of-options",
         `${since ?? "HEAD"}^{commit}`,
       ]).trim();
+  if (since !== undefined) {
+    try {
+      git(root, ["merge-base", "--is-ancestor", base, "HEAD"]);
+    } catch (error) {
+      if (error.status !== 1) throw error;
+      throw new Error(
+        `Review baseline ${base} is not an ancestor of HEAD. Use --all or a verified ancestor.`,
+      );
+    }
+  }
   const changes = all ? { paths: [], renames: [] } : changesSince(root, base);
   const changed = new Set(changes.paths);
   const { notes, warnings } = readNotes(root);

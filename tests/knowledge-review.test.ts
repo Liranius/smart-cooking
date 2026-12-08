@@ -162,6 +162,20 @@ describe("knowledge impact checks", () => {
     expect(() => checkKnowledge(root, { since: "missing-ref" })).toThrow(/rev-parse/);
   });
 
+  it("rejects a rewritten baseline even when its tree still matches HEAD", () => {
+    const root = fixture();
+    note(root, "策略", ["src/等待 policy.mjs"]);
+    commit(root);
+    const previous = git(root, ["rev-parse", "HEAD"]);
+    git(root, ["commit", "--amend", "-m", "Rewritten fixture"]);
+    expect(git(root, ["rev-parse", "HEAD^{tree}"])).toBe(
+      git(root, ["rev-parse", `${previous}^{tree}`]),
+    );
+    expect(() => checkKnowledge(root, { since: previous })).toThrow(/not an ancestor.*--all/);
+    expect(checkKnowledge(root, { all: true }).candidates.items[0]?.title).toBe("策略");
+    expect(git(root, ["status", "--porcelain"])).toBe("");
+  });
+
   it("includes unchanged and external-only notes in a paged, read-only full review", () => {
     const root = fixture();
     note(root, "内部", ["src/等待 policy.mjs"]);
