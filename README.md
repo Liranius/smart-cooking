@@ -71,7 +71,9 @@ pnpm dev
 
 `pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及全量依赖审计。
 
-Dependabot 在 GitHub Security 中报告依赖漏洞。每周检查 npm 和 GitHub Actions 更新，Oxlint 与 oxlint-tsgolint 的补丁和次版本更新优先归入同一个 PR。北京时间每周一 09:17 运行全量 `pnpm audit`，报告保留 30 天。CI 中的 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript、GitHub Actions 和 Python 发布接收程序。
+Dependabot 每周检查 npm 和 GitHub Actions 更新。Oxlint 与 oxlint-tsgolint 的补丁和次版本更新优先归入同一个 PR。React、Vite、NestJS 运行时和开发工具的主版本更新按[兼容性分组](docs/engineering-maintenance.md#dependabot-配套升级)复核。
+
+Dependabot 在 GitHub Security 中报告依赖漏洞。北京时间每周一 09:17 计划运行全量 `pnpm audit`，报告保留 30 天。每周三 10:37 检查本周是否有定时审计记录，缺失时 `Check audit schedule` 会失败。CI 中的 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 在 PR、目标分支推送和每周三 09:43 扫描 JavaScript/TypeScript、GitHub Actions 和 Python 发布接收程序。
 
 仓库治理和工作区按全栈工程规范 v1.18 维护，前端沿用 React + Vite 适配。GitHub 规则匹配 `main` 和 `develop` 两个分支名，要求通过 PR、解决审查讨论、与目标分支同步，并通过必需的 `quality-gate`，仅允许 rebase 合并。当前采用单人维护策略，独立审批人数为 0。[工具链对照](docs/engineering-maintenance.md#工具链对照)记录采用决定和复查条件，[验收清单](docs/engineering-maintenance.md#验收清单)汇总检查命令、证据和剩余限制。
 

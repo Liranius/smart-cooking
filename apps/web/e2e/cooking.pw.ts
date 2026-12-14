@@ -59,11 +59,17 @@ async function importPlan(page: Page, path: string) {
   await expect(page.getByText("数据已导入，请刷新页面查看")).toBeVisible();
 }
 
-async function generatePlan(page: Page, name: string) {
+// Register routes before openKitchen navigates. Late interception can stall Chromium 160.
+async function mockRecipe(page: Page, count = 1) {
   await page.route("**/api/recipes/parse", async (route) => {
     const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
-    await route.fulfill({ json: recipe(input, 1) });
+    await route.fulfill({ json: recipe(input, count) });
   });
+}
+
+async function openKitchenWithPlan(page: Page, name: string) {
+  await mockRecipe(page);
+  await openKitchen(page);
   await page.getByRole("textbox", { name: "菜名 1" }).fill(name);
   await page.getByRole("button", { name: "生成菜谱", exact: true }).click();
   await page.getByRole("button", { name: "生成烹饪工序" }).click();
@@ -71,8 +77,7 @@ async function generatePlan(page: Page, name: string) {
 }
 
 test("临时菜谱排程后可备份恢复，无需写入菜谱库", async ({ page }, info) => {
-  await openKitchen(page);
-  await generatePlan(page, "南瓜");
+  await openKitchenWithPlan(page, "南瓜");
   const path = info.outputPath("plan.sqlite");
   await exportPlan(page, path);
   const db = new DatabaseSync(path);
@@ -94,8 +99,7 @@ test("临时菜谱排程后可备份恢复，无需写入菜谱库", async ({ pa
 });
 
 test("显式删除当前记录后清除时间线和缓存，仍可新建计划", async ({ page }, info) => {
-  await openKitchen(page);
-  await generatePlan(page, "南瓜");
+  await openKitchenWithPlan(page, "南瓜");
   await page.getByRole("link", { name: "历史" }).click();
   await page.getByRole("button", { name: "查看详情" }).click();
   await page.getByRole("button", { name: "删除", exact: true }).click();
@@ -116,8 +120,7 @@ test("显式删除当前记录后清除时间线和缓存，仍可新建计划",
 });
 
 test("备份步骤与快照不符时回滚导入，保留原记录", async ({ page }, info) => {
-  await openKitchen(page);
-  await generatePlan(page, "南瓜");
+  await openKitchenWithPlan(page, "南瓜");
   const path = info.outputPath("broken.sqlite");
   await exportPlan(page, path);
   const db = new DatabaseSync(path);
@@ -135,13 +138,13 @@ test("备份步骤与快照不符时回滚导入，保留原记录", async ({ pa
 });
 
 test("另存时引用缺失资源，整份菜谱和新增食材一起回滚", async ({ page }, info) => {
-  await openKitchen(page);
   await page.route("**/api/recipes/parse", async (route) => {
     const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
     const draft = recipe(input, 1);
     draft.steps[0].resources = [{ resourceId: "removed-stove", count: 1 }];
     await route.fulfill({ json: draft });
   });
+  await openKitchen(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByRole("textbox", { name: "菜名 1" }).fill("南瓜");
   await button("生成菜谱").click();
@@ -243,10 +246,7 @@ test("保存并重新载入菜谱后，紧邻步骤仍按依赖顺序调度", as
 test("两道菜共用灶台并行烹饪，分别完成后能在历史中查到结果", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
-  await page.route("**/api/recipes/parse", async (route) => {
-    const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
-    await route.fulfill({ json: recipe(input, 1) });
-  });
+  await mockRecipe(page);
   await openKitchen(page);
   const first = page.getByRole("textbox", { name: "菜名 1" });
   await first.fill("玉米");
@@ -281,10 +281,7 @@ test("两道菜共用灶台并行烹饪，分别完成后能在历史中查到�
 
 test("窄屏下保留失败输入，重试后提示灶台容量不足并允许重新生成", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  await page.route("**/api/recipes/parse", async (route) => {
-    const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
-    await route.fulfill({ json: recipe(input, 3) });
-  });
+  await mockRecipe(page, 3);
   await page.route(
     "**/api/recipes/parse",
     (route) =>
@@ -327,11 +324,8 @@ test.describe("按本地日期管理计划", () => {
   test.use({ timezoneId: "Asia/Shanghai" });
   test("跨日后拒绝旧状态写入，复制实际用量并重置进度", async ({ page }, info) => {
     await page.clock.setFixedTime(new Date("2026-12-13T00:05:00+08:00"));
+    await mockRecipe(page);
     await openKitchen(page);
-    await page.route("**/api/recipes/parse", async (route) => {
-      const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
-      await route.fulfill({ json: recipe(input, 1) });
-    });
     const button = (name: string) => page.getByRole("button", { name, exact: true });
     await page.getByRole("textbox", { name: "菜名 1" }).fill("南瓜");
     await button("生成菜谱").click();
@@ -382,8 +376,7 @@ test.describe("按本地日期管理计划", () => {
 
   test("重新聚焦后切换日期，重载仍显示旧记录只读", async ({ page }) => {
     await page.clock.setFixedTime(new Date("2026-12-13T23:59:59+08:00"));
-    await openKitchen(page);
-    await generatePlan(page, "玉米");
+    await openKitchenWithPlan(page, "玉米");
     await page.clock.setFixedTime(new Date("2026-12-14T00:01:00+08:00"));
     await page.evaluate("window.dispatchEvent(new Event('focus'))");
     await expect(page.getByRole("textbox", { name: "菜名 1" })).toBeVisible();
@@ -453,13 +446,13 @@ test("互斥设备的微波和烘烤依次执行，并保存本次排程的设�
 });
 
 test("已登录时断网可读取已存菜谱、排程、完成并持久化", async ({ page, context }) => {
-  await openKitchen(page);
   let calls = 0;
   await page.route("**/api/recipes/parse", async (route) => {
     calls++;
     const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
     await route.fulfill({ json: recipe(input, 1) });
   });
+  await openKitchen(page);
   const button = (name: string) => page.getByRole("button", { name, exact: true });
   await page.getByRole("textbox", { name: "菜名 1" }).fill("南瓜");
   await button("生成菜谱").click();

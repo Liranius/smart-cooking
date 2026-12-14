@@ -52,6 +52,16 @@
 
 分组控制 PR 范围。更新器仍可能逐个解析依赖。若再次发生不兼容，核对更新日志中的最低 peer 版本，同步更新两个精确版本和锁文件，执行冻结安装、类型感知 Lint、全量审计及 `pnpm check:ci`。合入后复查 GitHub 更新任务及默认分支告警。
 
+[2026-12-11 的 npm 更新](https://github.com/Liranius/smart-cooking/actions/runs/48777267267)有 10 个包因 peer 约束未能更新。12 月 14 日成功的任务只重算了指定依赖。[Dependabot 配置](../.github/dependabot.yml)将主版本更新按 React、Vite、NestJS 运行时、NestJS 工具分组。保留每周更新、3 个 npm PR 的上限和严格 peer 检查。补丁、次版本和未分组的主版本仍按原策略处理。
+
+下次完整更新时核对任务日志中的失败列表及实际 PR 差异。若分组内仍无法逐包解析，按[试装结果](#主版本迁移试装)手动准备成套升级，保持严格 peer 检查。仅重算已有 PR 不能验证整轮更新。
+
+### 定时审计记录
+
+2026-12-14 晚核对时，[每周审计](../.github/workflows/dependency-audit.yml)已启用，当周尚无定时运行记录。[上周的定时任务](https://github.com/Liranius/smart-cooking/actions/runs/47794430519)比计划时间晚约 8 小时 36 分钟启动。[12 月 8 日的成功运行](https://github.com/Liranius/smart-cooking/actions/runs/48062683279)由手动触发。GitHub 提示[高负载时可能延迟或丢弃定时事件](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)，本次原因尚未确定。
+
+[Check audit schedule](../.github/workflows/check-audit-schedule.yml) 在北京时间周三 10:37 查询自周一 UTC 零点以来的 `schedule` 记录，仅需 Actions 读取权限。缺记录时检查失败，手动运行不能抵消缺失。已触发但失败的任务由原工作流报告。接口查询失败时先检查 API 可用性及权限。检查本身也依赖 GitHub 调度，正式启用后需核对首轮运行。
+
 ### glob 兼容覆盖
 
 `@nestjs/cli@11.0.24` 固定使用 glob 13.0.6，`workbox-build@7.4.1` 要求 glob ^11.0.1。两条链上的 glob 和 minimatch 共触发 5 项中危告警。`pnpm-workspace.yaml` 只为这两个版本的直接依赖指定 glob 14.0.8，锁文件解析到 minimatch 11.0.10。覆盖仅影响构建工具，跨主版本的文件匹配变化可能导致 API 漏拷提示词或 PWA 漏缓存资源。
@@ -85,6 +95,23 @@ Playwright 从 1.65.2 升至 1.66.0 后，配套的 Chromium 160 在[互斥设�
 修复后，两项用例在 Chromium 160 上各连续通过 3 次。本地 `pnpm check:ci` 和 `pnpm test:webkit` 通过，覆盖 57 项单元及工程测试、26 项 Chromium 用例和 2 项 WebKit 持久化用例。
 
 按[已接受的例外](#已接受的例外)复核 Web 工具配置。关闭 `skipLibCheck` 时，升级前后均有 153 条类型错误，其中 131 条来自 Playwright 声明缺少 DOM 类型。保留现有例外和移除条件。
+
+### 主版本迁移试装
+
+以 `9a47eee` 为基线，在独立工作树分批试装。各批次从原锁文件开始，使用 Node 24.21.0、pnpm 12.4.2 和严格 peer 检查。以下通过的组合均重新执行了冻结安装和 `pnpm check:ci`，前端两组另通过 `pnpm test:webkit`。项目依赖和锁文件保持原版本。
+
+- **React**。React 和 React DOM 19.3.1 搭配 `@types/react` 19.3.3、`@types/react-dom` 19.3.0 时，旧版 lucide-react 0.468.0 的声明仍引用 `ReactSVG`，类型检查报 TS2305。加入 lucide-react 1.89.0 后通过。正式升级时复查页面图标。
+- **Vite**。Vite 8.4.2 与 `@vitejs/plugin-react` 6.3.1 通过。试装 8.4.3 时 pnpm 自动添加了发布时间例外，已撤销。未来切换到原生配置加载器前，复核 [Web 配置](../apps/web/vite.config.ts)的 `__dirname` 和[调度包 Vitest 配置](../packages/scheduler/vitest.config.ts)的模块格式。
+- **NestJS 运行时**。核心、平台和测试包 12.6.3 配套 config 12.1.1、JWT 12.0.5、Passport 12.0.2 和 Swagger 12.1.3。config 改用 Standard Schema，原 Joi 17 和[启动配置](../apps/api/src/app.module.ts)的 `validationOptions` 分别报 TS2741 和 TS2353。试装 Joi 18.3.2 并移除该行后通过。config 12.1.1 对 Joi 默认保留 `allowUnknown: true` 和 `abortEarly: false`，正式迁移时需复验环境校验行为。
+- **NestJS 工具**。CLI 12.0.15 和 schematics 12.0.17 一起安装时，后者要求 TypeScript 6。仅在 API 将编译器从 5.9.3 调整为 6.0.3 后通过，与上述运行时合并试装也通过。自动分组不会替换 API 的编译器或修改启动代码，升级 PR 需补齐这些改动，并复核 [glob 覆盖](#glob-兼容覆盖)与 Linux 发布包。
+
+### 回归测试与维护检查
+
+将[烹饪测试](../apps/web/e2e/cooking.pw.ts)中其余 7 个用例的请求拦截移至首次导航前，复用普通菜谱响应，保留一次性错误响应和断网调用次数断言。原版本依赖下，12 项烹饪用例在 Chromium 连续运行 3 轮，36 次均通过。维护分支的冻结安装、`pnpm check:ci` 和 `pnpm test:webkit` 均通过，覆盖 57 项单元及工程测试、26 项 Chromium 用例和 2 项 WebKit 用例。
+
+对照 68 个直接依赖名检查主版本分组和补丁、次版本归属。两份 GitHub 配置通过 SchemaStore 校验。用 12 月 7 日及 14 日的记录验证定时事件过滤，另用模拟响应验证有记录、缺记录及 API 失败三种退出状态。
+
+旧工具的本机配置、试验产物和备份已移至工作区外的本机归档。保留 Git 忽略规则，防止恢复个人配置时误提交。归档不参与构建和发布。
 
 ## 2026-12-08 复核
 
