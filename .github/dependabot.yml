@@ -26,3 +26,36 @@ updates:
         update-types:
           - minor
           - patch
+      react-major:
+        patterns:
+          - "react"
+          - "react-dom"
+          - "@types/react"
+          - "@types/react-dom"
+          # The 0.468 declarations depend on ReactSVG from React 18.
+          - "lucide-react"
+        update-types:
+          - major
+      vite-major:
+        patterns:
+          - "vite"
+          - "@vitejs/plugin-react"
+        update-types:
+          - major
+      # The CLI and schematics have separate TypeScript and watcher constraints.
+      nestjs-tools-major:
+        patterns:
+          - "@nestjs/cli"
+          - "@nestjs/schematics"
+        update-types:
+          - major
+      nestjs-runtime-major:
+        patterns:
+          - "@nestjs/*"
+          # @nestjs/config 12 expects a Standard Schema implementation.
+          - "joi"
+        exclude-patterns:
+          - "@nestjs/cli"
+          - "@nestjs/schematics"
+        update-types:
+          - major
