@@ -98,7 +98,7 @@ smart-cooking/
 
 ## 架构概览
 
-参见 [BLUEPRINT.md](BLUEPRINT.md) 获取完整架构设计与编码计划。
+当前应用分工、菜谱数据流和调度规则见[项目架构](docs/architecture.md)。[建仓蓝图](BLUEPRINT.md)保留早期设计和实施计划。
 
 - **数据全在前端**。业务数据由浏览器中的 SQLite 管理。快照和 SAH 池仅允许一个页面打开，切换设备或浏览器前请导出数据库。
 - **后端仅作 LLM Gateway**：鉴权 + 转发 + 校验 + 代填 DeepSeek key

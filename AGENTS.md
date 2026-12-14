@@ -1,8 +1,10 @@
 # Smart Cooking
 
-在仓库根目录使用 pnpm。开发、质量检查及 Git hooks 的安装命令见 [README](README.md#工程检查)，应用结构与领域约束见 [CLAUDE.md](CLAUDE.md)。
+在仓库根目录使用 pnpm。开发、质量检查及 Git hooks 的安装命令见 [README](README.md#工程检查)，应用结构、存储和调度约束见[项目架构](docs/architecture.md)。
 
 - `apps/web` 通过 SQLite Wasm 持久化业务数据。`apps/api` 负责鉴权和 LLM 网关。服务端代填的 DeepSeek 密钥及鉴权配置仅提供给 API 进程。
+- 只通过 Comlink 调用 SQLite Worker。打开已有数据库失败时保留原数据并提示重试。调度逻辑留在 `packages/scheduler`，不依赖页面、网络或数据库。
+- 不直接改写本机私有的 `.env` 和 `.env.*` 文件。配置示例维护在 `apps/api/.env.example`，只使用占位值。
 - 共享契约分别维护在 `packages/shared-types` 和 `packages/recipe-schema`。变更后运行根级 `pnpm check` 验证消费方。修改页面入口、路由或打包配置时，再运行 `pnpm test:e2e`。
 - 交付时记录实际运行的检查及结果。生成物、缓存、浏览器报告和个人配置由 Git 忽略。
 - 开始实质改动时记下 HEAD，按[项目知识维护技能](.agents/skills/project-knowledge/SKILL.md)查询 `smart-cooking`。收尾运行 `pnpm knowledge:check --since <起始提交>`，只维护有长期价值且经核实的知识。只读问答不写笔记。安装、回退与复核记录见[项目知识](docs/project-knowledge.md)。

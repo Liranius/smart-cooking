@@ -6,7 +6,7 @@ project: smart-cooking
 permalink: smart-cooking/codex/decisions/browser-storage
 sources:
   - AGENTS.md
-  - CLAUDE.md
+  - docs/architecture.md
   - apps/web/e2e/ingredients.pw.ts
   - apps/web/e2e/storage.pw.ts
   - apps/web/src/db/sqlite.worker.ts
