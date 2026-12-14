@@ -1,15 +1,10 @@
 import { useState, useEffect } from "react";
 import { useTodayStore } from "@/stores/today";
 import { ChefHat, Plus, Trash2, Play, CheckCircle, ArrowRight, Clock, Loader2 } from "lucide-react";
-import { useResources } from "@/hooks/queries/useResources";
-import { useRecipes } from "@/hooks/queries/useRecipes";
+import { useResources, useDevices } from "@/hooks/queries/useResources";
+import { useRecipes, useSaveRecipe } from "@/hooks/queries/useRecipes";
 import { useIngredients } from "@/hooks/queries/useIngredients";
-import {
-  useTodaySession,
-  useCreateSession,
-  useUpdateSession,
-  useUpdateSessionStatus,
-} from "@/hooks/queries/useSessions";
+import { useTodaySession, useSavePlan, useUpdateSessionStatus } from "@/hooks/queries/useSessions";
 import { useLlmSettings } from "@/hooks/queries/useAppSettings";
 import { recipeApi, ApiRequestError } from "@/api/client";
 import { schedule, SchedulerError } from "@smart-cooking/scheduler";
@@ -26,31 +21,23 @@ import {
   DialogContent,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { RecipeSummary } from "@/components/RecipeSummary";
 import { RecipeCard } from "@/components/RecipeCard";
 import { CookGanttChart } from "@/components/GanttChart";
 import { useToast } from "@/components/Toast";
-import {
-  insertRecipe,
-  insertRecipeIngredients,
-  insertSteps,
-  getRecipeWithDetails,
-} from "@/db/repositories/recipe.repo";
+import { getRecipeWithDetails } from "@/db/repositories/recipe.repo";
 import { upsertIngredient } from "@/db/repositories/ingredient.repo";
-import { newRecipeId, newStepId } from "@/db/mappers";
-import type { RecipeId, StepId, ResourceId, Step, IngredientId } from "@smart-cooking/shared-types";
+import { newRecipeId } from "@/db/mappers";
+import type { RecipeId, StepId, ResourceId, Step } from "@smart-cooking/shared-types";
+import type { PlannedRecipe } from "@/db/session-snapshot";
 import type { ParseRecipeOutput } from "@smart-cooking/recipe-schema";
+import { localDate } from "@/lib/local-date";
 
-const todayDate = new Date().toISOString().slice(0, 10);
-
-function toSteps(
-  drafts: ParseRecipeOutput["steps"],
-  recipeId: RecipeId,
-  resolveId: (tempId: string) => StepId,
-): Step[] {
-  return drafts.map((step) => ({
-    id: resolveId(step.tempId),
+function toSteps(drafts: ParseRecipeOutput["steps"], recipeId: RecipeId): Step[] {
+  return drafts.map((step, index) => ({
+    id: step.tempId as StepId,
     recipeId,
-    orderIndex: Number(step.tempId.slice(1)),
+    orderIndex: index + 1,
     description: step.description,
     durationSec: step.durationSec,
     needsAttention: step.needsAttention,
@@ -58,21 +45,42 @@ function toSteps(
       resourceId: resourceId as ResourceId,
       count,
     })),
-    dependsOn: step.dependsOn.map(({ stepId, tight }) => ({ stepId: resolveId(stepId), tight })),
+    dependsOn: step.dependsOn.map(({ stepId, tight }) => ({ stepId: stepId as StepId, tight })),
   }));
 }
 
 export function TodayPage() {
   const { toast } = useToast();
+  const todayDate = useTodayStore((s) => s.date);
+  const newPlan = useTodayStore((s) => s.newPlan);
+  const isCurrentPlan = () => {
+    const current = useTodayStore.getState();
+    return (
+      todayDate === localDate() &&
+      current.date === todayDate &&
+      current.generatedRecipes === generatedRecipes
+    );
+  };
 
   // ── Data ──
-  const { data: resources = [], isLoading: resLoading } = useResources();
+  const {
+    data: resources = [],
+    isPending: resLoading,
+    isError: resourceError,
+    isFetching: refreshingResources,
+  } = useResources();
+  const {
+    data: devices = [],
+    isPending: devicesLoading,
+    isError: deviceError,
+    isFetching: refreshingDevices,
+  } = useDevices();
   const { data: savedRecipes = [] } = useRecipes();
   const { data: ingredients = [] } = useIngredients();
   const { data: llmSettings } = useLlmSettings();
   const { data: todaySession, isPending: loadingSession } = useTodaySession(todayDate);
-  const createSession = useCreateSession();
-  const updateSession = useUpdateSession();
+  const savePlan = useSavePlan();
+  const saveToLibrary = useSaveRecipe();
   const updateStatus = useUpdateSessionStatus();
   // ── Persistent session state (Zustand) ──
   const phase = useTodayStore((s) => s.phase);
@@ -86,14 +94,9 @@ export function TodayPage() {
 
   // ── Transient UI state (local) ──
   const [generating, setGenerating] = useState(false);
-  const planningBusy =
-    generating || loadingSession || createSession.isPending || updateSession.isPending;
-  const newSession = () => ({
-    date: todayDate,
-    resourcesSnapshot: { resources: [...resources], devices: [] },
-    recipeIds: [],
-  });
   const [regeneratingIdx, setRegeneratingIdx] = useState<number | null>(null);
+  const planningBusy =
+    generating || loadingSession || savePlan.isPending || regeneratingIdx !== null;
 
   // Save recipe dialog
   const [saveDialog, setSaveDialog] = useState(false);
@@ -104,17 +107,20 @@ export function TodayPage() {
   // ── Effects ──
   // Restore from existing session
   useEffect(() => {
-    if (todaySession && generatedRecipes.length === 0) {
-      if (todaySession.schedule.length > 0) {
-        useTodayStore.setState({ timeline: todaySession.schedule });
-        useTodayStore.setState({ totalDuration: todaySession.totalDurationSec });
-        useTodayStore.setState({ phase: todaySession.status === "done" ? "schedule" : "execute" });
-      }
-      if (todaySession.status === "cooking" || todaySession.status === "done") {
-        useTodayStore.setState({ phase: "execute" });
-      }
+    if (todaySession?.recipes.length && phase === "input" && !newPlan && !generating) {
+      useTodayStore.setState({
+        generatedRecipes: todaySession.recipes,
+        timeline: todaySession.schedule,
+        totalDuration: todaySession.totalDurationSec,
+        phase:
+          todaySession.status === "planning"
+            ? "schedule"
+            : todaySession.status === "cooking"
+              ? "execute"
+              : "done",
+      });
     }
-  }, [todaySession, generatedRecipes.length]);
+  }, [todaySession, phase, newPlan, generating]);
 
   // ── Phase 1: Generate recipes ──
   const handleGenerateRecipes = async () => {
@@ -137,7 +143,7 @@ export function TodayPage() {
     }
 
     setGenerating(true);
-    const results: ParseRecipeOutput[] = [];
+    const results: PlannedRecipe[] = [];
     const llmConfig = {
       provider: (llmSettings?.provider as "deepseek" | "openai" | "claude") ?? "deepseek",
       model: llmSettings?.model,
@@ -166,6 +172,8 @@ export function TodayPage() {
         }));
 
         results.push({
+          snapshotId: newRecipeId(),
+          sourceRecipeId: recipe.id,
           recipeName: recipe.name,
           dishName: recipe.dishName,
           description: recipe.description,
@@ -192,7 +200,10 @@ export function TodayPage() {
       type: r.type,
     }));
 
+    if (newNames.length && !navigator.onLine)
+      toast("生成新菜谱需要联网，仍可选用已存菜谱", "destructive");
     for (const name of newNames) {
+      if (!navigator.onLine) break;
       try {
         const result = await recipeApi.parse(llmConfig, {
           dishName: name.trim(),
@@ -200,13 +211,17 @@ export function TodayPage() {
           availableResources: resForLlm,
           availableIngredients: ingredients.map((i) => i.name),
         });
-        results.push(result as ParseRecipeOutput);
+        results.push({ ...(result as ParseRecipeOutput), snapshotId: newRecipeId() });
       } catch (err) {
         const msg = err instanceof ApiRequestError ? err.message : "菜谱生成失败";
         toast(`"${name.trim()}": ${msg}`, "destructive");
       }
     }
 
+    if (!isCurrentPlan()) {
+      setGenerating(false);
+      return;
+    }
     // Preserve existing generated recipes, append new ones
     useTodayStore.setState({
       generatedRecipes: [...useTodayStore.getState().generatedRecipes, ...results],
@@ -214,18 +229,18 @@ export function TodayPage() {
     setGenerating(false);
     if (results.length > 0) {
       useTodayStore.setState({ phase: "recipes" });
-      // Auto-create session
-      if (!todaySession) {
-        createSession.mutate(newSession());
-      }
       toast(`成功生成 ${results.length} 道菜谱`);
     }
   };
 
   // ── Phase 2: Regenerate recipe ──
   const handleRegenerate = async (idx: number) => {
+    if (!navigator.onLine) {
+      toast("重新生成菜谱需要联网", "destructive");
+      return;
+    }
     setRegeneratingIdx(idx);
-    const recipe = generatedRecipes[idx];
+    const { snapshotId, sourceRecipeId, ...recipe } = generatedRecipes[idx];
     const llmConfig = {
       provider: (llmSettings?.provider as "deepseek" | "openai" | "claude") ?? "deepseek",
       model: llmSettings?.model,
@@ -247,8 +262,12 @@ export function TodayPage() {
         preferences: prefs || undefined,
         availableResources: resForLlm,
       });
+      if (!isCurrentPlan()) {
+        setRegeneratingIdx(null);
+        return;
+      }
       const updated = [...generatedRecipes];
-      updated[idx] = result as ParseRecipeOutput;
+      updated[idx] = { ...(result as ParseRecipeOutput), snapshotId, sourceRecipeId };
       useTodayStore.setState({ generatedRecipes: updated });
       toast(`${recipe.recipeName} 已重新生成`);
     } catch (err) {
@@ -338,10 +357,11 @@ export function TodayPage() {
   // ── Phase 3: Generate schedule ──
   const handleGenerateSchedule = async () => {
     try {
+      const resourcesSnapshot = { resources, devices };
       const result = schedule({
         recipes: generatedRecipes.map((r) => ({
           recipe: {
-            id: r.dishName as RecipeId,
+            id: r.snapshotId,
             name: r.recipeName,
             dishName: r.dishName,
             servings: r.servings,
@@ -349,34 +369,26 @@ export function TodayPage() {
             createdAt: Date.now(),
             updatedAt: Date.now(),
           },
-          steps: toSteps(r.steps, r.dishName as RecipeId, (id) => id as StepId),
+          steps: toSteps(r.steps, r.snapshotId),
         })),
-        resources,
-        devices: [],
+        ...resourcesSnapshot,
       });
 
       if (result.warnings.length > 0) {
         result.warnings.forEach((w) => toast(w.kind));
       }
 
-      // A failed first write can be retried without regenerating the recipes.
-      const session = todaySession ?? (await createSession.mutateAsync(newSession()));
-      await updateSession.mutateAsync({
-        id: session.id,
-        updates: {
-          totalDurationSec: result.totalDurationSec,
-          schedule: result.timeline.map((s) => ({
-            id: s.id,
-            sessionId: session.id,
-            stepId: s.stepId,
-            recipeId: s.recipeId,
-            startSec: s.startSec,
-            endSec: s.endSec,
-          })),
-        },
+      const { timeline } = await savePlan.mutateAsync({
+        date: todayDate,
+        recipes: generatedRecipes,
+        resourcesSnapshot,
+        totalDurationSec: result.totalDurationSec,
+        schedule: result.timeline,
       });
+      if (!isCurrentPlan()) return;
       useTodayStore.setState({
-        timeline: result.timeline,
+        newPlan: false,
+        timeline,
         totalDuration: result.totalDurationSec,
         phase: "schedule",
       });
@@ -391,17 +403,26 @@ export function TodayPage() {
 
   // ── Phase 4: Execute ──
   const changeStatus = async (status: "cooking" | "done") => {
-    if (!todaySession) return;
+    const id = timeline[0]?.sessionId;
+    if (!id || id !== todaySession?.id) return;
     try {
-      await updateStatus.mutateAsync({ id: todaySession.id, status });
+      await updateStatus.mutateAsync({ id, status });
+      if (!isCurrentPlan()) return;
       if (status === "cooking") useTodayStore.setState({ phase: "execute" });
-      else toast("烹饪完成！");
+      else {
+        useTodayStore.setState({ phase: "done" });
+        toast("烹饪完成！");
+      }
     } catch {
-      toast("烹饪状态保存失败，请重试", "destructive");
+      if (todayDate !== localDate()) {
+        useTodayStore.getState().reset();
+        toast("日期已变更，请从历史复制原计划");
+      } else toast("烹饪状态保存失败，请重试", "destructive");
     }
   };
 
   const handleCompleteStep = (stepId: string) => {
+    if (!isCurrentPlan()) return;
     useTodayStore.setState({
       completedSteps: new Set(useTodayStore.getState().completedSteps).add(stepId),
     });
@@ -418,24 +439,10 @@ export function TodayPage() {
   const handleConfirmSave = async () => {
     if (!saveRecipe || !saveName.trim()) return;
     try {
-      const recipeId = newRecipeId();
-
-      // Upsert ingredients and capture their real IDs
-      const ingIdByName = new Map<string, IngredientId>();
-      for (const ing of saveRecipe.ingredients) {
-        const saved = await upsertIngredient({
-          name: ing.name,
-          defaultUnit: ing.unit,
-          category: ing.category as Parameters<typeof upsertIngredient>[0]["category"],
-          archived: false,
-        });
-        ingIdByName.set(ing.name, saved.id);
-      }
-
       // Check for duplicate recipe name
       const existingNames = new Set(savedRecipes.map((r) => r.name));
       const finalName = saveName.trim();
-      if (!duplicateDetected && existingNames.has(finalName)) {
+      if (existingNames.has(finalName)) {
         // Warn user and pre-fill with a suffixed alternative
         let suffix = 2;
         while (existingNames.has(`${finalName} (${suffix})`)) {
@@ -446,38 +453,12 @@ export function TodayPage() {
         return;
       }
 
-      // Save recipe
-      await insertRecipe({
-        id: recipeId,
-        name: finalName,
-        dishName: saveRecipe.dishName,
-        description: saveRecipe.description,
-        servings: saveRecipe.servings,
-      });
-
-      // Save ingredients mapping using IDs from upserts
-      const recipeIngredients = saveRecipe.ingredients.map((i) => ({
-        recipeId,
-        ingredientId: ingIdByName.get(i.name) ?? ("unknown" as IngredientId),
-        amount: i.amount,
-        unit: i.unit,
-        optional: i.optional,
-      }));
-      await insertRecipeIngredients(recipeId, recipeIngredients);
-
-      // Save steps
-      const stepIdMap = new Map(saveRecipe.steps.map((step) => [step.tempId, newStepId()]));
-      const steps = toSteps(saveRecipe.steps, recipeId, (tempId) => {
-        const id = stepIdMap.get(tempId);
-        if (!id) throw new Error(`未知步骤 ${tempId}`);
-        return id;
-      });
-      await insertSteps(recipeId, steps);
+      await saveToLibrary.mutateAsync({ ...saveRecipe, recipeName: finalName });
 
       toast(`"${finalName}" 已保存到菜谱库`);
       setSaveDialog(false);
     } catch {
-      toast("保存失败", "destructive");
+      toast("保存失败，请检查食材是否重复、所需资源是否存在", "destructive");
     }
   };
 
@@ -494,18 +475,15 @@ export function TodayPage() {
         recipeName: r.recipeName,
         needsAttention: s.needsAttention,
       };
-      stepInfoMap.set(`${r.dishName}::${s.tempId}`, info);
-      // Fallback: support old-format stepIds from pre-existing sessions
-      // without overwriting composite keys from other recipes
-      if (!stepInfoMap.has(s.tempId)) {
-        stepInfoMap.set(s.tempId, info);
-      }
+      stepInfoMap.set(`${r.snapshotId}::${s.tempId}`, info);
     });
   });
 
   // Sort timeline by startSec for execution
   const sortedTimeline = [...timeline].sort((a, b) => a.startSec - b.startSec);
-  if (resLoading) return <div className="text-muted-foreground">加载中...</div>;
+  if (resourceError || deviceError) return <p role="alert">厨房资源或设备读取失败，请刷新重试。</p>;
+  if (resLoading || devicesLoading || loadingSession)
+    return <div className="text-muted-foreground">加载中...</div>;
 
   return (
     <div className="space-y-6">
@@ -516,6 +494,7 @@ export function TodayPage() {
           {phase === "recipes" && "菜谱"}
           {phase === "schedule" && "工序"}
           {phase === "execute" && "烹饪中"}
+          {phase === "done" && "已完成"}
         </Badge>
       </div>
 
@@ -610,45 +589,56 @@ export function TodayPage() {
       )}
 
       {/* ── Phase 2: Recipe cards ── */}
-      {(phase === "recipes" || phase === "schedule" || phase === "execute") &&
-        generatedRecipes.length > 0 && (
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold">已生成菜谱</h2>
-              {phase === "recipes" && (
-                <Button onClick={handleGenerateSchedule} disabled={planningBusy}>
-                  <ArrowRight className="mr-2 h-4 w-4" />
-                  生成烹饪工序
-                </Button>
-              )}
-            </div>
-
-            {generatedRecipes.map((recipe, i) => (
-              <RecipeCard
-                key={i}
-                recipe={recipe}
-                index={i}
-                preferences={preferencesMap[i] || ""}
-                onSetPreferences={(prefs) => handleSetPreferences(i, prefs)}
-                onIngredientToggle={(ingIdx) => handleIngredientToggle(i, ingIdx)}
-                onRegenerate={() => handleRegenerate(i)}
-                onSave={() => handleOpenSave(recipe)}
-                onRemove={() => handleRemoveRecipe(i)}
-                isRegenerating={regeneratingIdx === i}
-                onAddIngredient={(ingredient) => handleAddIngredient(i, ingredient)}
-                onRemoveIngredient={(ingIdx) => handleRemoveIngredient(i, ingIdx)}
-                onUpdateIngredientAmount={(ingIdx, amount) =>
-                  handleUpdateIngredientAmount(i, ingIdx, amount)
-                }
-                ingredients={ingredients}
-                onSaveToLibrary={handleSaveToLibrary}
-              />
-            ))}
+      {phase !== "input" && generatedRecipes.length > 0 && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">已生成菜谱</h2>
+            {phase === "recipes" && (
+              <Button
+                onClick={handleGenerateSchedule}
+                disabled={planningBusy || refreshingResources || refreshingDevices}
+              >
+                <ArrowRight className="mr-2 h-4 w-4" />
+                生成烹饪工序
+              </Button>
+            )}
           </div>
-        )}
+
+          {generatedRecipes.map((recipe, i) =>
+            phase !== "recipes" ? (
+              <RecipeSummary key={recipe.snapshotId} recipe={recipe}>
+                <Button size="sm" variant="outline" onClick={() => handleOpenSave(recipe)}>
+                  另存
+                </Button>
+              </RecipeSummary>
+            ) : (
+              <fieldset key={recipe.snapshotId} disabled={planningBusy} className="min-w-0">
+                <RecipeCard
+                  recipe={recipe}
+                  index={i}
+                  preferences={preferencesMap[i] || ""}
+                  onSetPreferences={(prefs) => handleSetPreferences(i, prefs)}
+                  onIngredientToggle={(ingIdx) => handleIngredientToggle(i, ingIdx)}
+                  onRegenerate={() => handleRegenerate(i)}
+                  onSave={() => handleOpenSave(recipe)}
+                  onRemove={() => handleRemoveRecipe(i)}
+                  isRegenerating={regeneratingIdx === i}
+                  onAddIngredient={(ingredient) => handleAddIngredient(i, ingredient)}
+                  onRemoveIngredient={(ingIdx) => handleRemoveIngredient(i, ingIdx)}
+                  onUpdateIngredientAmount={(ingIdx, amount) =>
+                    handleUpdateIngredientAmount(i, ingIdx, amount)
+                  }
+                  ingredients={ingredients}
+                  onSaveToLibrary={handleSaveToLibrary}
+                />
+              </fieldset>
+            ),
+          )}
+        </div>
+      )}
 
       {/* ── Phase 3: Schedule (Gantt chart) ── */}
-      {(phase === "schedule" || phase === "execute") && timeline.length > 0 && (
+      {(phase === "schedule" || phase === "execute" || phase === "done") && timeline.length > 0 && (
         <div className="space-y-4">
           <CookGanttChart
             timeline={timeline}
@@ -669,7 +659,7 @@ export function TodayPage() {
                 {sortedTimeline.map((s, i) => {
                   const stepKey = `${s.recipeId}::${s.stepId}`;
                   const info = stepInfoMap.get(stepKey);
-                  const done = completedSteps.has(stepKey);
+                  const done = phase === "done" || completedSteps.has(stepKey);
 
                   return (
                     <li
@@ -708,11 +698,17 @@ export function TodayPage() {
             </CardContent>
           </Card>
 
+          {phase === "done" && (
+            <Button className="w-full" onClick={() => useTodayStore.getState().startDraft()}>
+              新建今日计划
+            </Button>
+          )}
+
           {phase === "schedule" && (
             <Button
               className="w-full"
               size="lg"
-              disabled={!todaySession || updateStatus.isPending}
+              disabled={todaySession?.id !== timeline[0].sessionId || updateStatus.isPending}
               onClick={() => changeStatus("cooking")}
             >
               <Play className="mr-2 h-5 w-5" />
@@ -725,7 +721,7 @@ export function TodayPage() {
               className="w-full"
               size="lg"
               variant="default"
-              disabled={!todaySession || updateStatus.isPending}
+              disabled={todaySession?.id !== timeline[0].sessionId || updateStatus.isPending}
               onClick={() => changeStatus("done")}
             >
               烹饪完成
@@ -767,7 +763,9 @@ export function TodayPage() {
           <Button variant="outline" onClick={() => setSaveDialog(false)}>
             取消
           </Button>
-          <Button onClick={handleConfirmSave}>保存到菜谱库</Button>
+          <Button disabled={saveToLibrary.isPending} onClick={handleConfirmSave}>
+            保存到菜谱库
+          </Button>
         </DialogFooter>
       </Dialog>
     </div>

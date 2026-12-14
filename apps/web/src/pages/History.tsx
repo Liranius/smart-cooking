@@ -18,18 +18,15 @@ import {
   DialogContent,
   DialogFooter,
 } from "@/components/ui/dialog";
+import { RecipeSummary } from "@/components/RecipeSummary";
 import { useToast } from "@/components/Toast";
 import type { SessionId } from "@smart-cooking/shared-types";
-
-const todayDate = new Date().toISOString().slice(0, 10);
-
-function formatDate(d: string): string {
-  const date = new Date(d);
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
-}
+import { useTodayStore } from "@/stores/today";
+import { getSessionById } from "@/db/repositories/session.repo";
 
 export function HistoryPage() {
   const { data: sessions = [], isLoading } = useSessions();
+  const todayDate = useTodayStore((state) => state.date);
   const deleteSession = useDeleteSession();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -37,6 +34,31 @@ export function HistoryPage() {
 
   const [selected, setSelected] = useState<Set<SessionId>>(new Set());
   const [confirmBatchDelete, setConfirmBatchDelete] = useState(false);
+
+  const copyPlan = async (id: SessionId) => {
+    try {
+      const source = await getSessionById(id);
+      if (!source?.recipes.length || source.recipes.length !== source.recipeIds.length) {
+        toast("旧记录缺少菜谱详情，无法复制", "destructive");
+        return;
+      }
+      const draft = useTodayStore.getState();
+      const hasPlan =
+        sessions.some((s) => s.date === draft.date && s.snapshotCount > 0) ||
+        draft.generatedRecipes.length > 0 ||
+        draft.selectedRecipeIds.length > 0 ||
+        draft.dishNames.some((name) => name.trim());
+      if (
+        hasPlan &&
+        !confirm("今日已有计划。是否用这份菜谱替换当前草稿？已排程的记录仍保留在历史中。")
+      )
+        return;
+      draft.startDraft(source.recipes);
+      await navigate("/today");
+    } catch {
+      toast("读取历史菜谱失败，请重试", "destructive");
+    }
+  };
 
   const toggleSelect = (id: SessionId) => {
     setSelected((prev) => {
@@ -90,7 +112,7 @@ export function HistoryPage() {
         <div className="space-y-2">
           {sessions.map((s) => {
             const isToday = s.date === todayDate;
-            const isPast = s.date < todayDate && s.immutable;
+            const isPast = s.date < todayDate || s.immutable;
 
             return (
               <div
@@ -109,7 +131,7 @@ export function HistoryPage() {
                 />
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="font-medium">{formatDate(s.date)}</p>
+                    <p className="font-medium">{s.date}</p>
                     <Badge
                       variant={
                         s.status === "done"
@@ -134,7 +156,8 @@ export function HistoryPage() {
                   </div>
                   <p className="text-xs text-muted-foreground mt-0.5">
                     <Clock className="inline h-3 w-3 mr-0.5" />
-                    {formatDuration(s.totalDurationSec)} · {s.recipeIds.length} 道菜
+                    {formatDuration(s.totalDurationSec)} · {s.recipeCount} 道菜
+                    {(!s.snapshotCount || s.snapshotCount !== s.recipeCount) && " · 无菜谱快照"}
                   </p>
                 </div>
                 <div className="flex items-center gap-1 shrink-0">
@@ -145,6 +168,7 @@ export function HistoryPage() {
                       e.stopPropagation();
                       setDetailId(s.id);
                     }}
+                    aria-label="查看详情"
                   >
                     <Eye className="h-4 w-4" />
                   </Button>
@@ -154,8 +178,9 @@ export function HistoryPage() {
                       size="icon"
                       onClick={(e) => {
                         e.stopPropagation();
-                        return navigate("/today", { state: { fromSession: s.id } });
+                        void copyPlan(s.id);
                       }}
+                      disabled={s.snapshotCount === 0 || s.snapshotCount !== s.recipeCount}
                       title="复制为今日计划"
                     >
                       <Copy className="h-4 w-4" />
@@ -228,7 +253,7 @@ function SessionDetailDialog({
     <>
       <Dialog open={true} onOpenChange={onClose}>
         <DialogHeader>
-          <DialogTitle>{session ? formatDate(session.date) : "加载中..."}</DialogTitle>
+          <DialogTitle>{session ? session.date : "加载中..."}</DialogTitle>
         </DialogHeader>
         <DialogContent>
           {isLoading ? (
@@ -254,6 +279,13 @@ function SessionDetailDialog({
                 <Badge variant="secondary">总耗时 {formatDuration(session.totalDurationSec)}</Badge>
                 <Badge variant="outline">{session.recipeIds.length} 道菜</Badge>
               </div>
+              {session.recipes.length !== session.recipeIds.length || !session.recipes.length ? (
+                <p>旧记录缺少菜谱详情</p>
+              ) : (
+                session.recipes.map((recipe) => (
+                  <RecipeSummary key={recipe.snapshotId} recipe={recipe} />
+                ))
+              )}
               {session.notes && <p className="text-sm text-muted-foreground">{session.notes}</p>}
               {session.schedule.length > 0 && (
                 <div>
@@ -261,17 +293,20 @@ function SessionDetailDialog({
                     步骤清单 ({session.schedule.length})
                   </p>
                   <ol className="space-y-1 text-sm">
-                    {session.schedule
-                      .sort((a, b) => a.startSec - b.startSec)
-                      .map((s, i) => (
-                        <li key={s.id} className="flex gap-2">
-                          <span className="text-muted-foreground">{i + 1}.</span>
-                          <span>{s.stepId}</span>
-                          <span className="ml-auto text-xs text-muted-foreground">
-                            {formatMinSec(s.startSec)} - {formatMinSec(s.endSec)}
-                          </span>
-                        </li>
-                      ))}
+                    {session.schedule.map((s, i) => (
+                      <li key={s.id} className="flex gap-2">
+                        <span className="text-muted-foreground">{i + 1}.</span>
+                        <span>
+                          {session.recipes
+                            .find((recipe) => recipe.snapshotId === s.recipeId)
+                            ?.steps.find((step) => step.tempId === s.stepId)?.description ??
+                            s.stepId}
+                        </span>
+                        <span className="ml-auto text-xs text-muted-foreground">
+                          {formatMinSec(s.startSec)} - {formatMinSec(s.endSec)}
+                        </span>
+                      </li>
+                    ))}
                   </ol>
                 </div>
               )}

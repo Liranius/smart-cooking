@@ -85,6 +85,8 @@ export interface CookingSessionRow {
 export interface CookingSessionRecipeRow {
   session_id: string;
   recipe_id: string;
+  source_recipe_id: string | null;
+  snapshot: string | null;
 }
 
 export interface ScheduledStepRow {

@@ -19,7 +19,11 @@ export function useDeleteDevice() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: DeviceId) => resourceRepo.deleteDevice(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["devices"] }),
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["devices"] }),
+        qc.invalidateQueries({ queryKey: ["resources"] }),
+      ]),
   });
 }
 

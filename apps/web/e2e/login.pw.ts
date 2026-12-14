@@ -40,3 +40,42 @@ test("直接打开或刷新登录页时恢复会话状态", async ({ page }) => 
   await page.goto("./login");
   await expect(page).toHaveURL(/\/smart-cooking\/today$/);
 });
+
+test("离线重启保留目标页，重新联网验证会话后再显示本地数据", async ({ page, context }) => {
+  await page.goto("./resources");
+  await page.getByLabel("用户名").fill("browser-test");
+  await page.getByLabel("密码").fill("local-e2e-password");
+  await page.getByRole("button", { name: "登录" }).click();
+  await page.getByRole("button", { name: "使用默认配置" }).click();
+  const stove = page.getByText("燃气灶", { exact: true }).first();
+  await expect(stove).toBeVisible();
+  await page.evaluate("navigator.serviceWorker.ready.then(()=>true)");
+  await page.reload();
+  await expect(stove).toBeVisible();
+  await context.setOffline(true);
+  try {
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("heading", { name: "暂时无法确认登录状态" })).toBeVisible();
+    await expect(page).toHaveURL(/\/resources$/);
+    await expect(page.getByLabel("用户名")).toHaveCount(0);
+    await expect(stove).toHaveCount(0);
+  } finally {
+    await context.setOffline(false);
+  }
+  await expect(stove).toBeVisible();
+  await expect(page).toHaveURL(/\/resources$/);
+});
+
+test("验证服务暂时失败允许手动重试，明确拒绝才回登录页", async ({ page }) => {
+  await page.route("**/api/auth/me", (route) => route.fulfill({ status: 401, body: "" }));
+  await page.route(
+    "**/api/auth/me",
+    (route) => route.fulfill({ status: 503, body: "Unavailable" }),
+    { times: 1 },
+  );
+  await page.goto("./history");
+  await expect(page.getByRole("heading", { name: "暂时无法确认登录状态" })).toBeVisible();
+  await page.getByRole("button", { name: "重新验证" }).click();
+  await expect(page).toHaveURL(/\/login$/);
+  await expect(page.getByLabel("用户名")).toBeVisible();
+});

@@ -1,5 +1,9 @@
+import { useToast } from "@/components/Toast";
+import { useTodayStore } from "@/stores/today";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { useCookingDay } from "@/hooks/useCookingDay";
+import { markStaleSessionsImmutable } from "@/db/repositories/session.repo";
 import { db } from "@/db/client";
 import { useAuthStore } from "@/stores/auth";
 import { useThemeStore } from "@/stores/theme";
@@ -27,13 +31,16 @@ const navItems = [
 ];
 
 export function Layout() {
+  const { toast } = useToast();
   const { user, logout } = useAuthStore();
   const { theme, setTheme } = useThemeStore();
   const navigate = useNavigate();
+  const date = useCookingDay();
   const storage = useQuery({
-    queryKey: ["local-storage-ready"],
+    queryKey: ["local-storage-ready", date],
     queryFn: async () => {
       await db.init();
+      await markStaleSessionsImmutable(date);
       return true;
     },
     staleTime: Infinity,
@@ -41,7 +48,12 @@ export function Layout() {
   });
 
   const handleLogout = async () => {
-    await logout();
+    try {
+      await logout();
+    } catch {
+      toast("本页已退出，未能通知服务器。请联网后再次确认登出。", "destructive");
+    }
+    useTodayStore.getState().reset();
     await navigate("/login");
   };
 
@@ -133,7 +145,7 @@ export function Layout() {
           ) : storage.isPending ? (
             <p role="status">正在打开本地数据库…</p>
           ) : (
-            <Outlet />
+            <Outlet key={date} />
           )}
         </div>
       </main>

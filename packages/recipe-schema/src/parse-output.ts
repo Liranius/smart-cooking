@@ -50,3 +50,9 @@ export const ParseRecipeOutput = z
   });
 
 export type ParseRecipeOutput = z.infer<typeof ParseRecipeOutput>;
+
+// A saved plan includes the user's library name and any manual ingredient edits.
+export const RecipeSnapshot = ParseRecipeOutput.safeExtend({
+  recipeName: z.string().min(1),
+  ingredients: IngredientDraft.array(),
+});

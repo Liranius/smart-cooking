@@ -1,12 +1,7 @@
+import { useTodayStore } from "@/stores/today";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import * as sessionRepo from "@/db/repositories/session.repo";
-import type {
-  SessionId,
-  ScheduledStep,
-  ResourceSnapshot,
-  RecipeId,
-  DateString,
-} from "@smart-cooking/shared-types";
+import type { SessionId, DateString } from "@smart-cooking/shared-types";
 
 export function useSessions() {
   return useQuery({ queryKey: ["sessions"], queryFn: sessionRepo.getAllSessions });
@@ -28,14 +23,10 @@ export function useTodaySession(date: DateString) {
   });
 }
 
-export function useCreateSession() {
+export function useSavePlan() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (params: {
-      date: DateString;
-      resourcesSnapshot: ResourceSnapshot;
-      recipeIds: RecipeId[];
-    }) => sessionRepo.createSession(params.date, params.resourcesSnapshot, params.recipeIds),
+    mutationFn: sessionRepo.savePlan,
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
   });
 }
@@ -43,38 +34,36 @@ export function useCreateSession() {
 export function useUpdateSessionStatus() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, status }: { id: SessionId; status: "planning" | "cooking" | "done" }) =>
+    mutationFn: ({ id, status }: { id: SessionId; status: "cooking" | "done" }) =>
       sessionRepo.updateSessionStatus(id, status),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
   });
 }
 
-export function useUpdateSession() {
+function useAfterDelete() {
   const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({
-      id,
-      updates,
-    }: {
-      id: SessionId;
-      updates: { notes?: string; totalDurationSec?: number; schedule?: ScheduledStep[] };
-    }) => sessionRepo.updateSession(id, updates),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
-  });
+  return (_: void, deleted: SessionId | SessionId[]) => {
+    const ids = Array.isArray(deleted) ? deleted : [deleted];
+    const today = useTodayStore.getState();
+    if (today.timeline.length && ids.includes(today.timeline[0].sessionId)) today.reset();
+    // A cached inactive query could otherwise restore the deleted timeline on navigation.
+    qc.removeQueries({ queryKey: ["sessions", "today"], type: "inactive" });
+    return qc.invalidateQueries({ queryKey: ["sessions"] });
+  };
 }
 
 export function useDeleteSession() {
-  const qc = useQueryClient();
+  const onSuccess = useAfterDelete();
   return useMutation({
     mutationFn: (id: SessionId) => sessionRepo.deleteSession(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
+    onSuccess,
   });
 }
 
 export function useBatchDeleteSessions() {
-  const qc = useQueryClient();
+  const onSuccess = useAfterDelete();
   return useMutation({
     mutationFn: (ids: SessionId[]) => sessionRepo.batchDeleteSessions(ids),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["sessions"] }),
+    onSuccess,
   });
 }

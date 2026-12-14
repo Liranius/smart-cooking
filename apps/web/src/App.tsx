@@ -1,3 +1,6 @@
+import { useEffect } from "react";
+import { useAuthStore } from "@/stores/auth";
+import { Button } from "@/components/ui/button";
 import { createBrowserRouter, RouterProvider, Navigate } from "react-router-dom";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import { ToastProvider } from "@/components/Toast";
@@ -39,6 +42,31 @@ const router = createBrowserRouter(
 );
 
 export function App() {
+  const checkFailed = useAuthStore((state) => state.checkFailed);
+  const checkAuth = useAuthStore((state) => state.checkAuth);
+
+  useEffect(() => {
+    if (!checkFailed) return;
+    const retry = () => {
+      void checkAuth();
+    };
+    window.addEventListener("online", retry);
+    return () => window.removeEventListener("online", retry);
+  }, [checkFailed, checkAuth]);
+
+  if (checkFailed)
+    return (
+      <main className="flex min-h-screen items-center justify-center p-6">
+        <div className="max-w-sm space-y-4 text-center">
+          <h1 className="text-xl font-semibold">暂时无法确认登录状态</h1>
+          <p role="alert" className="text-sm text-muted-foreground">
+            重新打开应用需要联网验证。本地数据已保留，恢复联网后会自动重试。
+          </p>
+          <Button onClick={() => void checkAuth()}>重新验证</Button>
+        </div>
+      </main>
+    );
+
   return (
     <ThemeProvider>
       <ToastProvider>

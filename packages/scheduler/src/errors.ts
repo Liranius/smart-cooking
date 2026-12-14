@@ -2,6 +2,7 @@ export type SchedulerErrorCode =
   | "CYCLE_DETECTED"
   | "DEADLOCK"
   | "INVALID_INPUT"
+  | "STEP_DEVICE_CONFLICT"
   | "STEP_RESOURCE_EXCEEDS_CAPACITY";
 
 export class SchedulerError extends Error {

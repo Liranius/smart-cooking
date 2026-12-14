@@ -1,3 +1,5 @@
+import { RecipeSnapshot } from "@smart-cooking/recipe-schema";
+import { checkSnapshotSteps } from "./session-snapshot";
 import * as Comlink from "comlink";
 import sqlite3InitModule from "@sqlite.org/sqlite-wasm";
 import sqliteWasmUrl from "@sqlite.org/sqlite-wasm/sqlite3.wasm?url";
@@ -7,6 +9,7 @@ import { migrations } from "@smart-cooking/sqlite-schema";
 type Sqlite = Awaited<ReturnType<typeof sqlite3InitModule>>;
 type Database = InstanceType<Sqlite["oo1"]["DB"]>;
 export type SqlParams = (string | number | null | undefined | boolean | bigint | Uint8Array)[];
+export type SqlStatement = { sql: string; params: SqlParams; requireChanges?: boolean };
 const versionQuery = "SELECT value FROM _meta WHERE key = 'schema_version'";
 
 function migrate(db: Database) {
@@ -116,6 +119,7 @@ async function openDatabase() {
   const sqlite = await sqlite3InitModule({ locateFile: () => sqliteWasmUrl });
   const storage = await openPersistentDb(sqlite);
   if (!storage.save) migrate(storage.db);
+  storage.db.exec("PRAGMA foreign_keys=ON");
   return { sqlite, ...storage };
 }
 
@@ -144,6 +148,17 @@ function restore(sqlite: Sqlite, db: Database, data: Uint8Array) {
         for (const row of backup.selectArrays(select)) db.exec(insert, { bind: row });
       }
       if (db.selectArray("PRAGMA foreign_key_check")) throw new Error("Invalid backup references");
+      for (const row of db.selectObjects(
+        "SELECT * FROM cooking_session_recipe WHERE snapshot IS NOT NULL",
+      )) {
+        if (typeof row.snapshot !== "string") throw new Error("Invalid recipe snapshot");
+        const recipe = RecipeSnapshot.parse(JSON.parse(row.snapshot));
+        const ids = db.selectValues(
+          "SELECT step_id FROM scheduled_step WHERE session_id=? AND recipe_id=?",
+          [row.session_id, row.recipe_id],
+        );
+        checkSnapshotSteps(recipe, ids.map(String));
+      }
     });
   } finally {
     backup.close();
@@ -162,6 +177,7 @@ function write(change: (db: Database, sqlite: Sqlite) => void) {
     const next = new sqlite.oo1.DB(":memory:", "c");
     try {
       deserialize(sqlite, next, sqlite.capi.sqlite3_js_db_export(db));
+      next.exec("PRAGMA foreign_keys=ON");
       change(next, sqlite);
       await save(sqlite.capi.sqlite3_js_db_export(next));
     } catch (error) {
@@ -182,6 +198,17 @@ const workerApi = {
   exec(sql: string, params: SqlParams = []) {
     return write((db) => {
       db.exec(sql, { bind: params });
+    });
+  },
+  batch(statements: SqlStatement[]) {
+    return write((db) => {
+      db.transaction(() => {
+        for (const { sql, params, requireChanges } of statements) {
+          db.exec(sql, { bind: params });
+          if (requireChanges && !db.selectValue("SELECT changes()"))
+            throw new Error("记录已变更或只读");
+        }
+      });
     });
   },
   async query(sql: string, params: SqlParams = []) {

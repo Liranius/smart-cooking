@@ -1,4 +1,10 @@
-import type { StepId, RecipeId, ScheduledStep, SessionId } from "@smart-cooking/shared-types";
+import type {
+  ResourceId,
+  StepId,
+  RecipeId,
+  ScheduledStep,
+  SessionId,
+} from "@smart-cooking/shared-types";
 import type { ScheduleInput, ScheduleOutput, ScheduleWarning } from "./types.js";
 import { SchedulerError } from "./errors.js";
 import { buildDepGraph, detectCycle, computeCriticalPath, getTightEdges } from "./graph.js";
@@ -40,8 +46,17 @@ export function schedule(input: ScheduleInput): ScheduleOutput {
   >();
   for (const r of input.recipes) {
     for (const s of r.steps) {
-      stepList.push({ recipeId: r.recipe.id, step: s });
-      stepByKey.set(makeKey(r.recipe.id, s.id), { recipeId: r.recipe.id, step: s });
+      // A repeated resource in a single step consumes its combined count.
+      const counts = new Map<ResourceId, number>();
+      for (const { resourceId, count } of s.resources)
+        counts.set(resourceId, (counts.get(resourceId) ?? 0) + count);
+      const step = {
+        ...s,
+        resources: Array.from(counts, ([resourceId, count]) => ({ resourceId, count })),
+      };
+      const entry = { recipeId: r.recipe.id, step };
+      stepList.push(entry);
+      stepByKey.set(makeKey(r.recipe.id, s.id), entry);
     }
   }
 

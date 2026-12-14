@@ -6,6 +6,45 @@ import type { RecipeId, StepId, ResourceId, DeviceId } from "@smart-cooking/shar
 describe("exclusive device", () => {
   beforeEach(() => resetIdCounter());
 
+  it("rejects simultaneous exclusive functions within one step but allows a shared device", () => {
+    const recipe = makeRecipe();
+    const device = makeDevice({ exclusive: true });
+    const resources = [
+      makeResource({ deviceId: device.id, type: "oven" }),
+      makeResource({ deviceId: device.id, type: "microwave" }),
+    ];
+    const step = makeStep({
+      recipeId: recipe.id,
+      resources: resources.map((r) => ({ resourceId: r.id, count: 1 })),
+    });
+    const input = { recipes: [{ recipe, steps: [step] }], resources, devices: [device] };
+    expect(() => schedule(input)).toThrowError(
+      expect.objectContaining({ code: "STEP_DEVICE_CONFLICT" }),
+    );
+    expect(
+      schedule({ ...input, devices: [{ ...device, exclusive: false }] }).timeline,
+    ).toHaveLength(1);
+  });
+
+  it("counts repeated requests for one function against its capacity", () => {
+    const recipe = makeRecipe();
+    const device = makeDevice({ exclusive: true });
+    const resource = makeResource({ deviceId: device.id });
+    const ref = { resourceId: resource.id, count: 1 };
+    const step = makeStep({ recipeId: recipe.id, resources: [ref, ref] });
+    const input = {
+      recipes: [{ recipe, steps: [step] }],
+      resources: [resource],
+      devices: [device],
+    };
+    expect(() => schedule(input)).toThrowError(
+      expect.objectContaining({ code: "STEP_RESOURCE_EXCEEDS_CAPACITY" }),
+    );
+    expect(schedule({ ...input, resources: [{ ...resource, amount: 2 }] }).timeline).toHaveLength(
+      1,
+    );
+  });
+
   it("combo microwave-oven cannot use microwave and oven simultaneously", () => {
     const recipe = makeRecipe({ id: "r1" as RecipeId, name: "微烤测试" });
     const comboDevice = makeDevice({

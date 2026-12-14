@@ -84,6 +84,10 @@ export class ResourcePool {
     this.allocations.delete(stepId);
   }
 
+  getExclusiveDevice(resourceId: ResourceId) {
+    return this.deviceMap.get(resourceId);
+  }
+
   getRemaining(resourceId: ResourceId): number {
     return this.remaining.get(resourceId) ?? 0;
   }

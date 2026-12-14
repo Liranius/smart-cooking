@@ -1,9 +1,10 @@
 import { create } from "zustand";
-import { authApi, type UserInfo, type LoginRequest } from "@/api/client";
+import { ApiRequestError, authApi, type UserInfo, type LoginRequest } from "@/api/client";
 
 interface AuthState {
   user: UserInfo | null;
   loading: boolean;
+  checkFailed: boolean;
   error: string | null;
 
   login: (data: LoginRequest) => Promise<void>;
@@ -15,6 +16,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   loading: true,
+  checkFailed: false,
   error: null,
 
   login: async (data: LoginRequest) => {
@@ -38,12 +40,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   checkAuth: async () => {
-    set({ loading: true });
+    set({ loading: true, checkFailed: false });
     try {
       const user = await authApi.me();
+      if (typeof user?.username !== "string" || !user.username) throw new Error("登录状态响应无效");
       set({ user, loading: false });
-    } catch {
-      set({ user: null, loading: false });
+    } catch (error) {
+      const rejected =
+        error instanceof ApiRequestError && (error.status === 401 || error.status === 403);
+      set({ user: null, loading: false, checkFailed: !rejected });
     }
   },
 

@@ -1,3 +1,4 @@
+import { localDate } from "@/lib/local-date";
 import { db } from "./client";
 
 /**
@@ -16,7 +17,7 @@ export async function downloadDatabase(): Promise<void> {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `smart-cooking-${new Date().toISOString().slice(0, 10)}.sqlite`;
+  a.download = `smart-cooking-${localDate()}.sqlite`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);

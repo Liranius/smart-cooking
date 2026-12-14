@@ -13,7 +13,7 @@ export type {
 // Parse: 从菜名生成菜谱 (Zod schema re-exports — value 导出已含 type)
 export { ParseRecipeInput } from "./parse-input.js";
 export type { ParseRecipeInput as ParseRecipeInputType } from "./parse-input.js";
-export { ParseRecipeOutput } from "./parse-output.js";
+export { ParseRecipeOutput, RecipeSnapshot } from "./parse-output.js";
 export type { ParseRecipeOutput as ParseRecipeOutputType } from "./parse-output.js";
 
 // Refine: 食材调整后重生成

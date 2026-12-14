@@ -5,9 +5,13 @@ import { App } from "./App";
 import { useAuthStore } from "./stores/auth";
 import "./index.css";
 
-const queryClient = new QueryClient({
+// This client only runs local SQLite operations. Auth and model calls use the
+// HTTP client directly and must never queue for replay on reconnect.
+const localQueryClient = new QueryClient({
   defaultOptions: {
+    mutations: { networkMode: "always" },
     queries: {
+      networkMode: "always",
       staleTime: 30_000,
       retry: 1,
     },
@@ -18,7 +22,7 @@ void useAuthStore.getState().checkAuth();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
-    <QueryClientProvider client={queryClient}>
+    <QueryClientProvider client={localQueryClient}>
       <App />
     </QueryClientProvider>
   </React.StrictMode>,
