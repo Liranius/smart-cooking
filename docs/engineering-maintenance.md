@@ -13,7 +13,7 @@
 | 范围                    | 项目决定与执行状态                                                                                                                                                                                                                                                                                                                                      | 复查条件                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | 必选的格式与 React Lint | Oxfmt 0.82.0、Oxlint 1.97.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook 和 CI 共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 分别验证 TS 和 TSX 的悬空 Promise，并检查两条 React Hooks 规则、浏览器误用 Node 导入及全局变量。                                                                   | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
-| 运行时、依赖与类型      | Node 24.21.0、fnm、pnpm workspace、冻结锁文件与独立 tsc。项目固定 pnpm 12.4.2，样板为 11.1.3。Oxc 类型感知引擎与产品编译器职责独立。当前组合为 React 18、Vite 7、Vitest 4、TypeScript 5.9 和 Nest 11。根工具精确固定 Oxc 和 Lefthook，既有业务依赖允许兼容范围，由冻结锁文件确定安装结果。pnpm 保留 hoisted 布局，严格检查 peer，原生安装脚本按包许可。 | 运行时越界必须阻止安装、run 和 exec。升级编译器或框架时复验装饰器、模块解析、Wasm、PWA 构建及消费方。 |
+| 运行时、依赖与类型      | Node 24.21.0、fnm、pnpm workspace、冻结锁文件与独立 tsc。项目固定 pnpm 12.4.2，样板为 11.1.3。Oxc 类型感知引擎与产品编译器职责独立。当前组合为 React 19、Vite 7、Vitest 4、TypeScript 5.9 和 Nest 11。根工具精确固定 Oxc 和 Lefthook，既有业务依赖允许兼容范围，由冻结锁文件确定安装结果。pnpm 保留 hoisted 布局，严格检查 peer，原生安装脚本按包许可。 | 运行时越界必须阻止安装、run 和 exec。升级编译器或框架时复验装饰器、模块解析、Wasm、PWA 构建及消费方。 |
 | 多包与发布              | pnpm workspace + Turborepo 负责共享包构建顺序和缓存。Nx 是规范并列的候选。私有应用以 CI 归档部署，未启用面向库发布的 Changesets。                                                                                                                                                                                                                       | 任务图、缓存输入或对外发布方式变化。                                                                  |
 | 本地 hook 与提交信息    | Lefthook 2.3.2 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.3.0 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                               | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
 | 平台门禁                | 选 GitHub Actions。单人维护，PR、严格的必需 `quality-gate`、已解决讨论、线性历史及 rebase 合并。审批人数为 0。                                                                                                                                                                                                                                          | 协作者或集成方式变化时复核规则、权限和审查人数。                                                      |
@@ -98,9 +98,9 @@ Playwright 从 1.65.2 升至 1.66.0 后，配套的 Chromium 160 在[互斥设�
 
 ### 主版本迁移试装
 
-以 `9a47eee` 为基线，在独立工作树分批试装。各批次从原锁文件开始，使用 Node 24.21.0、pnpm 12.4.2 和严格 peer 检查。以下通过的组合均重新执行了冻结安装和 `pnpm check:ci`，前端两组另通过 `pnpm test:webkit`。项目依赖和锁文件保持原版本。
+以 `9a47eee` 为基线，在独立工作树分批试装。各批次从原锁文件开始，使用 Node 24.21.0、pnpm 12.4.2 和严格 peer 检查。以下通过的组合均重新执行了冻结安装和 `pnpm check:ci`，前端两组另通过 `pnpm test:webkit`。试装期间未改动主工作区的依赖和锁文件。
 
-- **React**。React 和 React DOM 19.3.1 搭配 `@types/react` 19.3.3、`@types/react-dom` 19.3.0 时，旧版 lucide-react 0.468.0 的声明仍引用 `ReactSVG`，类型检查报 TS2305。加入 lucide-react 1.89.0 后通过。正式升级时复查页面图标。
+- **React**。React 和 React DOM 19.3.1 搭配 `@types/react` 19.3.3、`@types/react-dom` 19.3.0 时，旧版 lucide-react 0.468.0 的声明仍引用 `ReactSVG`，类型检查报 TS2305。加入 lucide-react 1.89.0 后通过。
 - **Vite**。Vite 8.4.2 与 `@vitejs/plugin-react` 6.3.1 通过。试装 8.4.3 时 pnpm 自动添加了发布时间例外，已撤销。未来切换到原生配置加载器前，复核 [Web 配置](../apps/web/vite.config.ts)的 `__dirname` 和[调度包 Vitest 配置](../packages/scheduler/vitest.config.ts)的模块格式。
 - **NestJS 运行时**。核心、平台和测试包 12.6.3 配套 config 12.1.1、JWT 12.0.5、Passport 12.0.2 和 Swagger 12.1.3。config 改用 Standard Schema，原 Joi 17 和[启动配置](../apps/api/src/app.module.ts)的 `validationOptions` 分别报 TS2741 和 TS2353。试装 Joi 18.3.2 并移除该行后通过。config 12.1.1 对 Joi 默认保留 `allowUnknown: true` 和 `abortEarly: false`，正式迁移时需复验环境校验行为。
 - **NestJS 工具**。CLI 12.0.15 和 schematics 12.0.17 一起安装时，后者要求 TypeScript 6。仅在 API 将编译器从 5.9.3 调整为 6.0.3 后通过，与上述运行时合并试装也通过。自动分组不会替换 API 的编译器或修改启动代码，升级 PR 需补齐这些改动，并复核 [glob 覆盖](#glob-兼容覆盖)与 Linux 发布包。
@@ -112,6 +112,12 @@ Playwright 从 1.65.2 升至 1.66.0 后，配套的 Chromium 160 在[互斥设�
 对照 68 个直接依赖名检查主版本分组和补丁、次版本归属。两份 GitHub 配置通过 SchemaStore 校验。用 12 月 7 日及 14 日的记录验证定时事件过滤，另用模拟响应验证有记录、缺记录及 API 失败三种退出状态。
 
 旧工具的本机配置、试验产物和备份已移至工作区外的本机归档。保留 Git 忽略规则，防止恢复个人配置时误提交。归档不参与构建和发布。
+
+### 正式升级与累积验证
+
+各批次基于上一批的提交，保留严格 peer 检查和原有的类型检查范围。
+
+- React 和 React DOM 升至 19.3.1，类型声明分别为 19.3.3 和 19.3.0。lucide-react 在 `^1.89.0` 范围内锁定 1.91.0，消除旧声明对 `ReactSVG` 的依赖。冻结安装、`pnpm check:ci` 和 `pnpm test:webkit` 通过。另用 Chromium 核对登录页、桌面侧栏以及 390 像素宽的移动导航，图标均可见且有实际绘制内容。
 
 ## 2026-12-08 复核
 

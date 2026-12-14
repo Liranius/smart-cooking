@@ -23,7 +23,7 @@ https://www.liranius.com/smart-cooking/
 
 | 层      | 选型                           |
 | ------- | ------------------------------ |
-| 前端    | React 18 + Vite 7 + TypeScript |
+| 前端    | React 19 + Vite 7 + TypeScript |
 | 样式    | Tailwind CSS + shadcn/ui       |
 | 路由    | React Router v7                |
 | 状态    | Zustand + TanStack Query       |
