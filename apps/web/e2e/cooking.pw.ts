@@ -393,6 +393,16 @@ test.describe("按本地日期管理计划", () => {
 });
 
 test("互斥设备的微波和烘烤依次执行，并保存本次排程的设备配置", async ({ page }, info) => {
+  await page.route("**/api/recipes/parse", async (route) => {
+    const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
+    const draft = recipe(input, 1);
+    const type = input.dishName === "玉米" ? "microwave" : "oven";
+    const resource = input.availableResources.find((r) => r.type === type);
+    if (!resource) throw new Error("缺少互斥资源");
+    draft.steps[0].resources = [{ resourceId: resource.resourceId, count: 1 }];
+    draft.steps[0].durationSec = type === "microwave" ? 120 : 60;
+    await route.fulfill({ json: draft });
+  });
   await openKitchen(page);
   await page.getByRole("link", { name: "资源" }).click();
   const button = (name: string) => page.getByRole("button", { name, exact: true });
@@ -414,16 +424,6 @@ test("互斥设备的微波和烘烤依次执行，并保存本次排程的设�
     await button("保存").click();
     await expect(page.getByText(label, { exact: true })).toBeVisible();
   }
-  await page.route("**/api/recipes/parse", async (route) => {
-    const input = ParseRecipeInput.parse(route.request().postDataJSON().input);
-    const draft = recipe(input, 1);
-    const type = input.dishName === "玉米" ? "microwave" : "oven";
-    const resource = input.availableResources.find((r) => r.type === type);
-    if (!resource) throw new Error("缺少互斥资源");
-    draft.steps[0].resources = [{ resourceId: resource.resourceId, count: 1 }];
-    draft.steps[0].durationSec = type === "microwave" ? 120 : 60;
-    await route.fulfill({ json: draft });
-  });
   await page.getByRole("link", { name: "今日烹饪" }).click();
   await page.getByRole("textbox", { name: "菜名 1" }).fill("玉米");
   await button("添加菜名").click();
