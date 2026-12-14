@@ -12,10 +12,10 @@
 
 | 范围                    | 项目决定与执行状态                                                                                                                                                                                                                                                                                                                                      | 复查条件                                                                                              |
 | ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 必选的格式与 React Lint | Oxfmt 0.81.0、Oxlint 1.96.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook 和 CI 共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 分别验证 TS 和 TSX 的悬空 Promise，并检查两条 React Hooks 规则、浏览器误用 Node 导入及全局变量。                                                                   | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
+| 必选的格式与 React Lint | Oxfmt 0.82.0、Oxlint 1.97.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook 和 CI 共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 分别验证 TS 和 TSX 的悬空 Promise，并检查两条 React Hooks 规则、浏览器误用 Node 导入及全局变量。                                                                   | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
 | 运行时、依赖与类型      | Node 24.21.0、fnm、pnpm workspace、冻结锁文件与独立 tsc。项目固定 pnpm 12.4.2，样板为 11.1.3。Oxc 类型感知引擎与产品编译器职责独立。当前组合为 React 18、Vite 7、Vitest 4、TypeScript 5.9 和 Nest 11。根工具精确固定 Oxc 和 Lefthook，既有业务依赖允许兼容范围，由冻结锁文件确定安装结果。pnpm 保留 hoisted 布局，严格检查 peer，原生安装脚本按包许可。 | 运行时越界必须阻止安装、run 和 exec。升级编译器或框架时复验装饰器、模块解析、Wasm、PWA 构建及消费方。 |
 | 多包与发布              | pnpm workspace + Turborepo 负责共享包构建顺序和缓存。Nx 是规范并列的候选。私有应用以 CI 归档部署，未启用面向库发布的 Changesets。                                                                                                                                                                                                                       | 任务图、缓存输入或对外发布方式变化。                                                                  |
-| 本地 hook 与提交信息    | Lefthook 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.3.0 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                                     | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
+| 本地 hook 与提交信息    | Lefthook 2.3.2 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.3.0 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                               | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
 | 平台门禁                | 选 GitHub Actions。单人维护，PR、严格的必需 `quality-gate`、已解决讨论、线性历史及 rebase 合并。审批人数为 0。                                                                                                                                                                                                                                          | 协作者或集成方式变化时复核规则、权限和审查人数。                                                      |
 | 测试与浏览器            | Vitest 和 Chromium Playwright 阻断合并。SQLite、备份恢复、会话、菜谱、编排、错误反馈和生产 manifest 均有浏览器断言。WebKit 持久化专项独立运行。                                                                                                                                                                                                         | 扩大支持浏览器或调整 VFS、Service Worker、跨源隔离响应头时运行两个浏览器入口。                        |
 | 依赖风险、秘密与 SAST   | GitHub 已启用 Dependabot 漏洞告警、Secret Scanning 和 Push Protection。每周一运行全量 `pnpm audit` 并保留 JSON 30 天。CI 用 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 分别扫描 JS/TS、Actions 和 Python，覆盖 PR、推送和每周复扫。每周创建版本更新 PR，自动安全更新关闭。                                            | 维护者核查 GitHub Security 告警和审计产物。更新 Actions 时核对发布标签对应的完整 SHA。                |
@@ -61,6 +61,20 @@
 ### 共享契约与导航
 
 菜谱契约升级到 Zod 4。共享包的 TS 配置纳入 DOM 标准声明，以解析 Zod 声明中的 `URL` 类型。升级 Zod 或 TypeScript 时复核该类型依赖。React Router 7 的导航返回值已在调用处处理。
+
+## 2026-12-14 依赖复核
+
+以 `9b4cbfb` 为基线，在独立工作树逐组验证，再验证三组升级组合后的结果。三组更新均沿用 Node 24.21.0、pnpm 12.4.2 和严格 peer 检查。
+
+| 更新                                                                                                                                                                     | 兼容性与验证                                                                                                                                                |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [#12](https://github.com/Liranius/smart-cooking/pull/12) · Oxlint 1.96.0 → 1.97.0                                                                                        | 现有 oxlint-tsgolint 7.0.2009 满足最低要求 7.0.2008。类型感知 Lint 和 `scripts/check-lint-rules.sh` 通过。                                                  |
+| [#13](https://github.com/Liranius/smart-cooking/pull/13) · Lefthook 2.3.1 → 2.3.2、Oxfmt 0.81.0 → 0.82.0、React Query 5.108.5 → 5.108.7、React Hook Form 7.92.0 → 7.93.0 | 格式检查和 `scripts/check-git-hooks.sh` 通过。烹饪与登录用例覆盖断网排程、跨日复制和恢复联网后的身份验证。                                                  |
+| [#14](https://github.com/Liranius/smart-cooking/pull/14) · vite-plugin-pwa 1.3.0 → 2.0.0                                                                                 | 插件最低要求为 Node 20.19.0。Vite 7.3.8 与 Workbox 7.4.1 保持不变，沿用现有 glob 覆盖。单独升级插件后，Web 构建的 16 个文件与基线逐个比对，SHA-256 均一致。 |
+
+合入 #12 后，#13 在根 `package.json` 出现相邻行冲突。保留 Oxlint 1.97.0 和 #13 的四个目标版本，锁文件由 Git 自动合并。
+
+组合验证中，`pnpm install --frozen-lockfile`、`pnpm check:ci` 和 `pnpm test:webkit` 均通过，覆盖 57 项单元及工程测试、26 项 Chromium 用例和 2 项 WebKit 持久化用例。
 
 ## 2026-12-08 复核
 
