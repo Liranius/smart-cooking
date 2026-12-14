@@ -25,15 +25,15 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(url, {
     ...options,
     credentials: "include",
+    cache: "no-store",
     headers,
   });
 
   if (res.status === 204) return undefined as T;
 
-  const body = await res.json();
-
   if (!res.ok) {
-    const err = body as ApiError;
+    // A gateway can send plain text or an empty response. Keep the HTTP status.
+    const err: Partial<ApiError> = (await res.json().catch(() => null)) ?? {};
     throw new ApiRequestError(
       err.code ?? "UNKNOWN",
       err.message ?? res.statusText,
@@ -42,7 +42,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     );
   }
 
-  return body as T;
+  return res.json() as Promise<T>;
 }
 
 export const api = {

@@ -107,6 +107,7 @@ function SeedDialog() {
 }
 
 export function ResourcesPage() {
+  const { toast } = useToast();
   const { data: resources = [], isLoading } = useResources();
   const { data: devices = [] } = useDevices();
   const upsertResource = useUpsertResource();
@@ -443,7 +444,9 @@ export function ResourcesPage() {
             <Button
               variant="destructive"
               onClick={() => {
-                deleteResource.mutate(deleteResourceId);
+                deleteResource.mutate(deleteResourceId, {
+                  onError: () => toast("删除失败，请确认已存菜谱没有使用该资源", "destructive"),
+                });
                 setDeleteResourceId(null);
               }}
               disabled={deleteResource.isPending}

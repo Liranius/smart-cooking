@@ -10,14 +10,14 @@ https://www.liranius.com/smart-cooking/
 
 - 用大语言模型生成菜谱，调整食材、用量或填写修改意见后可以重新生成。
 - 配置灶头、锅具和可用人手的数量，将多道菜的步骤合并排程，尽量减少等待时间。
-- 对照甘特图和步骤清单烹饪，逐项标记完成，之后可在历史中查看工序和总时长。
+- 对照甘特图和步骤清单烹饪，逐项标记完成，之后可在历史中查看当时的菜谱、工序和总时长。跨日记录可以复制为今日草稿，按当前厨房资源重新排程。
 - 在桌面和移动端使用，支持浅色、深色和跟随系统的主题。
 
 ## 使用范围
 
-- 每个部署使用一个预设账号，不提供注册或多用户管理。登录和调用模型生成菜谱需要联网。排程在浏览器内完成，但断网刷新可能会回到登录页。
+- 每个部署使用一个预设账号，不提供注册或多用户管理。已登录的页面断网后，仍能选用已存菜谱、排程和保存烹饪状态。重新打开应用、登录和调用模型需要联网。
 - 菜谱、食材、资源和烹饪记录保存在当前浏览器中，不会随账号跨设备同步。换设备前请在设置页导出 SQLite 备份。**导入会覆盖当前数据库**，如需保留原数据，请先备份。
-- 排程采用启发式算法，无法保证总耗时最短。即使将微烤一体机配置为互斥设备，今日烹饪仍可能安排微波和烘烤同时进行。使用前请核对时间轴。详见[已知限制与待核实事项](docs/known-issues.md)。
+- 排程采用启发式算法，无法保证总耗时最短。微波和烘烤等互斥功能需关联同一台互斥设备。使用前请核对时间轴及资源警告，详见[已知限制](docs/known-issues.md)。
 
 ## 技术栈
 
@@ -65,7 +65,7 @@ pnpm dev
 | `pnpm lint` / `pnpm lint:fix`                 | 根级 Oxlint 先构建共享包声明，再运行类型感知规则和 React Hooks 检查。Stylelint 对 Web 源 CSS 执行标准规则。`lint:fix` 应用可自动修复的改动，`pnpm lint:style` 可单独检查 CSS。                                                       |
 | `pnpm typecheck` / `pnpm test`                | 检查应用、共享包、工具配置及测试类型。Vitest 运行 API、调度、Web 客户端和知识工具用例。                                                                                                                                              |
 | `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。                                                                                                               |
-| `pnpm test:e2e`                               | 构建 Web 和 API，预览端口默认 4173，可用 `SMART_COOKING_E2E_PORT` 改写。测试 API 使用 43198。Chromium 覆盖登录、SQLite 持久化与恢复、菜谱保存与复用、多菜调度、完成记录、窄屏失败重试及 PWA 图标。仅模拟模型接口，使用独立测试凭据。 |
+| `pnpm test:e2e`                               | 构建 Web 和 API，预览端口默认 4173，可用 `SMART_COOKING_E2E_PORT` 改写。测试 API 使用 43198。Chromium 覆盖登录、SQLite 持久化与恢复、菜谱保存与复用、多菜调度、跨日复制、断网、窄屏重试及 PWA 图标。使用独立测试账号和模拟模型响应。 |
 | `pnpm test:webkit`                            | 使用临时持久化配置验证刷新、重启浏览器、并发打开及损坏快照保护。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install webkit`。                                                                                   |
 | `pnpm check:ci`                               | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                                                                    |
 

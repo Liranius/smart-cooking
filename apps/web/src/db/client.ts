@@ -1,6 +1,6 @@
 import * as Comlink from "comlink";
 
-import type { WorkerApi, SqlParams } from "./sqlite.worker";
+import type { WorkerApi, SqlParams, SqlStatement } from "./sqlite.worker";
 
 let workerPromise: Promise<Comlink.Remote<WorkerApi>> | null = null;
 
@@ -46,6 +46,11 @@ class Database {
   async exec(sql: string, params: SqlParams = []) {
     const w = await getWorker();
     return w.exec(sql, params);
+  }
+
+  async batch(statements: SqlStatement[]) {
+    const w = await getWorker();
+    return w.batch(statements);
   }
 
   async run(sql: string, params: SqlParams = []) {

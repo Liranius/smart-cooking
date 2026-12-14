@@ -25,7 +25,13 @@ Smart Cooking 是单用户烹饪规划 PWA。浏览器保存菜谱、食材、�
 
 1. [今日烹饪](../apps/web/src/pages/Today.tsx) 通过 `POST /recipes/parse` 生成菜谱。用户调整食材或填写修改意见后，通过 `POST /recipes/refine` 重新生成。[模型网关](../apps/api/src/modules/llm/llm.service.ts) 校验输入，调用 DeepSeek、OpenAI 或 Claude，再校验模型返回的菜谱。
 2. 保存菜谱时，将模型的临时步骤 ID 和所有依赖引用一起映射到持久化 ID。每条依赖包含 `stepId` 和 `tight`，模型输出省略 `tight` 时默认为 `false`。重新生成的菜谱另行保存，不覆盖已保存的菜谱。
-3. 页面将多道菜的步骤和厨房资源交给本地调度器，待工序和总时长写入当日记录后展示时间轴。开始或完成烹饪时，先保存状态，再切换页面阶段或提示完成。跨日记录按设计应为只读，当前执行情况见[历史记录复核](known-issues.md#跨日记录与计划复制)。
+3. [今日烹饪](../apps/web/src/pages/Today.tsx)用同一份资源和设备数据排程并保存快照。[记录存储模块](../apps/web/src/db/repositories/session.repo.ts)在一次事务中写入新会话、调整后的菜谱、步骤时间和总时长。生成菜谱或调度失败不会创建空记录。开始或完成烹饪时先写入状态，再更新页面。
+
+### 历史与复制
+
+- 每道菜有独立的快照 ID，快照内保留原料用量、可选标记、步骤、资源及依赖。工序按会话和快照 ID 关联菜谱，步骤 ID 只在对应快照内有效。已存菜谱的来源 ID 仅用于追溯。删除来源菜谱不影响历史，临时菜谱也无需另存入库。
+- [日期切换](../apps/web/src/hooks/useCookingDay.ts)采用浏览器本地日历日。在启动、午夜和页面恢复时检查日期，过去的记录只允许查看、复制和显式删除。状态写入同时校验日期、只读标记和原状态。已排程的快照与时间线不提供原地修改接口。
+- [历史页](../apps/web/src/pages/History.tsx)把快照复制为新的今日草稿，清空旧进度和时间线。已有计划时先确认，重新排程会另建记录。同一天打开今日烹饪时恢复最近保存的可用计划。
 
 ## 调度与资源约束
 
@@ -39,7 +45,7 @@ Smart Cooking 是单用户烹饪规划 PWA。浏览器保存菜谱、食材、�
 
 - [资源池](../packages/scheduler/src/resource-pool.ts) 按步骤的 `resources` 扣减可用数量，步骤结束后归还。人手也要显式列为 `cook` 资源，单独设置 `needsAttention` 只提示需要照看。参见[人手冲突测试](../packages/scheduler/tests/attention-conflict.test.ts)。
 - 如果资源通过 `deviceId` 关联同一台 `exclusive` 设备，调度器会阻止不同功能并用。同一种功能仍受自身数量限制。参见[互斥设备测试](../packages/scheduler/tests/exclusive-device.test.ts)。
-- 互斥判断依赖调用方传入设备列表。当前 Web 在创建当日资源快照和调用调度器时都传入空的 `devices`，因此页面上配置的互斥关系没有参与排程。见[互斥设备复现](known-issues.md#互斥设备)。
+- 同一步骤若需要同一互斥设备的多项功能，调度器会提示拆分步骤。重复申请同一资源时按合计数量校验容量。
 
 ### 警告与错误
 
@@ -51,6 +57,7 @@ Smart Cooking 是单用户烹饪规划 PWA。浏览器保存菜谱、食材、�
 | `tightConstraintRelaxed`         | 紧邻步骤就绪但所需资源被占用。记录警告，将其放入普通队列等待。                 |
 | `CYCLE_DETECTED`                 | 依赖图存在环，停止调度。                                                       |
 | `STEP_RESOURCE_EXCEEDS_CAPACITY` | 单步请求量超过已知资源的正容量，停止调度。                                     |
+| `STEP_DEVICE_CONFLICT`           | 单步同时请求同一互斥设备的不同功能，停止调度。                                 |
 | `DEADLOCK`                       | 就绪队列仍有步骤，但没有步骤能开始，也没有运行中的步骤可以释放资源，停止调度。 |
 
 ## 本地存储与恢复
@@ -59,4 +66,11 @@ Smart Cooking 是单用户烹饪规划 PWA。浏览器保存菜谱、食材、�
 
 - 打开数据库时沿用已有的 OPFS 文件、同步访问句柄池（SAH 池）或 IndexedDB 快照。遇到锁冲突、权限错误或数据损坏时，保留原数据并提示重试，禁止切换到空库。
 - 如果没有可沿用的 OPFS 数据或恢复日志，且浏览器不支持同步文件句柄，就使用 [IndexedDB 快照](../apps/web/src/db/sqlite-snapshot.ts)。SAH 池和快照均只允许同源的一个页面持有。Worker 在副本上依次执行写入，等 IndexedDB 事务提交后再替换当前连接并确认成功。
-- 恢复备份时，先在独立的内存数据库中检查完整性和版本并执行迁移，再按当前表结构在事务中恢复数据。无效备份不能覆盖现有数据库。相关用例见[食材恢复](../apps/web/e2e/ingredients.pw.ts)和[存储兼容性](../apps/web/e2e/storage.pw.ts)。
+- [v3 迁移](../packages/sqlite-schema/src/migrations/v3__session_snapshots.sql)保留旧记录的时间线及已有关联。旧步骤中的菜名和临时编号不足以恢复实际菜谱，缺少快照时禁止复制。
+- 恢复备份时，先在独立的内存数据库中检查完整性和版本并执行迁移，再按当前表结构在事务中恢复数据，核对外键、快照格式和步骤引用。无效备份不能覆盖现有数据库。相关用例见[食材恢复](../apps/web/e2e/ingredients.pw.ts)和[存储兼容性](../apps/web/e2e/storage.pw.ts)。
+
+## 断网与重新打开
+
+[本地查询客户端](../apps/web/src/main.tsx)只读写 SQLite，断网时照常执行。登录、生成和重新生成菜谱直接调用 API，恢复网络后不会自动重放模型请求。
+
+启动时先向 API 确认登录状态。明确拒绝时进入登录页，网络或服务异常时保持原路由，等待联网重试或手动验证。即使 Service Worker 已缓存入口和 Wasm，验证成功前也不显示本地数据。参见[登录复测](../apps/web/e2e/login.pw.ts)和[烹饪复测](../apps/web/e2e/cooking.pw.ts)。

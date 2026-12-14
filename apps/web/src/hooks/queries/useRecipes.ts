@@ -25,9 +25,12 @@ export function useRecipeWithDetails(id: RecipeId) {
 export function useSaveRecipe() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (recipe: Parameters<typeof recipeRepo.insertRecipe>[0]) =>
-      recipeRepo.insertRecipe(recipe),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["recipes"] }),
+    mutationFn: recipeRepo.saveRecipeWithDetails,
+    onSuccess: () =>
+      Promise.all([
+        qc.invalidateQueries({ queryKey: ["recipes"] }),
+        qc.invalidateQueries({ queryKey: ["ingredients"] }),
+      ]),
   });
 }
 

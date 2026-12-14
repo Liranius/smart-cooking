@@ -2,6 +2,10 @@
 
 维护人 Liranius。2026-12-08 按 engineering-standards 1.0.0 将仓库治理和工作区基线从总览 v1.14、monorepo v1.15 复核至 v1.18。保留 React + Vite 与 NestJS，Vue 和 Nx 专项不适用，下次例行复查为 2027-03-02。此后每季度复查一次。遇到安全修复、运行时支持周期变化、依赖主版本升级或下表中的条件时提前复查，并在同一 PR 记录决定及验证结果。
 
+## 本机交接笔记
+
+2026-12-14 发现 Basic Memory 写入的 Codex 检查点带有用户名、主机名、本地路径和会话标识。Git 只忽略 `docs/knowledge/codex/smart-cooking/` 下的 `Codex checkpoint - *.md`，保留本机检索能力。项目决策、知识模板及其他文档仍参与版本管理和检查。用 `git check-ignore -v` 分别核对检查点和 `docs/knowledge/codex/decisions/browser-storage.md`，并运行 `pnpm format:check`。若检查点迁出工作树或不再写入本机元数据，复核后可移除此规则。
+
 ## 工具链对照
 
 依据为 `ai-workflow-research/docs/全栈工程` 的 monorepo、前端通用、React 和 Vite 规范。建仓时选用 ESLint 9 和 Prettier。初次补齐基建时沿用了这项选型，缺少继续沿用的兼容性依据。现已迁移至 Oxc。

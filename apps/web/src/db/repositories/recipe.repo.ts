@@ -1,9 +1,12 @@
+import { RecipeSnapshot, type ParseRecipeOutput } from "@smart-cooking/recipe-schema";
+import type { SqlStatement } from "../sqlite.worker";
 import { db } from "../client";
 import {
   rowToRecipe,
   rowToRecipeIngredient,
   rowToStep,
   rowToStepResource,
+  newIngredientId,
   newRecipeId,
   newStepId,
 } from "../mappers";
@@ -38,28 +41,6 @@ export async function getRecipeWithDetails(id: RecipeId): Promise<RecipeWithDeta
   const ingredients = await getRecipeIngredients(id);
   const steps = await getRecipeSteps(id);
   return { ...recipe, ingredients, steps };
-}
-
-export async function insertRecipe(
-  recipe: Omit<Recipe, "id" | "immutable" | "createdAt" | "updatedAt"> & { id?: RecipeId },
-): Promise<Recipe> {
-  const id = recipe.id ?? newRecipeId();
-  const now = Date.now();
-  await db.exec(
-    `INSERT INTO recipe(id, name, dish_name, description, servings, immutable, created_at, updated_at)
-     VALUES(?, ?, ?, ?, ?, 1, ?, ?)`,
-    [id, recipe.name, recipe.dishName, recipe.description ?? null, recipe.servings, now, now],
-  );
-  return {
-    id,
-    name: recipe.name,
-    dishName: recipe.dishName,
-    description: recipe.description,
-    servings: recipe.servings,
-    immutable: true,
-    createdAt: now,
-    updatedAt: now,
-  };
 }
 
 export async function deleteRecipe(id: RecipeId): Promise<void> {
@@ -107,18 +88,6 @@ export async function getRecipeIngredients(
   });
 }
 
-export async function insertRecipeIngredients(
-  recipeId: RecipeId,
-  items: RecipeIngredient[],
-): Promise<void> {
-  for (const item of items) {
-    await db.exec(
-      "INSERT INTO recipe_ingredient(recipe_id, ingredient_id, amount, unit, optional) VALUES(?, ?, ?, ?, ?)",
-      [recipeId, item.ingredientId, item.amount, item.unit, item.optional ? 1 : 0],
-    );
-  }
-}
-
 // ── Steps ──
 
 export async function getRecipeSteps(recipeId: RecipeId): Promise<Step[]> {
@@ -153,47 +122,77 @@ export async function getRecipeSteps(recipeId: RecipeId): Promise<Step[]> {
   return steps;
 }
 
-export async function insertSteps(recipeId: RecipeId, steps: Step[]): Promise<void> {
-  for (const step of steps) {
-    const id = step.id || newStepId();
-    await db.exec(
-      `INSERT INTO step(id, recipe_id, order_index, description, duration_sec, needs_attention)
-       VALUES(?, ?, ?, ?, ?, ?)`,
-      [
+// Keep the recipe, ingredients, steps and dependency edges together. A missing
+// resource or duplicate ingredient must not leave a partial library entry.
+export async function saveRecipeWithDetails(draft: ParseRecipeOutput) {
+  const recipe = RecipeSnapshot.parse(draft);
+  const recipeId = newRecipeId();
+  const now = Date.now();
+  const statements: SqlStatement[] = [
+    {
+      sql: `INSERT INTO recipe(id,name,dish_name,description,servings,immutable,created_at,updated_at)
+         VALUES(?,?,?,?,?,1,?,?)`,
+      params: [
+        recipeId,
+        recipe.recipeName,
+        recipe.dishName,
+        recipe.description ?? null,
+        recipe.servings,
+        now,
+        now,
+      ],
+    },
+  ];
+  for (const item of recipe.ingredients) {
+    statements.push(
+      {
+        sql: `INSERT INTO ingredient(id,name,default_unit,category,created_at)
+           VALUES(?,?,?,?,?) ON CONFLICT(name) DO UPDATE SET
+           default_unit=excluded.default_unit,category=excluded.category,archived=0`,
+        params: [newIngredientId(), item.name, item.unit, item.category, now],
+      },
+      {
+        sql: `INSERT INTO recipe_ingredient(recipe_id,ingredient_id,amount,unit,optional)
+           VALUES(?,(SELECT id FROM ingredient WHERE name=?),?,?,?)`,
+        params: [recipeId, item.name, item.amount, item.unit, item.optional ? 1 : 0],
+      },
+    );
+  }
+
+  // Insert every step before its links. Dependencies may point forward.
+  const ids = new Map<string, StepId>();
+  for (const [index, step] of recipe.steps.entries()) {
+    const id = newStepId();
+    ids.set(step.tempId, id);
+    statements.push({
+      sql: `INSERT INTO step(id,recipe_id,order_index,description,duration_sec,needs_attention)
+           VALUES(?,?,?,?,?,?)`,
+      params: [
         id,
         recipeId,
-        step.orderIndex,
+        index + 1,
         step.description,
         step.durationSec,
         step.needsAttention ? 1 : 0,
       ],
-    );
-
+    });
+  }
+  for (const step of recipe.steps) {
+    const id = ids.get(step.tempId);
     for (const ref of step.resources) {
-      await db.exec("INSERT INTO step_resource(step_id, resource_id, count) VALUES(?, ?, ?)", [
-        id,
-        ref.resourceId,
-        ref.count,
-      ]);
+      statements.push({
+        sql: `INSERT INTO step_resource(step_id,resource_id,count) VALUES(?,?,?)
+             ON CONFLICT(step_id,resource_id) DO UPDATE SET count=count+excluded.count`,
+        params: [id, ref.resourceId, ref.count],
+      });
     }
-
     for (const dep of step.dependsOn) {
-      await db.exec("INSERT INTO step_dependency(step_id, depends_on, tight) VALUES(?, ?, ?)", [
-        id,
-        dep.stepId,
-        dep.tight ? 1 : 0,
-      ]);
+      statements.push({
+        sql: "INSERT INTO step_dependency(step_id,depends_on,tight) VALUES(?,?,?)",
+        params: [id, ids.get(dep.stepId), dep.tight ? 1 : 0],
+      });
     }
   }
-}
-
-export async function saveRecipeWithDetails(
-  recipe: Omit<Recipe, "id" | "immutable" | "createdAt" | "updatedAt">,
-  ingredients: RecipeIngredient[],
-  steps: Step[],
-): Promise<Recipe> {
-  const saved = await insertRecipe(recipe);
-  await insertRecipeIngredients(saved.id, ingredients);
-  await insertSteps(saved.id, steps);
-  return saved;
+  await db.batch(statements);
+  return recipeId;
 }

@@ -18,3 +18,5 @@ test-results/
 /.playwright-mcp/
 /.superpowers/
 /.worktrees/
+# Local handoffs include machine paths and session identifiers. See docs/engineering-maintenance.md.
+/docs/knowledge/codex/smart-cooking/Codex checkpoint - *.md

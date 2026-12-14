@@ -1,3 +1,5 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useTodayStore } from "@/stores/today";
 import { useState } from "react";
 import {
   Sun,
@@ -25,6 +27,7 @@ import { useToast } from "@/components/Toast";
 import { api } from "@/api/client";
 
 export function SettingsPage() {
+  const qc = useQueryClient();
   const { theme, setTheme } = useThemeStore();
   const { data: llmSettings, isLoading: llmLoading } = useLlmSettings();
   const saveLlm = useSaveLlmSettings();
@@ -74,6 +77,9 @@ export function SettingsPage() {
     try {
       const ok = await importDatabase(file);
       if (ok) {
+        useTodayStore.getState().reset();
+        setDraft({});
+        await qc.resetQueries();
         toast("数据已导入，请刷新页面查看");
       } else {
         toast("导入失败", "destructive");
@@ -293,10 +299,10 @@ export function SettingsPage() {
         </CardHeader>
         <CardContent className="text-sm text-muted-foreground space-y-2">
           <p>
-            Smart Cooking 是一个烹饪规划 PWA，使用 LLM 生成结构化菜谱，并通过 RCPSP
-            调度算法计算出总耗时最短的多菜烹饪工序。
+            Smart Cooking
+            使用大语言模型生成菜谱，根据步骤依赖和厨房资源安排多道菜的工序。调度算法尽量缩短总耗时，无法保证用时最短。
           </p>
-          <p>所有业务数据存储在浏览器端 SQLite（OPFS），后端仅作为 LLM 网关。</p>
+          <p>菜谱和烹饪记录保存在当前浏览器中。登录和调用大语言模型需要联网。</p>
           <p className="text-xs mt-3">Built with React + Vite + NestJS + SQLite Wasm</p>
         </CardContent>
       </Card>

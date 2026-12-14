@@ -1,130 +1,140 @@
-import { db } from "../client";
-import { rowToSession, rowToScheduledStep, newSessionId, newId } from "../mappers";
+import { localDate } from "@/lib/local-date";
+import { RecipeSnapshot } from "@smart-cooking/recipe-schema";
 import type {
-  CookingSession,
   SessionId,
   ScheduledStep,
   ResourceSnapshot,
   RecipeId,
   DateString,
+  SessionStatus,
 } from "@smart-cooking/shared-types";
-import type { CookingSessionRow, ScheduledStepRow } from "@smart-cooking/sqlite-schema";
+import type {
+  CookingSessionRow,
+  CookingSessionRecipeRow,
+  ScheduledStepRow,
+} from "@smart-cooking/sqlite-schema";
+import { db } from "../client";
+import { rowToSession, rowToScheduledStep, newSessionId } from "../mappers";
+import { checkSnapshotSteps, type PlannedRecipe } from "../session-snapshot";
+import type { SqlStatement } from "../sqlite.worker";
 
-// ── CookingSession CRUD ──
+export async function getAllSessions() {
+  const rows = await db.query<
+    Pick<CookingSessionRow, "id" | "date" | "status" | "immutable"> & {
+      recipeCount: number;
+      snapshotCount: number;
+      totalDurationSec: number;
+    }
+  >(
+    `SELECT c.id, c.date, c.status, c.immutable, c.total_duration_sec AS totalDurationSec,
+            COUNT(r.recipe_id) AS recipeCount, COUNT(r.snapshot) AS snapshotCount
+     FROM cooking_session c LEFT JOIN cooking_session_recipe r ON r.session_id=c.id
+     GROUP BY c.id ORDER BY c.created_at DESC,c.rowid DESC`,
+  );
+  return rows.map((row) => ({ ...row, id: row.id as SessionId, immutable: row.immutable === 1 }));
+}
 
-export async function getAllSessions(): Promise<CookingSession[]> {
+async function readSession(row: CookingSessionRow | undefined) {
+  if (!row) return null;
+  const session = rowToSession(row);
+  const [links, steps] = await Promise.all([
+    db.query<CookingSessionRecipeRow>(
+      "SELECT * FROM cooking_session_recipe WHERE session_id=? ORDER BY rowid",
+      [session.id],
+    ),
+    db.query<ScheduledStepRow>(
+      "SELECT * FROM scheduled_step WHERE session_id=? ORDER BY start_sec,rowid",
+      [session.id],
+    ),
+  ]);
+  const recipes: PlannedRecipe[] = links.flatMap((link) =>
+    link.snapshot === null
+      ? []
+      : [
+          {
+            ...RecipeSnapshot.parse(JSON.parse(link.snapshot)),
+            snapshotId: link.recipe_id as RecipeId,
+            sourceRecipeId: (link.source_recipe_id ?? undefined) as RecipeId | undefined,
+          },
+        ],
+  );
+  return {
+    ...session,
+    recipeIds: links.map((link) => link.recipe_id as RecipeId),
+    recipes,
+    schedule: steps.map(rowToScheduledStep),
+  };
+}
+
+export async function getSessionById(id: SessionId) {
+  const rows = await db.query<CookingSessionRow>("SELECT * FROM cooking_session WHERE id=?", [id]);
+  return readSession(rows[0]);
+}
+
+export async function getTodaySession(date: DateString) {
   const rows = await db.query<CookingSessionRow>(
-    "SELECT * FROM cooking_session ORDER BY created_at DESC",
+    "SELECT * FROM cooking_session WHERE date=? AND immutable=0 ORDER BY created_at DESC,rowid DESC LIMIT 1",
+    [date],
   );
-  const sessions = await Promise.all(
-    rows.map(async (r) => {
-      const session = rowToSession(r);
-      session.recipeIds = await getSessionRecipeIds(session.id);
-      session.schedule = await getScheduledSteps(session.id);
-      return session;
-    }),
-  );
-  return sessions;
+  return readSession(rows[0]);
 }
 
-export async function getSessionById(id: SessionId): Promise<CookingSession | null> {
-  const rows = await db.query<CookingSessionRow>("SELECT * FROM cooking_session WHERE id = ?", [
-    id,
-  ]);
-  if (rows.length === 0) return null;
-  const session = rowToSession(rows[0]);
-  session.recipeIds = await getSessionRecipeIds(id);
-  session.schedule = await getScheduledSteps(id);
-  return session;
-}
-
-export async function getTodaySession(date: DateString): Promise<CookingSession | null> {
-  const rows = await db.query<CookingSessionRow>("SELECT * FROM cooking_session WHERE date = ?", [
-    date,
-  ]);
-  if (rows.length === 0) return null;
-  const session = rowToSession(rows[0]);
-  session.recipeIds = await getSessionRecipeIds(session.id);
-  session.schedule = await getScheduledSteps(session.id);
-  return session;
-}
-
-export async function createSession(
-  date: DateString,
-  resourcesSnapshot: ResourceSnapshot,
-  recipeIds: RecipeId[],
-): Promise<CookingSession> {
+export async function savePlan({
+  date,
+  resourcesSnapshot,
+  recipes,
+  schedule,
+  totalDurationSec,
+}: {
+  date: DateString;
+  resourcesSnapshot: ResourceSnapshot;
+  recipes: PlannedRecipe[];
+  schedule: ScheduledStep[];
+  totalDurationSec: number;
+}) {
+  if (date !== localDate()) throw new Error("日期已变更，请重新生成工序");
   const id = newSessionId();
   const now = Date.now();
-  const session: CookingSession = {
-    id,
-    date,
-    status: "planning",
-    immutable: false,
-    resourcesSnapshot,
-    recipeIds,
-    schedule: [],
-    totalDurationSec: 0,
-    createdAt: now,
-    updatedAt: now,
-  };
-
-  await db.exec(
-    `INSERT INTO cooking_session(id, date, status, notes, immutable, resources_snapshot, total_duration_sec, created_at, updated_at)
-     VALUES(?, ?, ?, NULL, 0, ?, 0, ?, ?)`,
-    [id, date, "planning", JSON.stringify(resourcesSnapshot), now, now],
-  );
-
-  for (const recipeId of recipeIds) {
-    await db.exec("INSERT INTO cooking_session_recipe(session_id, recipe_id) VALUES(?, ?)", [
-      id,
-      recipeId,
-    ]);
+  if (!recipes.length) throw new Error("计划缺少菜谱");
+  const statements: SqlStatement[] = [
+    {
+      sql: `INSERT INTO cooking_session(id,date,status,resources_snapshot,total_duration_sec,created_at,updated_at)
+    VALUES(?,?,'planning',?,?,?,?)`,
+      params: [id, date, JSON.stringify(resourcesSnapshot), totalDurationSec, now, now],
+    },
+  ];
+  for (const { snapshotId, sourceRecipeId, ...draft } of recipes) {
+    const recipe = RecipeSnapshot.parse(draft);
+    checkSnapshotSteps(
+      recipe,
+      schedule.filter((step) => step.recipeId === snapshotId).map((step) => step.stepId),
+    );
+    statements.push({
+      sql: "INSERT INTO cooking_session_recipe(session_id,recipe_id,source_recipe_id,snapshot) VALUES(?,?,?,?)",
+      params: [id, snapshotId, sourceRecipeId ?? null, JSON.stringify(recipe)],
+    });
   }
-
-  return session;
+  for (const step of schedule) {
+    statements.push({
+      sql: "INSERT INTO scheduled_step(id,session_id,step_id,recipe_id,start_sec,end_sec) VALUES(?,?,?,?,?,?)",
+      params: [step.id, id, step.stepId, step.recipeId, step.startSec, step.endSec],
+    });
+  }
+  await db.batch(statements);
+  return { id, timeline: schedule.map((step) => ({ ...step, sessionId: id })) };
 }
 
 export async function updateSessionStatus(
   id: SessionId,
-  status: "planning" | "cooking" | "done",
-): Promise<void> {
-  const now = Date.now();
-  await db.exec("UPDATE cooking_session SET status = ?, updated_at = ? WHERE id = ?", [
-    status,
-    now,
-    id,
+  status: Exclude<SessionStatus, "planning">,
+) {
+  await db.batch([
+    {
+      sql: "UPDATE cooking_session SET status=?, updated_at=? WHERE id=? AND date=? AND immutable=0 AND status=?",
+      params: [status, Date.now(), id, localDate(), status === "done" ? "cooking" : "planning"],
+      requireChanges: true,
+    },
   ]);
-}
-
-export async function updateSession(
-  id: SessionId,
-  updates: { notes?: string; totalDurationSec?: number; schedule?: ScheduledStep[] },
-): Promise<void> {
-  const now = Date.now();
-  if (updates.notes !== undefined) {
-    await db.exec("UPDATE cooking_session SET notes = ?, updated_at = ? WHERE id = ?", [
-      updates.notes,
-      now,
-      id,
-    ]);
-  }
-  if (updates.totalDurationSec !== undefined) {
-    await db.exec(
-      "UPDATE cooking_session SET total_duration_sec = ?, updated_at = ? WHERE id = ?",
-      [updates.totalDurationSec, now, id],
-    );
-  }
-  if (updates.schedule) {
-    await db.exec("DELETE FROM scheduled_step WHERE session_id = ?", [id]);
-    for (const ss of updates.schedule) {
-      const scheduledId = ss.id || newId();
-      await db.exec(
-        "INSERT INTO scheduled_step(id, session_id, step_id, recipe_id, start_sec, end_sec) VALUES(?, ?, ?, ?, ?, ?)",
-        [scheduledId, id, ss.stepId, ss.recipeId, ss.startSec, ss.endSec],
-      );
-    }
-  }
 }
 
 export async function deleteSession(id: SessionId): Promise<void> {
@@ -140,25 +150,12 @@ export async function batchDeleteSessions(ids: SessionId[]): Promise<void> {
 // ── Stale session handling ──
 
 export async function markStaleSessionsImmutable(todayDate: DateString): Promise<void> {
+  const stale = await db.query(
+    "SELECT 1 FROM cooking_session WHERE date < ? AND immutable=0 LIMIT 1",
+    [todayDate],
+  );
+  if (!stale.length) return;
   await db.exec("UPDATE cooking_session SET immutable = 1 WHERE date < ? AND immutable = 0", [
     todayDate,
   ]);
-}
-
-// ── Helpers ──
-
-async function getSessionRecipeIds(sessionId: SessionId): Promise<RecipeId[]> {
-  const rows = await db.query<Record<string, unknown>>(
-    "SELECT recipe_id FROM cooking_session_recipe WHERE session_id = ?",
-    [sessionId],
-  );
-  return rows.map((r) => r.recipe_id as RecipeId);
-}
-
-async function getScheduledSteps(sessionId: SessionId): Promise<ScheduledStep[]> {
-  const rows = await db.query<ScheduledStepRow>(
-    "SELECT * FROM scheduled_step WHERE session_id = ? ORDER BY start_sec",
-    [sessionId],
-  );
-  return rows.map((r) => rowToScheduledStep(r));
 }

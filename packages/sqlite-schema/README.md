@@ -4,7 +4,9 @@ SQLite 数据库 schema 定义包。包含 DDL migration、行类型和 migratio
 
 ## 结构
 
-- `migrations/v1__init.sql` — 完整初始化 DDL（11 张表 + 索引）
+- `migrations/v1__init.sql` — 初始化表和索引
+- `migrations/v2__tight_dependency.sql` — 保存紧邻依赖
+- `migrations/v3__session_snapshots.sql` — 按会话关联菜谱快照与工序，保留旧时间线
 - `types.ts` — 与表结构一一对应的行类型接口
 - `sql.d.ts` — Vite `?raw` import 类型声明
 - `index.ts` — Migration 数组导出 + runner 约定

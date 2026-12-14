@@ -1,5 +1,6 @@
 import v1Init from "./migrations/v1__init.sql?raw";
 import v2TightDep from "./migrations/v2__tight_dependency.sql?raw";
+import v3Snapshots from "./migrations/v3__session_snapshots.sql?raw";
 
 export * from "./types.js";
 
@@ -12,6 +13,7 @@ export interface Migration {
 export const migrations: Migration[] = [
   { version: 1, name: "init", sql: v1Init },
   { version: 2, name: "tight_dependency", sql: v2TightDep },
+  { version: 3, name: "session_snapshots", sql: v3Snapshots },
 ];
 
 /**
