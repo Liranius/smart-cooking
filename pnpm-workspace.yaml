@@ -6,9 +6,8 @@ engineStrict: true
 autoInstallPeers: true
 strictPeerDependencies: true
 overrides:
-  # TODO: Remove each pin once the parent resolves safe glob/minimatch versions.
+  # TODO: Remove this pin when Workbox resolves compatible glob/minimatch versions.
   # See docs/engineering-maintenance.md#glob-兼容覆盖
-  "@nestjs/cli@11.0.24>glob": 14.0.8
   "workbox-build@7.4.1>glob": 14.0.8
 allowBuilds:
   argon2: true

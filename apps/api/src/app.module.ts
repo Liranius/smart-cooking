@@ -10,7 +10,6 @@ import { envSchema } from "./config/env.schema";
     ConfigModule.forRoot({
       isGlobal: true,
       validationSchema: envSchema,
-      validationOptions: { allowUnknown: true, abortEarly: false },
       envFilePath: [".env.local", ".env"],
     }),
     HealthModule,

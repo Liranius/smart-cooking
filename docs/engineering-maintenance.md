@@ -10,17 +10,17 @@
 
 依据为 `ai-workflow-research/docs/全栈工程` 的 monorepo、前端通用、React 和 Vite 规范。建仓时选用 ESLint 9 和 Prettier。初次补齐基建时沿用了这项选型，缺少继续沿用的兼容性依据。现已迁移至 Oxc。
 
-| 范围                    | 项目决定与执行状态                                                                                                                                                                                                                                                                                                                                      | 复查条件                                                                                              |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| 必选的格式与 React Lint | Oxfmt 0.82.0、Oxlint 1.97.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook 和 CI 共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 分别验证 TS 和 TSX 的悬空 Promise，并检查两条 React Hooks 规则、浏览器误用 Node 导入及全局变量。                                                                   | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
-| 运行时、依赖与类型      | Node 24.21.0、fnm、pnpm workspace、冻结锁文件与独立 tsc。项目固定 pnpm 12.4.2，样板为 11.1.3。Oxc 类型感知引擎与产品编译器职责独立。当前组合为 React 19、Vite 8、Vitest 4、TypeScript 5.9 和 Nest 11。根工具精确固定 Oxc 和 Lefthook，既有业务依赖允许兼容范围，由冻结锁文件确定安装结果。pnpm 保留 hoisted 布局，严格检查 peer，原生安装脚本按包许可。 | 运行时越界必须阻止安装、run 和 exec。升级编译器或框架时复验装饰器、模块解析、Wasm、PWA 构建及消费方。 |
-| 多包与发布              | pnpm workspace + Turborepo 负责共享包构建顺序和缓存。Nx 是规范并列的候选。私有应用以 CI 归档部署，未启用面向库发布的 Changesets。                                                                                                                                                                                                                       | 任务图、缓存输入或对外发布方式变化。                                                                  |
-| 本地 hook 与提交信息    | Lefthook 2.3.2 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.3.0 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                               | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
-| 平台门禁                | 选 GitHub Actions。单人维护，PR、严格的必需 `quality-gate`、已解决讨论、线性历史及 rebase 合并。审批人数为 0。                                                                                                                                                                                                                                          | 协作者或集成方式变化时复核规则、权限和审查人数。                                                      |
-| 测试与浏览器            | Vitest 和 Chromium Playwright 阻断合并。SQLite、备份恢复、会话、菜谱、编排、错误反馈和生产 manifest 均有浏览器断言。WebKit 持久化专项独立运行。                                                                                                                                                                                                         | 扩大支持浏览器或调整 VFS、Service Worker、跨源隔离响应头时运行两个浏览器入口。                        |
-| 依赖风险、秘密与 SAST   | GitHub 已启用 Dependabot 漏洞告警、Secret Scanning 和 Push Protection。每周一运行全量 `pnpm audit` 并保留 JSON 30 天。CI 用 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 分别扫描 JS/TS、Actions 和 Python，覆盖 PR、推送和每周复扫。每周创建版本更新 PR，自动安全更新关闭。                                            | 维护者核查 GitHub Security 告警和审计产物。更新 Actions 时核对发布标签对应的完整 SHA。                |
-| 其他按需能力            | 浏览器导入边界由 Oxlint 阻断。Stylelint 17.15.0 搭配 standard 40.0.0 检查 Web CSS，仅对 Tailwind 的 `@tailwind` 和 `@apply` 放宽相应 at-rule 校验。dependency-cruiser、Knip、体积和性能预算、axe、Sentry 及其 MCP 均未接入项目门禁。UI 回归由现有浏览器用例覆盖。                                                                                       | 出现跨包依赖违规、无用代码积累、有明确性能或可访问性目标、需要定位线上故障时，分别评估。              |
-| 必选的项目知识          | 本地 Basic Memory 0.24.1、项目维护技能和来源复核已接入。根目录显式声明 js-yaml、Vitest 和 Node 类型，调度包单独声明测试使用的 Node 类型。部署和应用构建不依赖知识运行时。                                                                                                                                                                               | 见[项目知识](project-knowledge.md)。升级运行时、换工作树或调整 MCP / hooks 后复验。                   |
+| 范围                    | 项目决定与执行状态                                                                                                                                                                                                                                                                                                                                                                           | 复查条件                                                                                              |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| 必选的格式与 React Lint | Oxfmt 0.82.0、Oxlint 1.97.0、oxlint-tsgolint 7.0.2009。根级及包级 Lint 先构建共享包声明，再执行 Oxlint。Lefthook 和 CI 共用根配置。格式和错误阻断合并。`scripts/check-lint-rules.sh` 分别验证 TS 和 TSX 的悬空 Promise，并检查两条 React Hooks 规则、浏览器误用 Node 导入及全局变量。                                                                                                        | 更换工具或规则后重跑故障验收、`pnpm check:ci` 及 API 归档验收。                                       |
+| 运行时、依赖与类型      | Node 24.21.0、fnm、pnpm workspace、冻结锁文件与独立 tsc。项目固定 pnpm 12.4.2，样板为 11.1.3。Oxc 类型感知引擎与产品编译器职责独立。当前组合为 React 19、Vite 8、Vitest 4 和 NestJS 12。API 使用 TypeScript 6.0.3，Web 和共享包沿用 5.9.3。根工具精确固定 Oxc 和 Lefthook，既有业务依赖允许兼容范围，由冻结锁文件确定安装结果。pnpm 保留 hoisted 布局，严格检查 peer，原生安装脚本按包许可。 | 运行时越界必须阻止安装、run 和 exec。升级编译器或框架时复验装饰器、模块解析、Wasm、PWA 构建及消费方。 |
+| 多包与发布              | pnpm workspace + Turborepo 负责共享包构建顺序和缓存。Nx 是规范并列的候选。私有应用以 CI 归档部署，未启用面向库发布的 Changesets。                                                                                                                                                                                                                                                            | 任务图、缓存输入或对外发布方式变化。                                                                  |
+| 本地 hook 与提交信息    | Lefthook 2.3.2 顺序检查暂存文件，Oxlint、Stylelint、Oxfmt 自动修复并重新暂存。暂存区 Oxlint 运行文件级规则。完整类型感知检查在 `pnpm lint` 和 CI 中执行。commitlint 21.3.0 使用 Conventional Commits 配置，关闭默认消息豁免。CI 用 PR base/head SHA 检查 rebase 保留的所有非 merge 提交。                                                                                                    | 修改 glob、修复顺序、消息规则或合并方式后，复验部分暂存、重命名、删除和 PR 中间违规提交。             |
+| 平台门禁                | 选 GitHub Actions。单人维护，PR、严格的必需 `quality-gate`、已解决讨论、线性历史及 rebase 合并。审批人数为 0。                                                                                                                                                                                                                                                                               | 协作者或集成方式变化时复核规则、权限和审查人数。                                                      |
+| 测试与浏览器            | Vitest 和 Chromium Playwright 阻断合并。SQLite、备份恢复、会话、菜谱、编排、错误反馈和生产 manifest 均有浏览器断言。WebKit 持久化专项独立运行。                                                                                                                                                                                                                                              | 扩大支持浏览器或调整 VFS、Service Worker、跨源隔离响应头时运行两个浏览器入口。                        |
+| 依赖风险、秘密与 SAST   | GitHub 已启用 Dependabot 漏洞告警、Secret Scanning 和 Push Protection。每周一运行全量 `pnpm audit` 并保留 JSON 30 天。CI 用 `pnpm audit --audit-level high` 拦截生产和开发依赖中的高危与严重漏洞。CodeQL 分别扫描 JS/TS、Actions 和 Python，覆盖 PR、推送和每周复扫。每周创建版本更新 PR，自动安全更新关闭。                                                                                 | 维护者核查 GitHub Security 告警和审计产物。更新 Actions 时核对发布标签对应的完整 SHA。                |
+| 其他按需能力            | 浏览器导入边界由 Oxlint 阻断。Stylelint 17.15.0 搭配 standard 40.0.0 检查 Web CSS，仅对 Tailwind 的 `@tailwind` 和 `@apply` 放宽相应 at-rule 校验。dependency-cruiser、Knip、体积和性能预算、axe、Sentry 及其 MCP 均未接入项目门禁。UI 回归由现有浏览器用例覆盖。                                                                                                                            | 出现跨包依赖违规、无用代码积累、有明确性能或可访问性目标、需要定位线上故障时，分别评估。              |
+| 必选的项目知识          | 本地 Basic Memory 0.24.1、项目维护技能和来源复核已接入。根目录显式声明 js-yaml、Vitest 和 Node 类型，调度包单独声明测试使用的 Node 类型。部署和应用构建不依赖知识运行时。                                                                                                                                                                                                                    | 见[项目知识](project-knowledge.md)。升级运行时、换工作树或调整 MCP / hooks 后复验。                   |
 
 ## 验收清单
 
@@ -64,9 +64,11 @@
 
 ### glob 兼容覆盖
 
-`@nestjs/cli@11.0.24` 固定使用 glob 13.0.6，`workbox-build@7.4.1` 要求 glob ^11.0.1。两条链上的 glob 和 minimatch 共触发 5 项中危告警。`pnpm-workspace.yaml` 只为这两个版本的直接依赖指定 glob 14.0.8，锁文件解析到 minimatch 11.0.10。覆盖仅影响构建工具，跨主版本的文件匹配变化可能导致 API 漏拷提示词或 PWA 漏缓存资源。
+原有两条构建工具覆盖。NestJS CLI 11.0.24 固定使用 glob 13.0.6，升级至 12.0.15 后已不再直接依赖 glob，移除了仅匹配旧版本的覆盖。新版 CLI 直接使用 minimatch 11.0.9。
 
-升级任一父包时，Liranius 单独撤掉对应覆盖并重建锁文件。确认上游能直接解析到已修复版本（本轮为 glob ≥14.0.6、minimatch ≥11.0.8），通过全量审计、冻结安装和 `pnpm check:ci` 后移除该条。验收时逐一比较 API 发布包内 4 份提示词与源文件的哈希，启动发布包请求 `/health`，并用 `apps/web/e2e/manifest.pw.ts` 检查浏览器缓存中的入口、SQLite Worker 和 Wasm。
+`workbox-build@7.4.1` 仍要求 glob ^11.0.1，`pnpm-workspace.yaml` 保留这一条定向覆盖，锁文件解析为 glob 14.0.8 和 minimatch 11.0.10。跨主版本的匹配变化可能导致 PWA 漏缓存资源。
+
+升级 Workbox 时，Liranius 在隔离环境撤掉该覆盖并重建锁文件。确认上游能直接解析到已修复版本（本轮为 glob ≥14.0.6、minimatch ≥11.0.8），通过全量审计、冻结安装和 `pnpm check:ci` 后移除该条。用 `apps/web/e2e/manifest.pw.ts` 检查浏览器缓存中的入口、SQLite Worker 和 Wasm。
 
 ### 共享契约与导航
 
@@ -102,8 +104,8 @@ Playwright 从 1.65.2 升至 1.66.0 后，配套的 Chromium 160 在[互斥设�
 
 - **React**。React 和 React DOM 19.3.1 搭配 `@types/react` 19.3.3、`@types/react-dom` 19.3.0 时，旧版 lucide-react 0.468.0 的声明仍引用 `ReactSVG`，类型检查报 TS2305。加入 lucide-react 1.89.0 后通过。
 - **Vite**。Vite 8.4.2 与 `@vitejs/plugin-react` 6.3.1 通过。试装 8.4.3 时 pnpm 自动添加了发布时间例外，已撤销。试装时原生配置加载器的兼容性警告涉及 [Web 配置](../apps/web/vite.config.ts)的 `__dirname` 和[调度包 Vitest 配置](../packages/scheduler/vitest.config.mts)的模块格式。
-- **NestJS 运行时**。核心、平台和测试包 12.6.3 配套 config 12.1.1、JWT 12.0.5、Passport 12.0.2 和 Swagger 12.1.3。config 改用 Standard Schema，原 Joi 17 和[启动配置](../apps/api/src/app.module.ts)的 `validationOptions` 分别报 TS2741 和 TS2353。试装 Joi 18.3.2 并移除该行后通过。config 12.1.1 对 Joi 默认保留 `allowUnknown: true` 和 `abortEarly: false`，正式迁移时需复验环境校验行为。
-- **NestJS 工具**。CLI 12.0.15 和 schematics 12.0.17 一起安装时，后者要求 TypeScript 6。仅在 API 将编译器从 5.9.3 调整为 6.0.3 后通过，与上述运行时合并试装也通过。自动分组不会替换 API 的编译器或修改启动代码，升级 PR 需补齐这些改动，并复核 [glob 覆盖](#glob-兼容覆盖)与 Linux 发布包。
+- **NestJS 运行时**。核心、平台和测试包 12.6.3 配套 config 12.1.1、JWT 12.0.5、Passport 12.0.2 和 Swagger 12.1.3。config 改用 Standard Schema，原 Joi 17 和[启动配置](../apps/api/src/app.module.ts)的 `validationOptions` 分别报 TS2741 和 TS2353。试装 Joi 18.3.2 并移除该行后通过。config 12.1.1 对 Joi 默认保留 `allowUnknown: true` 和 `abortEarly: false`，正式升级后的环境验证见[累积验证](#正式升级与累积验证)。
+- **NestJS 工具**。CLI 12.0.15 和 schematics 12.0.17 一起安装时，后者要求 TypeScript 6。仅在 API 将编译器从 5.9.3 调整为 6.0.3 后通过，与上述运行时合并试装也通过。自动分组不会替换 API 的编译器或修改启动代码。正式升级时一并复核了 [glob 覆盖](#glob-兼容覆盖)与 Linux 发布包。
 
 ### 回归测试与维护检查
 
@@ -119,6 +121,11 @@ Playwright 从 1.65.2 升至 1.66.0 后，配套的 Chromium 160 在[互斥设�
 
 - React 和 React DOM 升至 19.3.1，类型声明分别为 19.3.3 和 19.3.0。lucide-react 在 `^1.89.0` 范围内锁定 1.91.0，消除旧声明对 `ReactSVG` 的依赖。冻结安装、`pnpm check:ci` 和 `pnpm test:webkit` 通过。另用 Chromium 核对登录页、桌面侧栏以及 390 像素宽的移动导航，图标均可见且有实际绘制内容。
 - Vite 升至 8.4.2，React 插件升至 6.3.1。Web 用 `import.meta.dirname` 解析源码路径，调度包的 Vitest 配置改用 `.mts` 明确 ESM 格式。保留调度包对外的原模块格式，同步调整 TypeScript 和 Oxlint 的配置匹配范围。两份配置均通过 Vite 原生加载验证。冻结安装、`scripts/check-lint-rules.sh`、`pnpm check:ci`、`pnpm test:e2e` 和 `pnpm test:webkit` 通过，PWA 预缓存仍包含入口、SQLite Worker 和 Wasm。Web 工具配置关闭 `skipLibCheck` 后仍有 153 条声明错误，保留原例外。
+- NestJS 核心、Express 平台及测试包升至 12.6.3，CLI 升至 12.0.15，schematics 升至 12.0.17。仅 API 切换到 TypeScript 6.0.3。`@nestjs/config` 12.1.1 搭配 Joi 18.3.2，移除旧的 `validationOptions`。[配置回归测试](../apps/api/src/config/env.schema.spec.ts)通过实际 Nest 适配器验证额外变量、端口转换、默认值和多项错误汇总，测试忽略本机环境文件。
+
+三个升级批次合并验证时，重新执行 `pnpm install --frozen-lockfile`，禁用 Turbo 缓存运行 `pnpm check:ci` 和 `pnpm test:webkit`。格式、Lint、类型检查和构建通过，59 项单元及工程测试、26 项 Chromium 用例和 2 项 WebKit 持久化用例全部通过。
+
+在 WSL Ubuntu 临时目录用 Node 24.21.0 和 pnpm 12.4.2 按锁文件从源码构建 API。运行 `package-api.sh` 后解压归档，比对 4 份提示词的 SHA-256，均与源文件一致。`prepare-api.sh` 完成生产依赖冻结安装，`check-api.mjs` 启动发布入口并验证 `/health` 返回 HTTP 200 和 `ok`。
 
 ## 2026-12-08 复核
 
