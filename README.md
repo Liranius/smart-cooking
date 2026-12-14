@@ -29,7 +29,7 @@ https://www.liranius.com/smart-cooking/
 | 状态    | Zustand + TanStack Query       |
 | 本地 DB | @sqlite.org/sqlite-wasm        |
 | PWA     | vite-plugin-pwa (Workbox)      |
-| 后端    | NestJS 11 + Node 24            |
+| 后端    | NestJS 12 + Node 24            |
 | 鉴权    | JWT (httpOnly cookie) + argon2 |
 | LLM     | DeepSeek / OpenAI / Claude     |
 | 部署    | Nginx + PM2 + GitHub Actions   |
