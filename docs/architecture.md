@@ -24,10 +24,34 @@ Smart Cooking 是单用户烹饪规划 PWA。浏览器保存菜谱、食材、�
 ## 从菜谱到工序
 
 1. [今日烹饪](../apps/web/src/pages/Today.tsx) 通过 `POST /recipes/parse` 生成菜谱。用户调整食材或填写修改意见后，通过 `POST /recipes/refine` 重新生成。[模型网关](../apps/api/src/modules/llm/llm.service.ts) 校验输入，调用 DeepSeek、OpenAI 或 Claude，再校验模型返回的菜谱。
-2. 保存菜谱时，将模型的临时步骤 ID 和所有依赖引用一起映射到持久化 ID。每条依赖包含 `stepId` 和 `tight`，模型输出省略 `tight` 时默认为 `false`。重新生成的菜谱另行保存，不覆盖已保存的菜谱。跨日烹饪记录只读。
-3. [调度器](../packages/scheduler/src/list-scheduler.ts) 用菜谱 ID 和步骤 ID 共同标识节点，避免不同菜谱的同名步骤相互干扰。它检查依赖环和资源需求，按关键路径优先级安排就绪步骤。[资源池](../packages/scheduler/src/resource-pool.ts) 按传入的资源容量和设备互斥关系分配资源。
-4. 前一步完成时，若标记为 `tight` 的后继已满足全部依赖，调度器优先尝试让它立即开始。例如炒好番茄后，应紧接着倒回鸡蛋。若所需资源仍被占用，调度器记录 `tightConstraintRelaxed` 警告，让该步骤进入普通队列等待。具体行为见[紧邻步骤测试](../packages/scheduler/tests/tight-dependency.test.ts)。
-5. 页面在工序和总时长写入当日记录后展示时间轴。开始或完成烹饪时，先保存状态，再切换页面阶段或提示完成。
+2. 保存菜谱时，将模型的临时步骤 ID 和所有依赖引用一起映射到持久化 ID。每条依赖包含 `stepId` 和 `tight`，模型输出省略 `tight` 时默认为 `false`。重新生成的菜谱另行保存，不覆盖已保存的菜谱。
+3. 页面将多道菜的步骤和厨房资源交给本地调度器，待工序和总时长写入当日记录后展示时间轴。开始或完成烹饪时，先保存状态，再切换页面阶段或提示完成。跨日记录按设计应为只读，当前执行情况见[历史记录复核](known-issues.md#跨日记录与计划复制)。
+
+## 调度与资源约束
+
+[调度器](../packages/scheduler/src/list-scheduler.ts) 用关键路径优先的列表调度算法求解资源受限的项目调度问题（RCPSP）。这是一种启发式算法，目标是缩短总耗时，不能保证找到全局最优解。
+
+1. [依赖图](../packages/scheduler/src/graph.ts) 用菜谱 ID 和步骤 ID 共同标识节点。两道菜都可以有步骤 `s1`，各自的依赖只在本菜谱内解析。调度器检查依赖环和单步资源需求，再按逆拓扑序计算每个步骤到终点的最长累计耗时，包含步骤自身。
+2. 所有前置步骤完成后，步骤才会就绪。调度器优先考虑剩余路径较长的步骤，能分配资源的步骤可以并行。时钟推进到下一批步骤结束时，先释放资源，再安排后继。
+3. 标记为 `tight` 的依赖要求尽量紧邻执行。例如炒好番茄后应紧接着倒回鸡蛋。当前一步完成且后继已满足全部依赖时，调度器先尝试让后继立即开始，再处理普通队列。资源被占用时允许等待，详见[紧邻步骤测试](../packages/scheduler/tests/tight-dependency.test.ts)。
+
+### 资源如何占用
+
+- [资源池](../packages/scheduler/src/resource-pool.ts) 按步骤的 `resources` 扣减可用数量，步骤结束后归还。人手也要显式列为 `cook` 资源，单独设置 `needsAttention` 只提示需要照看。参见[人手冲突测试](../packages/scheduler/tests/attention-conflict.test.ts)。
+- 如果资源通过 `deviceId` 关联同一台 `exclusive` 设备，调度器会阻止不同功能并用。同一种功能仍受自身数量限制。参见[互斥设备测试](../packages/scheduler/tests/exclusive-device.test.ts)。
+- 互斥判断依赖调用方传入设备列表。当前 Web 在创建当日资源快照和调用调度器时都传入空的 `devices`，因此页面上配置的互斥关系没有参与排程。见[互斥设备复现](known-issues.md#互斥设备)。
+
+### 警告与错误
+
+[资源校验](../packages/scheduler/src/validators.ts)和调度循环将可继续处理的情况写入 `warnings`。无法排程时抛出 `SchedulerError`。今日烹饪页面提示警告或错误，只有调度成功才保存时间轴。
+
+| 代码                             | 触发条件与处理                                                                 |
+| -------------------------------- | ------------------------------------------------------------------------------ |
+| `snapshotMissingResource`        | 输入资源列表缺少步骤引用的资源。记录警告，该项不限制并行数量。                 |
+| `tightConstraintRelaxed`         | 紧邻步骤就绪但所需资源被占用。记录警告，将其放入普通队列等待。                 |
+| `CYCLE_DETECTED`                 | 依赖图存在环，停止调度。                                                       |
+| `STEP_RESOURCE_EXCEEDS_CAPACITY` | 单步请求量超过已知资源的正容量，停止调度。                                     |
+| `DEADLOCK`                       | 就绪队列仍有步骤，但没有步骤能开始，也没有运行中的步骤可以释放资源，停止调度。 |
 
 ## 本地存储与恢复
 
