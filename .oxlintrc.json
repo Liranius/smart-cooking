@@ -60,7 +60,7 @@
         "tests/**",
         "infra/deploy/**",
         "packages/scheduler/tests/**",
-        "packages/scheduler/*.config.ts"
+        "packages/scheduler/*.config.{ts,mts}"
       ],
       "env": {
         "node": true
