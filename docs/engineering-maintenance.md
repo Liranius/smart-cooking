@@ -76,6 +76,16 @@
 
 组合验证中，`pnpm install --frozen-lockfile`、`pnpm check:ci` 和 `pnpm test:webkit` 均通过，覆盖 57 项单元及工程测试、26 项 Chromium 用例和 2 项 WebKit 持久化用例。
 
+### [#17](https://github.com/Liranius/smart-cooking/pull/17) · OpenAI SDK 与 Playwright
+
+OpenAI SDK 从 7.71.0 升至 7.72.0。[适配器测试](../apps/api/src/modules/llm/providers/openai-compatible.spec.ts)通过模拟 HTTP 响应，验证了 OpenAI 和 DeepSeek 的请求与 JSON 响应、401 不重试和发出请求前取消。未调用外部模型。
+
+Playwright 从 1.65.2 升至 1.66.0 后，配套的 Chromium 160 在[互斥设备排程](../apps/web/e2e/cooking.pw.ts)和 [OPFS 恢复](../apps/web/e2e/storage.pw.ts)用例中超时。保留新版 Playwright、换回旧版 Chromium 后，两项均通过。两个用例现均在首次导航前注册请求拦截，超时设置不变。存储用例仅放行首次访问，刷新时移除跨源隔离响应头，确认写入被阻止，恢复隔离后再验证原数据可读。
+
+修复后，两项用例在 Chromium 160 上各连续通过 3 次。本地 `pnpm check:ci` 和 `pnpm test:webkit` 通过，覆盖 57 项单元及工程测试、26 项 Chromium 用例和 2 项 WebKit 持久化用例。
+
+按[已接受的例外](#已接受的例外)复核 Web 工具配置。关闭 `skipLibCheck` 时，升级前后均有 153 条类型错误，其中 131 条来自 Playwright 声明缺少 DOM 类型。保留现有例外和移除条件。
+
 ## 2026-12-08 复核
 
 在 [PR #4](https://github.com/Liranius/smart-cooking/pull/4) 中将 OpenAI SDK 从 6.49.0 升至 7.71.0。[v7 的最低要求](https://github.com/openai/openai-node/releases/tag/v7.0.0)为 Node 22，项目的 Node 24.21.0 满足要求。OpenAI 和 DeepSeek 适配器共用该 SDK。对两个版本分别核对了请求与 JSON 响应、401 错误和发出请求前取消的行为，未发现需要调整的调用。新增[适配器回归测试](../apps/api/src/modules/llm/providers/openai-compatible.spec.ts)，仅模拟网络响应，未使用真实密钥或调用外部模型。升级 SDK 主版本或更换请求接口时复验。

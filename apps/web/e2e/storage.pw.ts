@@ -24,9 +24,11 @@ const openSnapshot = `new Promise((resolve, reject) => {
   request.onerror = () => reject(request.error);
 })`;
 
+const ingredientsRoute = "**/smart-cooking/ingredients";
+
 async function withoutIsolation(page: Page) {
   // Reproduce a missing proxy VFS without mocking SQLite or the filesystem.
-  await page.route("**/smart-cooking/ingredients", async (route) => {
+  await page.route(ingredientsRoute, async (route) => {
     const response = await route.fetch();
     const headers = response.headers();
     delete headers["cross-origin-embedder-policy"];
@@ -158,12 +160,17 @@ test("无跨源隔离时通过 SAH 池持久化，恢复隔离后仍读取同一
 });
 
 test("原有 OPFS 数据库不可用时阻止写入，恢复后原数据仍在", async ({ page }) => {
-  await addIngredient(page);
   await withoutIsolation(page);
+  // The last route runs first. Keep isolation on the initial visit only.
+  await page.route(ingredientsRoute, (route) => route.continue(), { times: 1 });
+  await addIngredient(page);
+  expect(await page.evaluate<boolean>("crossOriginIsolated")).toBe(true);
   await page.reload();
+  expect(await page.evaluate<boolean>("crossOriginIsolated")).toBe(false);
   await expect(page.getByRole("alert")).toContainText("无法打开本地数据库");
   await expect(page.getByRole("button", { name: "添加食材" })).toHaveCount(0);
   await page.unrouteAll();
   await page.getByRole("button", { name: "重新加载" }).click();
   await expect(page.getByText("本地存储检查", { exact: true })).toBeVisible();
+  expect(await page.evaluate<boolean>("crossOriginIsolated")).toBe(true);
 });
