@@ -22,6 +22,16 @@
 | 其他按需能力            | 浏览器导入边界由 Oxlint 阻断。Stylelint 17.15.0 搭配 standard 40.0.0 检查 Web CSS，仅对 Tailwind 的 `@tailwind` 和 `@apply` 放宽相应 at-rule 校验。dependency-cruiser、Knip、体积和性能预算、axe、Sentry 及其 MCP 均未接入项目门禁。UI 回归由现有浏览器用例覆盖。                                                                                                                            | 出现跨包依赖违规、无用代码积累、有明确性能或可访问性目标、需要定位线上故障时，分别评估。              |
 | 必选的项目知识          | 本地 Basic Memory 0.24.1、项目维护技能和来源复核已接入。根目录显式声明 js-yaml、Vitest 和 Node 类型，调度包单独声明测试使用的 Node 类型。部署和应用构建不依赖知识运行时。                                                                                                                                                                                                                    | 见[项目知识](project-knowledge.md)。升级运行时、换工作树或调整 MCP / hooks 后复验。                   |
 
+## 仓库检查
+
+`main` 和 `develop` 通过 PR 更新。合并前需与目标分支同步、解决审查讨论并通过 `quality-gate`，仅允许 rebase 合并。单人维护期间独立审批人数为 0。
+
+以下时间按北京时间列出，实际启动时间以 GitHub Actions 记录为准。
+
+- [Dependabot](../.github/dependabot.yml) 每周检查 npm 和 GitHub Actions 更新。Oxlint 与 oxlint-tsgolint 的补丁和次版本更新优先归入同一个 PR。主版本升级见[配套升级](#dependabot-配套升级)。
+- 周一 09:17 运行[依赖审计](../.github/workflows/dependency-audit.yml)，保留报告 30 天。周三 10:37 [检查定时审计](../.github/workflows/check-audit-schedule.yml)是否已运行，缺少当周记录时检查失败。
+- 周三 09:43 以及 PR 和目标分支推送时，[CodeQL](../.github/workflows/codeql.yml) 扫描 JavaScript/TypeScript、GitHub Actions 和 Python 发布接收程序。
+
 ## 验收清单
 
 以下记录对应 2026-12-08 的验收。维护人为 Liranius。复验由上表的条件触发，PR 的实际结果以对应提交的 GitHub 检查为准。合入 `main` 后会自动发布。

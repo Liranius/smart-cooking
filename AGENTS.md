@@ -1,6 +1,6 @@
 # Smart Cooking
 
-在仓库根目录使用 pnpm。开发、质量检查及 Git hooks 的安装命令见 [README](README.md#工程检查)，应用结构、存储和调度约束见[项目架构](docs/architecture.md)。
+在仓库根目录使用 pnpm。开发、质量检查及 Git hooks 的安装命令见 [本地开发与工程检查](docs/development.md#工程检查)，应用结构、存储和调度约束见[项目架构](docs/architecture.md)。
 
 - `apps/web` 通过 SQLite Wasm 持久化业务数据。`apps/api` 负责鉴权和 LLM 网关。服务端代填的 DeepSeek 密钥及鉴权配置仅提供给 API 进程。
 - 只通过 Comlink 调用 SQLite Worker。打开已有数据库失败时保留原数据并提示重试。调度逻辑留在 `packages/scheduler`，不依赖页面、网络或数据库。
