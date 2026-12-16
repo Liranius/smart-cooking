@@ -68,15 +68,16 @@ pnpm dev
 | `pnpm check`                                  | 依次检查格式、Lint、类型，执行单测并构建。源码只读，缓存和产物写入各包的 `dist/`、`.turbo/` 等目录。                                                                                                                                 |
 | `pnpm format:check` / `pnpm format`           | Oxfmt 检查 / 改写源码、配置和 Markdown 文档。LLM 提示词按原文加载，锁文件和生成物由对应工具维护。                                                                                                                                    |
 | `pnpm lint` / `pnpm lint:fix`                 | 根级 Oxlint 先构建共享包声明，再运行类型感知规则和 React Hooks 检查。Stylelint 对 Web 源 CSS 执行标准规则。`lint:fix` 应用可自动修复的改动，`pnpm lint:style` 可单独检查 CSS。                                                       |
-| `pnpm typecheck` / `pnpm test`                | 检查应用、共享包、工具配置及测试类型。Vitest 运行 API、调度、Web 客户端和知识工具用例。                                                                                                                                              |
+| `pnpm typecheck` / `pnpm test`                | 检查应用、共享包及其配置和测试类型。Vitest 运行 API、调度和 Web 客户端用例。                                                                                                                                                         |
 | `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。                                                                                                               |
 | `pnpm test:e2e`                               | 构建 Web 和 API，预览端口默认 4173，可用 `SMART_COOKING_E2E_PORT` 改写。测试 API 使用 43198。Chromium 覆盖登录、SQLite 持久化与恢复、菜谱保存与复用、多菜调度、跨日复制、断网、窄屏重试及 PWA 图标。使用独立测试账号和模拟模型响应。 |
 | `pnpm test:webkit`                            | 使用临时持久化配置验证刷新、重启浏览器、并发打开及损坏快照保护。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install webkit`。                                                                                   |
-| `pnpm check:ci`                               | 完整运行 `check` 并对本次构建执行浏览器冒烟。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                                                                    |
+| `pnpm check:knowledge`                        | 单独检查知识工具测试的类型并运行 `pnpm test:knowledge`。使用临时 Git 仓库，无需安装 Basic Memory。                                                                                                                                   |
+| `pnpm check:ci`                               | 依次运行 `pnpm check`、`pnpm check:knowledge`，再用本次构建执行 Chromium 测试。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                                  |
 
 `pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及全量依赖审计。
 
-更多维护说明见[工程维护记录](engineering-maintenance.md)和[项目知识](project-knowledge.md)。应用构建与 CI 无需安装 Basic Memory。
+工程例外及升级复验见[工程维护记录](engineering-maintenance.md)。开发和 CI 均无需启用 AI 工具。如需在当前工作树启用 Codex 与 Basic Memory，请按[项目知识](project-knowledge.md)运行 `pnpm knowledge:setup` 并审阅钩子。
 
 ## 应用排查
 

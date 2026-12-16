@@ -27,7 +27,7 @@ type Note = {
   missingSources: string[];
 };
 type Options = { since?: string; all?: boolean; scope?: string; limit?: number; offset?: number };
-const script = fileURLToPath(new URL("../scripts/knowledge-review.mjs", import.meta.url));
+const script = fileURLToPath(new URL("../../../scripts/knowledge-review.mjs", import.meta.url));
 function invoke(root: string, command: string, terms: string[], options: Options) {
   const args = Object.entries(options).flatMap(([key, value]) =>
     value === true ? [`--${key}`] : [`--${key}`, String(value)],
