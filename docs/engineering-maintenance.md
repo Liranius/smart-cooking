@@ -21,7 +21,7 @@
 - **运行时和构建**。Node 24.21.0、pnpm 12.4.2，工作区采用 hoisted 布局、严格 peer 检查和按包许可的原生安装脚本。Turbo 按依赖顺序构建和缓存共享包。升级时同步核对 `.node-version`、根 `package.json` 和服务器初始化脚本。运行冻结安装及 `bash scripts/check-node-range.sh <不兼容版本的 Node 可执行文件所在目录>`，验证安装、run 和 exec 拒绝越界版本。
 - **类型与框架**。Web 和共享包使用 TypeScript 5.9，NestJS 12 的 API 使用 TypeScript 6。独立运行 tsc。升级 React 19 时一起核对 React DOM、类型和图标库，检查 React Router 7 导航返回值。升级 Vite 8 时核对 React 插件、ESM 配置、Worker、Wasm 和 PWA。Zod 4 的声明依赖 `URL`，升级后复查共享包的 DOM 声明需求。升级 NestJS 或 Joi 18 时用[配置测试](../apps/api/src/config/env.schema.spec.ts)验证额外变量、端口转换、默认值和错误汇总。
 - **格式、Lint 与提交**。Oxfmt 负责排版。Oxlint 在共享声明构建后做类型感知检查，Stylelint 检查 Web CSS，仅为 Tailwind 的 `@tailwind` 和 `@apply` 放宽指令校验。移除相应指令后恢复标准规则。Lefthook 对暂存文件依次运行文件级 Oxlint、Stylelint、Oxfmt 并重新暂存。commitlint 使用 Conventional Commits，关闭默认消息豁免。修改后运行 `bash scripts/check-lint-rules.sh` 和 `bash scripts/check-git-hooks.sh`，覆盖悬空 Promise、React Hooks、浏览器边界、部分暂存、重命名、删除和非法提交。
-- **测试**。`pnpm check` 覆盖应用与共享包的类型、Vitest 测试和构建，也检查仓库格式与 Lint。`pnpm check:ci` 追加[可选知识工具](project-knowledge.md)的独立类型检查和测试，以及 Chromium 端到端测试。请求拦截应在首次导航前注册。涉及持久化、Service Worker 或跨源隔离时再跑 `pnpm test:webkit`。
+- **测试**。`pnpm check` 覆盖应用与共享包的类型、Vitest 测试和构建，也检查仓库格式与 Lint。`pnpm check:ci` 追加[可选知识工具](project-knowledge.md)的独立类型检查和测试，以及普通版和演示版各自的 Chromium 端到端测试。请求拦截应在首次导航前注册。涉及持久化、Service Worker 或跨源隔离时再跑 `pnpm test:webkit`。
 - **发布**。CI 在 Linux 隔离目录解包 API，安装生产依赖，经发布入口请求 `/health`。变更部署流程后运行 `bash scripts/check-nginx-apply.sh` 和 `bash scripts/check-release-activation.sh`，核对[发布与回退](deployment.md)。更新 Actions 时核实上游版本与完整提交 SHA。变更门禁时用独立 PR 复验失败、跳过、取消、落后于基线和修复后的合并状态，核对必需检查来源及绕过权限。
 
 ## 已接受的例外
@@ -34,6 +34,7 @@
 | Oxfmt 排除 `tools/knowledge/skills/bm-*/**`                                   | 保留上游五个官方技能、图标和许可的原始内容。项目自有技能、知识脚本、测试、笔记和 schema 继续检查。                                                                            | 更新时对照[来源和许可](../THIRD_PARTY_NOTICES.md)逐文件校验。停止分发原文或上游内容可无差异格式化时移除，再运行 `pnpm format:check`。                                                            |
 | Git 忽略本地知识工具副本                                                      | 仅限根 `.codex/` 的 basic-memory.json、config.toml、hooks.json 和 `.agents/skills/` 下安装器列出的六个技能目录。个人改动不会随 PR 发布，共享改动应提交到 `tools/knowledge/`。 | 用 `pnpm check:knowledge` 复验安装、冲突保护及 Git 状态。若停用工作树安装，先迁出本地自定义内容，再移除对应忽略规则。                                                                            |
 | Git 忽略本机交接记录                                                          | 仅忽略 `docs/knowledge/codex/smart-cooking/Codex checkpoint - *.md`，其中含本机路径与会话标识。决策和模板仍受版本管理。                                                       | 用 `git check-ignore -v` 对照示例交接文件与 `docs/knowledge/codex/decisions/browser-storage.md`，再运行 `pnpm format:check`。交接迁出工作树或不再含本机信息时复查并移除。                        |
+| Docker 构建上下文                                                             | [自部署镜像清单](../infra/self-host/Dockerfile.dockerignore)仅纳入应用、共享包、构建脚本和 Nginx 配置。排除私有环境文件、工作树工具、依赖和构建产物，新增构建输入需同步纳入。 | 用 `bash scripts/check-self-host.sh` 从源码验证构建及登录。改用独立发布包作为上下文且确认不会发送本地配置后，可移除这份清单。                                                                    |
 
 ### Dependabot 配套升级
 

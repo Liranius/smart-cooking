@@ -12,6 +12,7 @@
 <p align="center">
   <a href="#快速开始">快速开始</a> ·
   <a href="#在手机上做一顿饭">手机预览</a> ·
+  <a href="docs/self-hosting.md">Docker 自部署</a> ·
   <a href="docs/architecture.md">项目架构</a> ·
   <a href="https://github.com/Liranius/smart-cooking/issues">反馈问题</a>
 </p>
@@ -37,7 +38,9 @@ _截图来自本地运行的 Smart Cooking，使用固定的示例菜谱。应�
 
 ## 快速开始
 
-每个实例使用一个预设账号。[维护者的在线实例](https://www.liranius.com/smart-cooking/)需要登录，不开放注册。想自己体验，可以在本机运行。
+### 先试一顿饭
+
+本地演示使用截图中的三道菜和默认厨房。**无需账号、API 服务或模型密钥。**
 
 准备 Node.js 24.21+（24.x）和 pnpm 12.4.2，然后执行以下命令。
 
@@ -45,10 +48,21 @@ _截图来自本地运行的 Smart Cooking，使用固定的示例菜谱。应�
 git clone https://github.com/Liranius/smart-cooking.git
 cd smart-cooking
 pnpm install --frozen-lockfile
+pnpm demo
+```
+
+打开 [本地演示](http://127.0.0.1:4180/demo/)，点击「查看 3 道菜谱」→「生成烹饪工序」→「开始烹饪」。也可以取消一道菜，或在「资源」里改成一个灶头再排程。演示只使用内存，刷新或点击「重新体验」会重置数据。按 Ctrl+C 停止服务。
+
+### 使用自己的账号和菜谱
+
+- **Docker 自部署**。按[自部署指南](docs/self-hosting.md)构建并启动 Web 和 API，可使用自己的域名，无需维护者的发布环境。
+- **本地开发**。安装上面的依赖后，在仓库根目录准备 API 配置。已有配置时请保留。
+
+```sh
 cp apps/api/.env.example apps/api/.env
 ```
 
-按[本地账号配置](docs/development.md#配置本地账号)填写用户名、密码哈希、JWT 密钥和模型配置。运行 `pnpm dev`，打开 [本地应用](http://localhost:5173/smart-cooking/)，用刚设置的账号登录。
+按[本地账号配置](docs/development.md#配置本地账号)填写用户名、密码哈希、JWT 密钥和模型配置。运行 `pnpm dev`，打开 [本地应用](http://localhost:5173/smart-cooking/)，用刚设置的账号登录。每个实例使用一个预设账号。[维护者的在线实例](https://www.liranius.com/smart-cooking/)仅供个人使用，不开放注册。
 
 ## 数据和使用限制
 

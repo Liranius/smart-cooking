@@ -7,6 +7,9 @@ test("生产服务工作线程预缓存页面入口和 SQLite 运行资源", asy
     const entries = await Promise.all((await caches.keys()).map(async key => (await caches.open(key)).keys()));
     return entries.flat().map(request => new URL(request.url).pathname);
   })()`);
+  expect(paths.some((path) => path.startsWith("/demo/") || path.includes("/assets/seed-"))).toBe(
+    false,
+  );
   expect(paths).toEqual(
     expect.arrayContaining([
       "/smart-cooking/index.html",

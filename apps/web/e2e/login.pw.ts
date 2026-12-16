@@ -27,6 +27,12 @@ test("未登录时从应用首页进入登录表单", async ({ page }) => {
   await expect(page.getByRole("button", { name: "登录" })).toBeEnabled();
 });
 
+test("普通构建中的演示参数不改变登录要求", async ({ page }) => {
+  await page.goto("./today?demo=1&mode=demo");
+  await expect(page.getByLabel("用户名")).toBeVisible();
+  await expect(page.getByText("演示模式")).toHaveCount(0);
+});
+
 test("直接打开或刷新登录页时恢复会话状态", async ({ page }) => {
   await page.goto("./login");
   const username = page.getByLabel("用户名");

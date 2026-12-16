@@ -1,3 +1,5 @@
+import { demoMode } from "@/demo-mode";
+import { DemoMenu } from "@/demo/Menu";
 import { useState, useEffect } from "react";
 import { useTodayStore } from "@/stores/today";
 import { ChefHat, Plus, Trash2, Play, CheckCircle, ArrowRight, Clock, Loader2 } from "lucide-react";
@@ -75,7 +77,7 @@ export function TodayPage() {
     isError: deviceError,
     isFetching: refreshingDevices,
   } = useDevices();
-  const { data: savedRecipes = [] } = useRecipes();
+  const { data: savedRecipes = [], isPending: loadingRecipes } = useRecipes();
   const { data: ingredients = [] } = useIngredients();
   const { data: llmSettings } = useLlmSettings();
   const { data: todaySession, isPending: loadingSession } = useTodaySession(todayDate);
@@ -229,7 +231,7 @@ export function TodayPage() {
     setGenerating(false);
     if (results.length > 0) {
       useTodayStore.setState({ phase: "recipes" });
-      toast(`成功生成 ${results.length} 道菜谱`);
+      if (!demoMode) toast(`成功生成 ${results.length} 道菜谱`);
     }
   };
 
@@ -334,6 +336,7 @@ export function TodayPage() {
     const prevRecipes = useTodayStore.getState().generatedRecipes;
     const prevPrefs = useTodayStore.getState().preferencesMap;
     useTodayStore.setState({ generatedRecipes: prevRecipes.filter((_, i) => i !== idx) });
+    if (demoMode && prevRecipes.length === 1) useTodayStore.getState().startDraft();
     // Shift preferences keys for items after the removed index
     const result: Record<number, string> = {};
     for (const [k, v] of Object.entries(prevPrefs)) {
@@ -482,7 +485,7 @@ export function TodayPage() {
   // Sort timeline by startSec for execution
   const sortedTimeline = [...timeline].sort((a, b) => a.startSec - b.startSec);
   if (resourceError || deviceError) return <p role="alert">厨房资源或设备读取失败，请刷新重试。</p>;
-  if (resLoading || devicesLoading || loadingSession)
+  if (resLoading || devicesLoading || loadingSession || (demoMode && loadingRecipes))
     return <div className="text-muted-foreground">加载中...</div>;
 
   return (
@@ -499,7 +502,10 @@ export function TodayPage() {
       </div>
 
       {/* ── Phase 1: Input ── */}
-      {(phase === "input" || phase === "recipes") && (
+      {demoMode && phase === "input" && (
+        <DemoMenu recipes={savedRecipes} busy={planningBusy} onContinue={handleGenerateRecipes} />
+      )}
+      {!demoMode && (phase === "input" || phase === "recipes") && (
         <Card>
           <CardHeader className="pb-3">
             <CardTitle className="text-base flex items-center gap-2">
@@ -592,8 +598,26 @@ export function TodayPage() {
       {phase !== "input" && generatedRecipes.length > 0 && (
         <div className="space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold">已生成菜谱</h2>
-            {phase === "recipes" && (
+            <h2 className="text-lg font-semibold">{demoMode ? "本餐菜谱" : "已生成菜谱"}</h2>
+            {demoMode && phase === "recipes" && (
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={planningBusy}
+                onClick={() =>
+                  useTodayStore.setState({
+                    phase: "input",
+                    generatedRecipes: [],
+                    selectedRecipeIds: generatedRecipes.flatMap((r) =>
+                      r.sourceRecipeId ? [r.sourceRecipeId] : [],
+                    ),
+                  })
+                }
+              >
+                重新选菜
+              </Button>
+            )}
+            {!demoMode && phase === "recipes" && (
               <Button
                 onClick={handleGenerateSchedule}
                 disabled={planningBusy || refreshingResources || refreshingDevices}
@@ -604,6 +628,15 @@ export function TodayPage() {
             )}
           </div>
 
+          {demoMode && phase === "recipes" && (
+            <Button
+              className="w-full"
+              onClick={handleGenerateSchedule}
+              disabled={planningBusy || refreshingResources || refreshingDevices}
+            >
+              生成烹饪工序 <ArrowRight className="ml-2 h-4 w-4" />
+            </Button>
+          )}
           {generatedRecipes.map((recipe, i) =>
             phase !== "recipes" ? (
               <RecipeSummary key={recipe.snapshotId} recipe={recipe}>
