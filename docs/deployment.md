@@ -2,6 +2,8 @@
 
 本文记录维护者如何发布 [Liranius/smart-cooking](https://github.com/Liranius/smart-cooking) 的线上实例。部署自己的实例请看[Docker Compose 自部署](self-hosting.md)，本机开发请看[本地开发](development.md)。
 
+GitHub 公开版本按[版本发布指南](releases.md)单独管理。创建版本草稿或发布标签不会触发这里的生产部署。
+
 ## 生产实例的固定配置
 
 Fork 后直接运行发布脚本仍会引用原仓库和站点。以下配置需要一起调整，当前流程仅用于维护者的生产实例。

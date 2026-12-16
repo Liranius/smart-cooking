@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: 查看已知限制
+    url: https://github.com/Liranius/smart-cooking/blob/main/docs/known-issues.md
+    about: 先了解调度、烹饪进度和离线使用的边界。
+  - name: Docker 自部署指南
+    url: https://github.com/Liranius/smart-cooking/blob/main/docs/self-hosting.md
+    about: 查看首次启动、域名配置、升级和排查步骤。

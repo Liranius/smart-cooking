@@ -1,0 +1,26 @@
+name: 功能建议
+description: 描述一个想改善的烹饪、开发或部署场景。
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: 请使用虚构示例或脱敏截图，不要提供个人数据、凭据或数据库备份。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景和困难
+      description: 想完成什么任务，现在哪一步不方便？
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 希望得到的结果
+      description: 用一个例子说明如何判断需求得到满足。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 替代做法和取舍
+      description: 目前怎么解决？是否需要兼容旧菜谱、已有记录或不同设备？
