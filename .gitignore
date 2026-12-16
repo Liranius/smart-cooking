@@ -18,5 +18,15 @@ test-results/
 /.playwright-mcp/
 /.superpowers/
 /.worktrees/
+# Local copies installed by pnpm knowledge:init. Keep the sources in tools/knowledge/.
+/.codex/basic-memory.json
+/.codex/config.toml
+/.codex/hooks.json
+/.agents/skills/bm-checkpoint/
+/.agents/skills/bm-decide/
+/.agents/skills/bm-orient/
+/.agents/skills/bm-remember/
+/.agents/skills/bm-writing/
+/.agents/skills/project-knowledge/
 # Local handoffs include machine paths and session identifiers. See docs/engineering-maintenance.md.
 /docs/knowledge/codex/smart-cooking/Codex checkpoint - *.md

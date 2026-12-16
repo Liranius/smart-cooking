@@ -57,7 +57,7 @@
         "apps/web/*.config.*",
         "apps/web/e2e/**",
         "scripts/**",
-        "tests/**",
+        "tools/knowledge/**",
         "infra/deploy/**",
         "packages/scheduler/tests/**",
         "packages/scheduler/*.config.{ts,mts}"

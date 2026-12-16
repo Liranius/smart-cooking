@@ -2,7 +2,16 @@
 
 本文记录维护者如何发布 [Liranius/smart-cooking](https://github.com/Liranius/smart-cooking) 的线上实例。只想在本机运行应用，请看[本地开发](development.md)。
 
-[发布接收程序](../infra/deploy/receive.py)会向原仓库核对提交和产物，[激活脚本](../infra/deploy/remote-apply.sh)会检查 `www.liranius.com`。Fork 后直接运行这套流程仍会指向原仓库和站点。独立部署需要先调整仓库、域名、目录和 [Nginx 配置](../infra/nginx/smart-cooking.conf)。
+## 生产实例的固定配置
+
+Fork 后直接运行发布脚本仍会引用原仓库和站点。以下配置需要一起调整，当前流程仅用于维护者的生产实例。
+
+| 范围           | 当前绑定                                                                                                                                                                                                                                                                            | 独立部署时需要同步的配置                                                                                   |
+| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| 发布来源       | [Deploy](../.github/workflows/deploy.yml) 选择当前仓库 `main` 的成功 CI 产物。[接收程序](../infra/deploy/receive.py) 固定核对 `Liranius/smart-cooking`。                                                                                                                            | 在服务端明确指定可信仓库和分支，保留对提交、CI 和产物的核对。                                              |
+| 站点与健康检查 | `https://www.liranius.com/smart-cooking/` 用于 production 环境、[发布](../infra/deploy/deploy.sh)、[激活](../infra/deploy/remote-apply.sh)和接收程序。激活时还将域名解析到本机，API 监听 `127.0.0.1:3001`。                                                                         | 同步 HTTPS 域名、证书、站点前缀、API 端口、本机和公网探测地址。验证登录页与健康接口。                      |
+| 路由与缓存     | [Vite 与 PWA](../apps/web/vite.config.ts)、[前端路由](../apps/web/src/App.tsx)、[API 客户端](../apps/web/src/api/client.ts)和 [Nginx](../infra/nginx/smart-cooking.conf) 共用 `/smart-cooking/` 前缀。                                                                              | 一并验证静态资源、页面刷新、API 代理、清单和 Service Worker 作用域。                                       |
+| 主机与服务     | [初始化脚本](../infra/deploy/server-bootstrap.sh)和 [systemd 单元](../infra/deploy/smart-cooking-api.service)使用 `smart-cooking` 账号、`/opt/smart-cooking`、`/var/www/html/smart-cooking`、`/etc/smart-cooking/production.env` 和 `/etc/nginx/snippets/apps/smart-cooking.conf`。 | 统一服务名、账号权限、目录和配置文件位置。保留同一文件系统内的目录交换，分别验证首次安装、升级和失败回退。 |
 
 ## 服务器准备与发布
 

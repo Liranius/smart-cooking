@@ -46,8 +46,13 @@ function context(cwd) {
   if (canonical(root) !== canonical(sourceRoot)) {
     throw new Error("Run the knowledge launcher from its own Git worktree.");
   }
-  const project = JSON.parse(readFileSync(join(root, ".codex/basic-memory.json"), "utf8"))
-    .basicMemory.primaryProject;
+  const projectFile = join(root, ".codex/basic-memory.json");
+  if (!existsSync(projectFile)) {
+    throw new Error(
+      "This worktree has no local knowledge configuration. Run pnpm knowledge:setup first.",
+    );
+  }
+  const project = JSON.parse(readFileSync(projectFile, "utf8")).basicMemory.primaryProject;
   if (typeof project !== "string" || !/^[a-z0-9][a-z0-9_-]*$/.test(project)) {
     throw new Error("Invalid primaryProject in .codex/basic-memory.json.");
   }
@@ -160,7 +165,9 @@ function findUv(ctx) {
     const result = spawnSync(command, ["--version"], { encoding: "utf8", windowsHide: true });
     if (result.status === 0) return command;
   }
-  throw new Error("Install uv first (see README: 项目知识), then run pnpm knowledge:setup.");
+  throw new Error(
+    "Install uv first (see docs/project-knowledge.md), then run pnpm knowledge:setup.",
+  );
 }
 
 async function relay(ctx, args, input) {

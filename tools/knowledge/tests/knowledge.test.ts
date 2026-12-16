@@ -5,10 +5,12 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
   writeFileSync,
+  unlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve, sep } from "node:path";
@@ -16,7 +18,7 @@ import { fileURLToPath } from "node:url";
 
 import { afterEach, describe, expect, it } from "vitest";
 
-const source = fileURLToPath(new URL("../scripts/knowledge.mjs", import.meta.url));
+const source = fileURLToPath(new URL("../../../scripts/knowledge.mjs", import.meta.url));
 const owned: string[] = [];
 
 function git(cwd: string, args: string[]) {
@@ -35,19 +37,21 @@ function git(cwd: string, args: string[]) {
   );
 }
 
-function fixture() {
+function fixture(withBinding = true) {
   const directory = realpathSync(mkdtempSync(join(tmpdir(), "cooking-memory-")));
   owned.push(directory);
   const root = join(directory, "project with spaces");
   mkdirSync(join(root, "scripts"), { recursive: true });
-  mkdirSync(join(root, ".codex"));
   mkdirSync(join(root, "src/nested"), { recursive: true });
   mkdirSync(join(directory, "empty-hooks"));
   cpSync(source, join(root, "scripts/knowledge.mjs"));
-  writeFileSync(
-    join(root, ".codex/basic-memory.json"),
-    JSON.stringify({ basicMemory: { primaryProject: "smart-cooking" } }),
-  );
+  if (withBinding) {
+    mkdirSync(join(root, ".codex"));
+    writeFileSync(
+      join(root, ".codex/basic-memory.json"),
+      JSON.stringify({ basicMemory: { primaryProject: "smart-cooking" } }),
+    );
+  }
   git(root, ["init", "--initial-branch=main"]);
   git(root, ["config", "core.hooksPath", join(directory, "empty-hooks")]);
   const cache = join(directory, "cache");
@@ -86,6 +90,74 @@ afterEach(() => {
     }
     rmSync(absolute, { recursive: true, force: true });
   }
+});
+
+describe("optional worktree setup", () => {
+  function checkout() {
+    const ctx = fixture(false);
+    const tools = join(ctx.root, "tools/knowledge");
+    for (const path of ["init.mjs", "codex", "skills"]) {
+      cpSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), join(tools, path), {
+        recursive: true,
+      });
+    }
+    cpSync(
+      fileURLToPath(new URL("../../../.gitignore", import.meta.url)),
+      join(ctx.root, ".gitignore"),
+    );
+    git(ctx.root, ["add", "."]);
+    const init = () =>
+      spawnSync(process.execPath, [join(tools, "init.mjs")], {
+        cwd: join(ctx.root, "src/nested"),
+        encoding: "utf8",
+      });
+    return { ...ctx, tools, init };
+  }
+
+  it("installs only the tracked templates, leaves Git clean and can repair a missing file", () => {
+    const { root, cache, tools, init } = checkout();
+    expect(run(root, cache).stderr).toContain("pnpm knowledge:setup");
+    expect(init().status).toBe(0);
+    expect(init().stdout).toContain("Installed 0 files");
+    unlinkSync(join(root, ".codex/hooks.json"));
+    expect(init().stdout).toContain("Installed 1 files");
+    for (const [sourceDir, localDir] of [
+      ["codex", ".codex"],
+      ["skills", ".agents/skills"],
+    ]) {
+      const directory = join(tools, sourceDir);
+      for (const path of readdirSync(directory, { recursive: true, withFileTypes: true })) {
+        if (!path.isFile()) continue;
+        const original = join(path.parentPath, path.name);
+        const local = join(root, localDir, original.slice(directory.length));
+        expect(readFileSync(local).equals(readFileSync(original))).toBe(true);
+      }
+    }
+    expect(git(root, ["ls-files", "--others", "--exclude-standard"])).toBe("");
+    expect(binding(root, cache).notes).toBe(join(root, "docs/knowledge"));
+  });
+
+  it("reports conflicting local files before installing any other files", () => {
+    const { root, init } = checkout();
+    mkdirSync(join(root, ".codex"));
+    const config = join(root, ".codex/config.toml");
+    writeFileSync(config, "# local changes");
+    const result = init();
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(".codex/config.toml");
+    expect(readFileSync(config, "utf8")).toBe("# local changes");
+    expect(readdirSync(join(root, ".codex"))).toEqual(["config.toml"]);
+  });
+
+  it("does not install skills through a directory link", () => {
+    const { directory, root, init } = checkout();
+    const outside = join(directory, "outside");
+    mkdirSync(outside);
+    symlinkSync(outside, join(root, ".agents"), process.platform === "win32" ? "junction" : "dir");
+    expect(init().stderr).toContain("Refusing to follow a link");
+    expect(readdirSync(outside)).toEqual([]);
+    expect(readdirSync(root)).not.toContain(".codex");
+  });
 });
 
 describe("repo knowledge binding", () => {
