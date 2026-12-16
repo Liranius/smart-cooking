@@ -2,6 +2,21 @@
 
 Smart Cooking 是单用户烹饪规划 PWA。浏览器保存菜谱、食材、厨房资源和烹饪记录，并在本地计算工序。生成或调整菜谱时，Web 将本次请求所需的数据发送给 API，由 API 鉴权并调用模型。服务端不持久化业务数据。
 
+## 技术栈
+
+| 层      | 选型                                   |
+| ------- | -------------------------------------- |
+| 前端    | React 19 + Vite 8 + TypeScript         |
+| 样式    | Tailwind CSS + shadcn/ui               |
+| 路由    | React Router v7                        |
+| 状态    | Zustand + TanStack Query               |
+| 本地 DB | @sqlite.org/sqlite-wasm                |
+| PWA     | vite-plugin-pwa (Workbox)              |
+| 后端    | NestJS 12 + Node 24                    |
+| 鉴权    | JWT (httpOnly cookie) + argon2         |
+| LLM     | DeepSeek / OpenAI / Claude             |
+| 部署    | Nginx + systemd + PM2 + GitHub Actions |
+
 ## 应用与共享包
 
 | 目录                                                    | 职责                                                                                                   |
