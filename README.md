@@ -14,8 +14,8 @@
   <a href="#在手机上做一顿饭">手机预览</a> ·
   <a href="docs/self-hosting.md">Docker 自部署</a> ·
   <a href="docs/architecture.md">项目架构</a> ·
-  <a href="CONTRIBUTING.md">参与贡献</a> ·
-  <a href="https://github.com/Liranius/smart-cooking/issues/new/choose">反馈问题</a>
+  <a href="CONTRIBUTING.md">开发指南</a> ·
+  <a href="https://github.com/Liranius/smart-cooking/issues/new/choose">问题反馈</a>
 </p>
 
 ![桌面端的烹饪甘特图和步骤清单，玉米胡萝卜汤、蒜香拍黄瓜和番茄炒蛋共用一条 30 分钟的时间轴](docs/images/cooking-timeline.png)
@@ -71,10 +71,12 @@ cp apps/api/.env.example apps/api/.env
 - **断网后别关闭页面。** 已登录的页面仍可用已存菜谱排程、保存计划和烹饪状态。刷新或重新打开应用需要联网，单步勾选也会丢失。用 AI 生成或重新生成菜谱时，应用会通过 API 将本次请求所需的数据发送给模型服务。
 - **排程是估算。** 调度器尽量减少等待，无法保证最短用时。微烤一体机等设备的互斥功能需要关联到同一台设备。更多排程示例见[已知限制](docs/known-issues.md)。
 
-## 开发与反馈
+## 项目维护与反馈
+
+Smart Cooking 由作者个人维护，主要根据日常做饭的需要更新。**目前暂不接收外部 Pull Request（PR）。** 欢迎通过 [Issue](https://github.com/Liranius/smart-cooking/issues/new/choose) 报告问题、提出建议或询问使用和部署方法。
 
 Smart Cooking 是一款中文 PWA。React 前端用 SQLite Wasm 保存数据，浏览器在本地完成[多菜调度](docs/architecture.md#调度与资源约束)。NestJS API 负责登录和调用 DeepSeek、OpenAI 或 Claude。
 
-[贡献指南](CONTRIBUTING.md) · [提交 Issue](https://github.com/Liranius/smart-cooking/issues/new/choose) · [版本记录](CHANGELOG.md) · [本地开发与工程检查](docs/development.md) · [维护者部署流程](docs/deployment.md)
+[开发与反馈指南](CONTRIBUTING.md) · [版本记录](CHANGELOG.md) · [本地开发与工程检查](docs/development.md) · [维护者部署流程](docs/deployment.md)
 
 项目采用 [MIT 许可](LICENSE)。随仓库提供的部分开发工具和模板另有许可，见[第三方声明](THIRD_PARTY_NOTICES.md)。

@@ -4,7 +4,10 @@ labels: ["question"]
 body:
   - type: markdown
     attributes:
-      value: 请勿粘贴环境文件、密钥、密码哈希、Cookie、完整日志、数据库或服务器连接信息。只提供脱敏后的必要片段。
+      value: |
+        欢迎在这里提问。发现文档有误时，可以直接指出对应章节并说明建议的改法。**本项目目前暂不接收外部 PR。**
+
+        请勿粘贴环境文件、密钥、密码哈希、Cookie、完整日志、数据库或服务器连接信息。只提供脱敏后的必要片段。
   - type: dropdown
     id: area
     attributes:

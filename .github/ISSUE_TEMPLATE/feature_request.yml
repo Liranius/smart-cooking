@@ -1,10 +1,13 @@
 name: 功能建议
-description: 描述一个想改善的烹饪、开发或部署场景。
+description: 分享烹饪、开发或部署中的改进建议，供作者参考。
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
-      value: 请使用虚构示例或脱敏截图，不要提供个人数据、凭据或数据库备份。
+      value: |
+        欢迎分享你的使用场景。作者会根据个人需求和可用时间评估建议，不承诺实现或排期。**本项目目前暂不接收外部 PR。**
+
+        请使用虚构示例或脱敏截图，不要提供个人数据、凭据或数据库备份。
   - type: textarea
     id: scenario
     attributes:
@@ -16,7 +19,7 @@ body:
     id: outcome
     attributes:
       label: 希望得到的结果
-      description: 用一个例子说明如何判断需求得到满足。
+      description: 举个例子，改进后你希望能怎样完成这件事？
     validations:
       required: true
   - type: textarea
