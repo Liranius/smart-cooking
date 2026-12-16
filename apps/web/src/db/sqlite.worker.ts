@@ -1,3 +1,4 @@
+import { demoMode } from "@/demo-mode";
 import { RecipeSnapshot } from "@smart-cooking/recipe-schema";
 import { checkSnapshotSteps } from "./session-snapshot";
 import * as Comlink from "comlink";
@@ -117,7 +118,9 @@ async function openPersistentDb(sqlite: Sqlite): Promise<Storage> {
 
 async function openDatabase() {
   const sqlite = await sqlite3InitModule({ locateFile: () => sqliteWasmUrl });
-  const storage = await openPersistentDb(sqlite);
+  const storage: Storage = demoMode
+    ? { db: new sqlite.oo1.DB(":memory:", "c") }
+    : await openPersistentDb(sqlite);
   if (!storage.save) migrate(storage.db);
   storage.db.exec("PRAGMA foreign_keys=ON");
   return { sqlite, ...storage };

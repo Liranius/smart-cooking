@@ -17,6 +17,9 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "demo": "pnpm build:demo && pnpm --filter @smart-cooking/web exec vite preview --mode demo",
+    "build:demo": "pnpm build:shared && pnpm --filter @smart-cooking/web exec vite build --mode demo",
+    "test:demo": "pnpm build:demo && pnpm --filter @smart-cooking/web exec playwright test --config playwright.demo.config.ts",
     "build": "turbo run build",
     "test": "turbo run test",
     "typecheck": "turbo run typecheck",
@@ -37,7 +40,7 @@
     "test:e2e": "turbo run build --filter=@smart-cooking/web --filter=@smart-cooking/api && pnpm --filter @smart-cooking/web exec playwright test",
     "test:webkit": "turbo run build --filter=@smart-cooking/web --filter=@smart-cooking/api && pnpm --filter @smart-cooking/web exec playwright test --browser=webkit --grep @opfs",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && turbo run build --filter=!@smart-cooking/web && pnpm --filter @smart-cooking/web build:only",
-    "check:ci": "pnpm check && pnpm check:knowledge && pnpm --filter @smart-cooking/web exec playwright test",
+    "check:ci": "pnpm check && pnpm check:knowledge && pnpm --filter @smart-cooking/web exec playwright test && pnpm test:demo",
     "clean": "turbo run clean && node scripts/clean.mjs node_modules",
     "lint:code": "pnpm build:shared && oxlint --type-aware",
     "lint:style": "stylelint \"apps/web/**/*.css\""

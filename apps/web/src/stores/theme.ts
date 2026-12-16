@@ -1,3 +1,4 @@
+import { demoMode } from "@/demo-mode";
 import { create } from "zustand";
 
 type Theme = "light" | "dark" | "system";
@@ -25,7 +26,7 @@ function applyTheme(resolved: "light" | "dark") {
 }
 
 const stored = (
-  typeof localStorage !== "undefined" ? localStorage.getItem("sc-theme") : null
+  !demoMode && typeof localStorage !== "undefined" ? localStorage.getItem("sc-theme") : null
 ) as Theme | null;
 const initialTheme: Theme = stored ?? "system";
 const initialResolved = resolveTheme(initialTheme);
@@ -41,7 +42,7 @@ export const useThemeStore = create<ThemeState>((set, _get) => ({
   setTheme: (theme: Theme) => {
     const resolved = resolveTheme(theme);
     applyTheme(resolved);
-    localStorage.setItem("sc-theme", theme);
+    if (!demoMode) localStorage.setItem("sc-theme", theme);
     set({ theme, resolved });
   },
 }));

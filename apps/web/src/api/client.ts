@@ -1,3 +1,5 @@
+import { demoMode } from "@/demo-mode";
+
 const API_BASE = "/smart-cooking/api";
 
 interface ApiError {
@@ -19,6 +21,7 @@ export class ApiRequestError extends Error {
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  if (demoMode) throw new Error("演示模式不连接服务器");
   const url = `${API_BASE}${path}`;
   const headers = new Headers(options.headers);
   if (!headers.has("Content-Type")) headers.set("Content-Type", "application/json");

@@ -1,3 +1,4 @@
+import { demoMode } from "@/demo-mode";
 import { useEffect } from "react";
 import { useAuthStore } from "@/stores/auth";
 import { Button } from "@/components/ui/button";
@@ -18,11 +19,13 @@ const router = createBrowserRouter(
   [
     {
       path: "/login",
-      element: <LoginPage />,
+      element: demoMode ? <Navigate to="/today" replace /> : <LoginPage />,
     },
     {
       path: "/",
-      element: (
+      element: demoMode ? (
+        <Layout />
+      ) : (
         <RequireAuth>
           <Layout />
         </RequireAuth>
@@ -34,11 +37,14 @@ const router = createBrowserRouter(
         { path: "ingredients", element: <IngredientsPage /> },
         { path: "history", element: <HistoryPage /> },
         { path: "resources", element: <ResourcesPage /> },
-        { path: "settings", element: <SettingsPage /> },
+        {
+          path: "settings",
+          element: demoMode ? <Navigate to="/today" replace /> : <SettingsPage />,
+        },
       ],
     },
   ],
-  { basename: "/smart-cooking" },
+  { basename: import.meta.env.BASE_URL.replace(/\/$/, "") },
 );
 
 export function App() {

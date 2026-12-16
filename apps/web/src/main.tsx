@@ -1,3 +1,4 @@
+import { demoMode } from "@/demo-mode";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -18,7 +19,7 @@ const localQueryClient = new QueryClient({
   },
 });
 
-void useAuthStore.getState().checkAuth();
+if (!demoMode) void useAuthStore.getState().checkAuth();
 
 ReactDOM.createRoot(document.getElementById("root")!).render(
   <React.StrictMode>

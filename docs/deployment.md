@@ -1,6 +1,6 @@
 # Smart Cooking 生产部署
 
-本文记录维护者如何发布 [Liranius/smart-cooking](https://github.com/Liranius/smart-cooking) 的线上实例。只想在本机运行应用，请看[本地开发](development.md)。
+本文记录维护者如何发布 [Liranius/smart-cooking](https://github.com/Liranius/smart-cooking) 的线上实例。部署自己的实例请看[Docker Compose 自部署](self-hosting.md)，本机开发请看[本地开发](development.md)。
 
 ## 生产实例的固定配置
 

@@ -1,3 +1,5 @@
+import { prepareDemo } from "@/demo/seed";
+import { demoMode } from "@/demo-mode";
 import { useToast } from "@/components/Toast";
 import { useTodayStore } from "@/stores/today";
 import { Outlet, NavLink, useNavigate } from "react-router-dom";
@@ -27,7 +29,7 @@ const navItems = [
   { to: "/ingredients", icon: ShoppingBasket, label: "食材库" },
   { to: "/history", icon: History, label: "历史" },
   { to: "/resources", icon: Wrench, label: "资源" },
-  { to: "/settings", icon: Settings, label: "设置" },
+  ...(demoMode ? [] : [{ to: "/settings", icon: Settings, label: "设置" }]),
 ];
 
 export function Layout() {
@@ -40,6 +42,7 @@ export function Layout() {
     queryKey: ["local-storage-ready", date],
     queryFn: async () => {
       await db.init();
+      if (demoMode) await prepareDemo();
       await markStaleSessionsImmutable(date);
       return true;
     },
@@ -117,27 +120,46 @@ export function Layout() {
           <ChefHat className="h-4 w-4 text-primary" />
           <span className="font-semibold text-sm">Smart Cooking</span>
         </div>
-        <NavLink
-          to="/settings"
-          className={({ isActive }) =>
-            cn(
-              "p-1.5 rounded-lg",
-              isActive
-                ? "bg-secondary text-secondary-foreground"
-                : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
-            )
-          }
-        >
-          <Settings className="h-4 w-4" />
-        </NavLink>
+        {!demoMode && (
+          <NavLink
+            to="/settings"
+            className={({ isActive }) =>
+              cn(
+                "p-1.5 rounded-lg",
+                isActive
+                  ? "bg-secondary text-secondary-foreground"
+                  : "text-muted-foreground hover:bg-accent hover:text-accent-foreground",
+              )
+            }
+          >
+            <Settings className="h-4 w-4" />
+          </NavLink>
+        )}
       </header>
 
       {/* Main content */}
       <main className="main-content flex-1 overflow-auto">
         <div className="mx-auto max-w-4xl p-4 md:p-6 lg:p-8 pb-20 md:pb-8">
+          {demoMode && (
+            <div className="mb-5 flex items-center justify-between gap-2 rounded-xl bg-secondary px-4 py-2 text-xs text-secondary-foreground">
+              <span>
+                <strong>演示模式</strong> · 刷新后重置
+              </span>
+              <button
+                className="py-1 font-semibold underline underline-offset-4"
+                onClick={() => window.location.assign(import.meta.env.BASE_URL)}
+              >
+                重新体验
+              </button>
+            </div>
+          )}
           {storage.isError ? (
             <div role="alert" className="space-y-3">
-              <p>无法打开本地数据库。请关闭其他烹饪页面，确认浏览器允许本站存储数据后重试。</p>
+              <p>
+                {demoMode
+                  ? "演示数据加载失败，请重新加载。"
+                  : "无法打开本地数据库。请关闭其他烹饪页面，确认浏览器允许本站存储数据后重试。"}
+              </p>
               <button className="underline" onClick={() => window.location.reload()}>
                 重新加载
               </button>

@@ -17,6 +17,10 @@ npm install -g pnpm@12.4.2
 pnpm install --frozen-lockfile
 ```
 
+## 本地演示
+
+只体验调度时，安装依赖后直接运行 `pnpm demo`，打开 [本地演示](http://127.0.0.1:4180/demo/)。无需准备账号或启动 API。示例仅保存在内存里，刷新即重置。单独构建用 `pnpm build:demo`，输出在 `apps/web/build/demo/`，与普通版的 `dist/` 分开。部署完整应用请看[自部署指南](self-hosting.md)。
+
 ## 配置本地账号
 
 首次启动前，复制 [`apps/api/.env.example`](../apps/api/.env.example) 为 `apps/api/.env`，已有配置时请保留。只在 API 目录中保存实际配置。
@@ -71,9 +75,10 @@ pnpm dev
 | `pnpm typecheck` / `pnpm test`                | 检查应用、共享包及其配置和测试类型。Vitest 运行 API、调度和 Web 客户端用例。                                                                                                                                                         |
 | `pnpm --filter @smart-cooking/web build:only` | 共享包构建完成后，单独执行 Vite 生产构建。根 `check` 在类型检查后使用此入口；独立运行 `pnpm build` 仍会校验 Web 类型。                                                                                                               |
 | `pnpm test:e2e`                               | 构建 Web 和 API，预览端口默认 4173，可用 `SMART_COOKING_E2E_PORT` 改写。测试 API 使用 43198。Chromium 覆盖登录、SQLite 持久化与恢复、菜谱保存与复用、多菜调度、跨日复制、断网、窄屏重试及 PWA 图标。使用独立测试账号和模拟模型响应。 |
+| `pnpm test:demo`                              | 单独构建演示版，在 4180 端口运行 Chromium，验证离线示例排程、窄屏选菜和刷新重置。                                                                                                                                                    |
 | `pnpm test:webkit`                            | 使用临时持久化配置验证刷新、重启浏览器、并发打开及损坏快照保护。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install webkit`。                                                                                   |
 | `pnpm check:knowledge`                        | 单独检查知识工具测试的类型并运行 `pnpm test:knowledge`。使用临时 Git 仓库，无需安装 Basic Memory。                                                                                                                                   |
-| `pnpm check:ci`                               | 依次运行 `pnpm check`、`pnpm check:knowledge`，再用本次构建执行 Chromium 测试。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                                                  |
+| `pnpm check:ci`                               | 依次运行 `pnpm check`、`pnpm check:knowledge`，再用本次构建执行 Chromium 测试，最后运行 `pnpm test:demo`。首次运行前执行 `pnpm --filter @smart-cooking/web exec playwright install chromium`。                                       |
 
 `pnpm hooks:install` 安装 Lefthook。提交前按暂存文件依次运行 Oxlint、Stylelint 和 Oxfmt，并把修复写回暂存区。部分暂存文件的其余修改留在工作区。提交信息由 commitlint 按 Conventional Commits 校验，例如 `fix(web): restore recipe navigation`。GitHub 对 PR 中每个待 rebase 的提交执行同一套规则，随后全量执行类型感知检查、构建、浏览器测试及全量依赖审计。
 

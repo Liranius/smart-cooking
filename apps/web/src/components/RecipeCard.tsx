@@ -1,3 +1,4 @@
+import { demoMode } from "@/demo-mode";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -85,31 +86,33 @@ export function RecipeCard({
             菜谱 {index + 1}: {recipe.recipeName}
           </CardTitle>
           <div className="flex flex-wrap gap-1">
-            <div className="flex rounded-md border border-input overflow-hidden">
-              <Button
-                size="sm"
-                variant="ghost"
-                className="rounded-none border-0"
-                onClick={onRegenerate}
-                disabled={isRegenerating}
-              >
-                <RefreshCw className={`mr-1 h-3 w-3 ${isRegenerating ? "animate-spin" : ""}`} />
-                重生成
-              </Button>
-              <div className="w-px bg-border" />
-              <Button
-                size="sm"
-                variant="ghost"
-                className="rounded-none border-0 px-2"
-                onClick={() => {
-                  setPrefsDraft(preferences);
-                  setPrefsOpen(true);
-                }}
-                title="添加修改意见"
-              >
-                <MessageSquarePlus className="h-3 w-3" />
-              </Button>
-            </div>
+            {!demoMode && (
+              <div className="flex rounded-md border border-input overflow-hidden">
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-none border-0"
+                  onClick={onRegenerate}
+                  disabled={isRegenerating}
+                >
+                  <RefreshCw className={`mr-1 h-3 w-3 ${isRegenerating ? "animate-spin" : ""}`} />
+                  重生成
+                </Button>
+                <div className="w-px bg-border" />
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="rounded-none border-0 px-2"
+                  onClick={() => {
+                    setPrefsDraft(preferences);
+                    setPrefsOpen(true);
+                  }}
+                  title="添加修改意见"
+                >
+                  <MessageSquarePlus className="h-3 w-3" />
+                </Button>
+              </div>
+            )}
             <Button size="sm" variant="outline" onClick={onSave}>
               <Save className="mr-1 h-3 w-3" />
               另存

@@ -1,0 +1,47 @@
+name: smart-cooking
+services:
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/self-host/Dockerfile
+      target: api
+    restart: unless-stopped
+    env_file:
+      - path: ${SMART_COOKING_ENV_FILE:-.env.api}
+        format: raw
+    environment:
+      NODE_ENV: production
+      PORT: "3001"
+      COOKIE_PATH: /smart-cooking/api
+      # Omit Domain so the browser scopes the cookie to the requesting host.
+      COOKIE_DOMAIN: localhost
+    # Only the Nginx listener is published. Nest stays on the shared loopback.
+    ports:
+      - "127.0.0.1:${SMART_COOKING_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3001/health').then(async r => process.exit(r.ok && (await r.json()).status === 'ok' ? 0 : 1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/self-host/Dockerfile
+      target: web
+    network_mode: service:api
+    depends_on:
+      api:
+        condition: service_healthy
+        restart: true
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/smart-cooking/login"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
