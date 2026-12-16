@@ -4,7 +4,10 @@ labels: ["bug"]
 body:
   - type: markdown
     attributes:
-      value: 请使用示例数据。不要上传密码、密钥、Cookie、环境文件、真实数据库、完整日志或浏览器跟踪文件。截图请先脱敏。
+      value: |
+        欢迎在这里报告问题。如果你已找到解决办法，也可以直接写在 Issue 里。**本项目目前暂不接收外部 PR。**
+
+        请使用示例数据。不要上传密码、密钥、Cookie、环境文件、真实数据库、完整日志或浏览器跟踪文件。截图请先脱敏。
   - type: dropdown
     id: mode
     attributes:
