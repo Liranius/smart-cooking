@@ -14,7 +14,8 @@
   <a href="#在手机上做一顿饭">手机预览</a> ·
   <a href="docs/self-hosting.md">Docker 自部署</a> ·
   <a href="docs/architecture.md">项目架构</a> ·
-  <a href="https://github.com/Liranius/smart-cooking/issues">反馈问题</a>
+  <a href="CONTRIBUTING.md">参与贡献</a> ·
+  <a href="https://github.com/Liranius/smart-cooking/issues/new/choose">反馈问题</a>
 </p>
 
 ![桌面端的烹饪甘特图和步骤清单，玉米胡萝卜汤、蒜香拍黄瓜和番茄炒蛋共用一条 30 分钟的时间轴](docs/images/cooking-timeline.png)
@@ -74,6 +75,6 @@ cp apps/api/.env.example apps/api/.env
 
 Smart Cooking 是一款中文 PWA。React 前端用 SQLite Wasm 保存数据，浏览器在本地完成[多菜调度](docs/architecture.md#调度与资源约束)。NestJS API 负责登录和调用 DeepSeek、OpenAI 或 Claude。
 
-[本地开发与工程检查](docs/development.md) · [维护者部署流程](docs/deployment.md) · [提交 Issue](https://github.com/Liranius/smart-cooking/issues)
+[贡献指南](CONTRIBUTING.md) · [提交 Issue](https://github.com/Liranius/smart-cooking/issues/new/choose) · [版本记录](CHANGELOG.md) · [本地开发与工程检查](docs/development.md) · [维护者部署流程](docs/deployment.md)
 
 项目采用 [MIT 许可](LICENSE)。随仓库提供的部分开发工具和模板另有许可，见[第三方声明](THIRD_PARTY_NOTICES.md)。

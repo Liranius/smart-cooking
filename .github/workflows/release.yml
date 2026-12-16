@@ -1,0 +1,95 @@
+name: Release draft
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version in package.json and CHANGELOG.md (no v prefix)"
+        required: true
+        type: string
+      create_draft:
+        description: "Create a draft on GitHub after preview checks pass"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: release-draft
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      notes: ${{ steps.check.outputs.notes }}
+    steps:
+      - name: Require the main branch
+        run: test "$GITHUB_REF" = refs/heads/main
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
+      - run: node --test scripts/release.test.mjs
+      - name: Check version, notes and successful push CI
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          node scripts/release.mjs notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          repo="repos/$GITHUB_REPOSITORY"
+          ci=$(gh api "$repo/actions/workflows/ci.yml/runs" --method GET \
+            -f branch=main -f event=push -f head_sha="$GITHUB_SHA" -F per_page=1 \
+            --jq '.workflow_runs[0] | [.head_sha, .conclusion] | join(" ")')
+          if [[ "$ci" != "$GITHUB_SHA success" ]]; then
+            echo "::error::Wait for successful main push CI on this commit."
+            exit 1
+          fi
+          tags=$(gh api --paginate "$repo/tags?per_page=100" --jq '.[].name')
+          releases=$(gh api --paginate "$repo/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq -- "$VERSION" <<< "$tags"$'\n'"$releases"; then
+            echo "::error::Tag or release already exists. Check existing drafts."
+            exit 1
+          fi
+          echo "notes=$(base64 -w0 "$RUNNER_TEMP/notes.md")" >> "$GITHUB_OUTPUT"
+          printf '## Smart Cooking %s\n\nCommit %s\n\n' "$VERSION" "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/notes.md" >> "$GITHUB_STEP_SUMMARY"
+
+  draft:
+    needs: preview
+    if: inputs.create_draft && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create an unpublished draft for the checked commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+          NOTES: ${{ needs.preview.outputs.notes }}
+        run: |
+          set -euo pipefail
+          head=$(gh api "repos/$GITHUB_REPOSITORY/branches/main" --jq .commit.sha)
+          test "$head" = "$GITHUB_SHA" || { echo "::error::main has moved. Run a new preview."; exit 1; }
+          # Recheck with draft visibility immediately before creating the release.
+          existing=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          if grep -Fxq -- "$VERSION" <<< "$existing"; then
+            echo "::error::This version already has a release or draft."
+            exit 1
+          fi
+          flags=()
+          if [[ "$VERSION" == *-* ]]; then flags+=(--prerelease); fi
+          printf '%s' "$NOTES" | base64 --decode > "$RUNNER_TEMP/notes.md"
+          test -s "$RUNNER_TEMP/notes.md"
+          gh release create "$VERSION" --repo "$GITHUB_REPOSITORY" --draft \
+            --target "$GITHUB_SHA" --title "Smart Cooking $VERSION" \
+            --notes-file "$RUNNER_TEMP/notes.md" "${flags[@]}"

@@ -1,0 +1,50 @@
+name: 报告问题
+description: 报告异常行为、数据读取或排程结果问题。
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: 请使用示例数据。不要上传密码、密钥、Cookie、环境文件、真实数据库、完整日志或浏览器跟踪文件。截图请先脱敏。
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 运行方式
+      options:
+        - 本地演示
+        - 本地开发
+        - Docker Compose 自部署
+        - 其他部署或不确定
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 版本和环境
+      description: 提供版本或提交、操作系统、浏览器及版本。若使用 PWA，请注明是否从主屏幕打开。
+      placeholder: 例如 main 的提交短号，Windows 11，Chrome 版本号
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 如何复现
+      description: 从哪个页面开始？按顺序写下最少操作。排程问题请补充菜名、步骤依赖、时长和资源数量。
+      placeholder: |
+        1. 打开本地演示
+        2. 将燃气灶改成一个
+        3. 选中三道菜并生成工序
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 可以附上脱敏后的报错片段或截图。如涉及数据，请说明刷新前后的差异，保留原数据。
+    validations:
+      required: true

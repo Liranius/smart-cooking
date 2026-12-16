@@ -1,0 +1,31 @@
+name: 使用与部署求助
+description: 询问安装、配置、实际使用或文档中的疑问。
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: 请勿粘贴环境文件、密钥、密码哈希、Cookie、完整日志、数据库或服务器连接信息。只提供脱敏后的必要片段。
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及的环节
+      options:
+        - 演示与日常使用
+        - 本地开发
+        - Docker Compose 自部署
+        - 备份与迁移
+        - 文档或其他
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: 想完成什么，卡在了哪里
+      description: 请注明版本、环境，以及正在参考的文档章节或操作步骤。
+    validations:
+      required: true
+  - type: textarea
+    id: attempts
+    attributes:
+      label: 已尝试的做法和结果
+      description: 简要说明执行过的命令和观察到的现象。
